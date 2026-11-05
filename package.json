@@ -12,14 +12,16 @@
     "dev": "pnpm --parallel --filter @vertigo/api --filter @vertigo/web dev",
     "dev:api": "pnpm --filter @vertigo/api dev",
     "dev:web": "pnpm --filter @vertigo/web dev",
-    "test": "vitest run",
+    "test": "vitest run && pnpm -r --if-present test",
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r --if-present build",
     "check:structure": "node scripts/check-structure.mjs",
-    "lint": "pnpm check:structure && pnpm typecheck && forge fmt --check --root packages/contracts",
+    "lint": "pnpm check:structure && pnpm check:compatibility && pnpm typecheck && forge fmt --check --root packages/contracts",
     "contracts:build": "forge build --root packages/contracts",
     "contracts:test": "forge test --root packages/contracts",
-    "check": "pnpm lint && pnpm test && pnpm build && pnpm contracts:build && pnpm contracts:test"
+    "check": "pnpm lint && pnpm build && pnpm test",
+    "check:compatibility": "node scripts/check-compatibility.mjs",
+    "sync:check": "node scripts/check-upstream.mjs"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
