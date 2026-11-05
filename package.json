@@ -13,7 +13,7 @@
     "dev:api": "pnpm --filter @vertigo/api dev",
     "dev:web": "pnpm --filter @vertigo/web dev",
     "test": "vitest run && pnpm -r --if-present test",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm --filter @vertigo/lopmm-core build && pnpm -r typecheck",
     "build": "pnpm -r --if-present build",
     "check:structure": "node scripts/check-structure.mjs",
     "lint": "pnpm check:structure && pnpm check:compatibility && pnpm typecheck && forge fmt --check --root packages/contracts",
