@@ -18,7 +18,7 @@
     "check:structure": "node scripts/check-structure.mjs",
     "lint": "pnpm check:structure && pnpm check:compatibility && pnpm typecheck && forge fmt --check --root packages/contracts",
     "contracts:build": "forge build --root packages/contracts",
-    "contracts:test": "forge test --root packages/contracts",
+    "contracts:test": "pnpm --filter @vertigo/contracts test",
     "check": "pnpm lint && pnpm build && pnpm test",
     "check:compatibility": "node scripts/check-compatibility.mjs",
     "sync:check": "node scripts/check-upstream.mjs"
