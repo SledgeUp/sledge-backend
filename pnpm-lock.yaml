@@ -38,6 +38,9 @@ importers:
       '@vertigo/interfaces':
         specifier: workspace:*
         version: link:../interfaces
+      '@vertigo/lopmm-core':
+        specifier: workspace:*
+        version: link:../lopmm-core
       '@vertigo/protocol-client':
         specifier: workspace:*
         version: link:../protocol-client
@@ -54,6 +57,24 @@ importers:
         specifier: 8.18.3
         version: 8.18.3
 
+  packages/bots:
+    dependencies:
+      '@vertigo/interfaces':
+        specifier: workspace:*
+        version: link:../interfaces
+      '@vertigo/lopmm-core':
+        specifier: workspace:*
+        version: link:../lopmm-core
+      '@vertigo/protocol-client':
+        specifier: workspace:*
+        version: link:../protocol-client
+
+  packages/cre:
+    dependencies:
+      '@vertigo/interfaces':
+        specifier: workspace:*
+        version: link:../interfaces
+
   packages/ens:
     dependencies:
       '@vertigo/interfaces':
@@ -64,6 +85,8 @@ importers:
         version: 2.57.16(typescript@5.9.3)
 
   packages/interfaces: {}
+
+  packages/lopmm-core: {}
 
   packages/protocol-client:
     dependencies:

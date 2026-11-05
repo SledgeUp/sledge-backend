@@ -5,7 +5,8 @@
   "type": "module",
   "packageManager": "pnpm@11.18.0",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.0.0",
+    "pnpm": ">=11 <12"
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @vertigo/api --filter @vertigo/web dev",
@@ -13,7 +14,12 @@
     "dev:web": "pnpm --filter @vertigo/web dev",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
-    "build": "pnpm --filter @vertigo/web build"
+    "build": "pnpm -r --if-present build",
+    "check:structure": "node scripts/check-structure.mjs",
+    "lint": "pnpm check:structure && pnpm typecheck && forge fmt --check --root packages/contracts",
+    "contracts:build": "forge build --root packages/contracts",
+    "contracts:test": "forge test --root packages/contracts",
+    "check": "pnpm lint && pnpm test && pnpm build && pnpm contracts:build && pnpm contracts:test"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
@@ -22,5 +28,6 @@
     "tsx": "4.20.6",
     "typescript": "5.9.3",
     "vitest": "5.1.0"
-  }
+  },
+  "description": "Friend-group prediction positions with shared LOPMM pricing."
 }
