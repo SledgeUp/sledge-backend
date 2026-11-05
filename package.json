@@ -1,0 +1,24 @@
+{
+  "name": "vertigo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Social prediction markets with connected LOPMM pricing and SwapVM execution.",
+  "packageManager": "pnpm@10.33.2",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=10 <11"
+  },
+  "scripts": {
+    "check:structure": "node scripts/check-structure.mjs",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm check:structure && pnpm typecheck && forge fmt --check --root packages/contracts",
+    "build": "pnpm -r --if-present build",
+    "test": "pnpm -r --if-present test",
+    "contracts:build": "forge build --root packages/contracts",
+    "contracts:test": "forge test --root packages/contracts",
+    "check": "pnpm lint && pnpm build && pnpm test && pnpm contracts:build && pnpm contracts:test"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
