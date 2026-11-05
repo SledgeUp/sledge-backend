@@ -136,6 +136,9 @@ importers:
       '@vertigo/interfaces':
         specifier: workspace:*
         version: link:../interfaces
+      '@vertigo/lopmm-core':
+        specifier: workspace:*
+        version: link:../lopmm-core
       viem:
         specifier: 2.48.4
         version: 2.48.4(typescript@5.9.3)(zod@3.25.76)
