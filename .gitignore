@@ -24,3 +24,6 @@ packages/contracts/test/fixtures/generated/
 
 # Local/fork deployment manifests; public manifests are committed by hand from receipts
 deployments/local-*.json
+
+# Local design references (third-party images, not redistributed)
+/design/
