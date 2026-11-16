@@ -1,13 +1,13 @@
 # Vertigo: from hackathon prototype to consumer product
 
-**Prepared:** 13 November 2026  
-**Engineering handoff updated:** 16 November 2026  
-**Repository baseline:** latest `main`, `d7c9717`, pulled before this review.  
-**Team:** two engineers, with founder-led research, distribution and operations.  
+**Prepared:** 13 November 2026
+**Engineering handoff updated:** 17 November 2026
+**Repository baseline:** initial review used `d7c9717`; this revision updates the local planning documents without a new Git pull or deployment.
+**Team:** two engineers, with founder-led research, distribution and operations.
 **Planning scope:** product demand, user experience, economics, architecture and execution. Local laws and regulations are outside this revision’s decision criteria.
-**Revision:** recommendations incorporated as working defaults: private sports-friend groups, a free-points pilot, transparent graded bundles, platform-provided backing and server-ledger settlement. Section 19 separates remaining implementation blockers from later decisions. Regulatory constraints remain outside the current planning scope.
-**Engineering handoff:** [two-engineer delivery plan](consumer/TEAM_BUILD_PLAN.md), [Engineer A](consumer/ENGINEER_A.md), [Engineer B / user](consumer/ENGINEER_B.md), [shared contract](consumer/SHARED_CONTRACT.md), [decision log](consumer/DECISION_LOG.md). These refine ownership and build isolation, not the agreed product scope.
-**Status:** proposed product direction and implementation plan, not authorization to delete integrations or change existing positions. No product code, deployments or secrets were changed for this document.
+**Revision:** the user confirmed the hybrid direction on 17 November 2026: private sports groups + recurring matchday rooms/seasons + genuinely joint-priced predictions. This supersedes the independent equal-quantity bundle default. Exact mechanism, payout schedule and economic parameters remain open in D02–D03.
+**Engineering handoff:** [two-engineer delivery plan](consumer/TEAM_BUILD_PLAN.md), [Engineer A](consumer/ENGINEER_A.md), [Engineer B / user](consumer/ENGINEER_B.md), [shared contract](consumer/SHARED_CONTRACT.md), [decision log](consumer/DECISION_LOG.md).
+**Status:** the hybrid product direction is confirmed; detailed recommendations below are not all approved decisions. This document update does not implement features, remove integrations, alter legacy rights or change deployments.
 
 ## Reading guide
 
@@ -17,33 +17,36 @@
 - **Friction, trust and delivery:** sections 12–16.
 - **Metrics, growth and funding:** sections 17–18.
 
-## 1. Recommendation
+## 1. Confirmed direction: the bounded hybrid
 
-Build **a private prediction club for existing groups of 5–15 friends who already watch and discuss sport together**. Start with one competition and reachable group-chat community. Run the first **four-to-six-week consumer pilot with free points**, equal starting balances and bounded seasons. Monetary stakes remain a later product option, not a requirement or a prohibited direction.
+Build **a social prediction product for existing cricket and football friend groups**, with genuine combination exposure in the initial consumer release. Friends bring people in, recurring matchdays give them a reason to return, and the ability to express connected views gives the product depth. The user confirmed this hybrid direction on 17 November 2026; it replaces the earlier plan to defer correlation-aware trading.
 
-The product promise is: **“Make predictions with your friends, see who called it, and keep the conversation going.”** The ordinary product journey should work from an invitation link without requiring wallet expertise, gas, token minting, proof of humanity, ENS names or contract deployment. Use managed account login and a server-authoritative ledger for this pilot. Onchain escrow is a later custody/trust decision if monetary stakes justify it.
+The product promise is: **“Make your matchday predictions. Compare them with friends. Follow the results together.”** A person can express a view such as “the team wins, the match has more than two goals, and this player scores,” see the exact payout for every supported outcome and share that prediction with their group. Another member can adapt it at a fresh price using their own balance.
 
-Remove 1inch, Uniswap, World and ENS from the new consumer application's required path. Do not require blockchain transactions, NFTs or manual claims in the ordinary user journey. Decide separately how balances are funded and settled if monetary stakes are selected. Merely replacing the routers with a direct contract call would remove two integrations while keeping most consumer friction.
+The first experiment remains a **four-to-six-week free-points pilot**, with fair starting conditions and bounded seasons. That tests comprehension and social repeat use. It does not test willingness to deposit money, funded trading economics or willingness to pay. Monetary stakes remain a later explicit product decision, with separate capital and operational work.
 
-Keep the existing implementation as a documented research/demo system. Preserve its receipts, licenses, tests and outstanding position terms. Reuse the useful mathematics, UI patterns and learning; do not make the old protocol the mandatory architecture of the new app.
+Use managed login, server pricing, a PostgreSQL ledger and automatic credit. Remove 1inch, Uniswap, World and ENS from the required consumer path; preserve the legacy implementation, evidence and outstanding rights separately. Simpler access must not mean deleting the original ability to price combinations.
 
-Points are an experiment in social motivation and repeat use, not proof that monetary stakes would or would not work. Do not sell extra points during this pilot. Keep paid recruitment incentives out of the retention result. If points fail, investigate relevance, hosting and incentives before assuming cash will fix the product.
+### Confirmed versus recommended versus open
 
-### Working defaults incorporated in this plan
-
-| Area | Working default | Tradeoff accepted |
+| Area | Status and direction | Remaining detail |
 |---|---|---|
-| Audience | Existing sports-watch groups of 5–15; one competition | Narrower initial audience, clearer recruitment and recurring results |
-| Economy | Free points for the first four-to-six-week pilot; no purchasable top-ups | Lower payment friction and comparable standings; monetary motivation remains untested |
-| Pricing | Independent binary single-event markets; quantity-based orders | Simpler, explainable prices; no claim of joint correlation pricing |
-| Combinations | Two- or three-event bundles within the initial pilot, after singles work | Retains the combination experience without inheriting every LOPMM constraint |
-| Payouts | Equal contingent share quantities by default: 0 / x / 2x / 3x | Equal payout increments require unequal spending when event prices differ |
-| Backing | Platform provisions points backing automatically | Hosts avoid liquidity setup; Vertigo owns economy tuning and abuse controls |
-| Resolution | Named resolver and backup, evidence, objection window and independent appeal | Accountable human operation rather than participant-majority voting |
-| Architecture | Managed login, PostgreSQL ledger, server pricing, automatic settlement | Centralized operation and trust, with a simpler user journey |
-| Business model | Free participation; test demand for host tools after repeat use | Subscription willingness to pay remains a hypothesis |
+| Product thesis | **CONFIRMED:** social groups + recurring sports rounds + genuine joint-priced predictions | Validate demand; do not present the thesis as product–market fit |
+| Sports | **CONFIRMED:** cricket and football | Competitions, hosts and acquisition channel: D01 |
+| Launch capability | **CONFIRMED:** singles and two-/three-pick combination-dependent positions | Exact payout profile, purchase units and algorithm: D02 |
+| Access/economy | Retained planning default: familiar accounts, free-points pilot, server ledger, no required wallet/partners | Precision, grants, seasons and exposure: D02–D03; providers: D06 |
+| Social structure | Recommended: private groups of 5–15, matchday rooms and season standings | Room membership, visibility, ranking and late joins: D03/D05 |
+| Market funding | Recommended: shared canonical sports markets, rather than a separately funded engine per group | Economic domains, balances, reserve allocation and reset rules: D03/D06 |
+| Payout format | Recommended: one partial-payout profile with a real all-correct bonus; compare an all-correct-only option in research | Numeric schedule, what users can choose, cancellation and finalization: D02 |
+| Mechanism | **OPEN:** benchmark bounded full-joint LMSR against a suitable LOPMM-based implementation | Select on measured consistency, safety, backing, speed and maintainability: D02 |
+| Resolution | Retained default: published criteria, named resolver/backup, evidence, objections and independent review | Real operators, sources and timings: D04 |
+| Business model | **UNVALIDATED:** transaction revenue for a later funded product; organizer tools/sponsorship for a free experience | Test demand and costs; no subscription implementation yet |
 
-These are planning defaults, not an unresolved request to choose between all eight directions again. The narrower questions in **section 19** must be closed before production implementation; research and disposable spikes can proceed meanwhile. No integrations have been removed by this planning update.
+A linear sum-of-correct-picks basket may remain a research/control format. It does **not** satisfy the approved hybrid launch requirement by itself. No display-only payout transformations are permitted.
+
+### What “hybrid” does not add to launch
+
+This is one consumer product, not simultaneous launches of an exchange, fantasy platform, creator economy, enterprise forecasting service and pricing API. Creator distribution and an external engine API are later experiments. Global arbitrary-event graphs, shared group wallets and in-play trading are outside the first release. Local law/regulatory choices remain outside this plan’s decision criteria.
 
 ## 2. Evidence, assumptions and research boundaries
 
@@ -78,158 +81,164 @@ All numeric targets, budgets and timelines below are planning hypotheses. They a
 
 ## 3. What the market research changes
 
-### Competitor and substitute map
+The initial research was consulted on 13 November; the strategy review used the sources below on 16 November 2026. Feature existence is evidence of competition, not evidence of Vertigo demand or competitors’ profitability.
 
-| Product/substitute | Relevant evidence | Implication for Vertigo |
+| Product/substitute | Primary-source observation | Implication |
 |---|---|---|
-| Manifold | Its own FAQ describes social prediction, user-created markets, quick account entry and a non-cash currency | “Social + play money + user questions” is insufficient differentiation |
-| Metaculus | Its scoring documentation describes forecasting scores over time | There is a useful alternative to making every interaction a trade |
-| Polymarket | Official help makes predefined resolution rules and sources central to settlement | Question quality and resolution are core product work, not an oracle checkbox |
-| Existing group chats and polls | Substitute hypothesis to investigate with users, not a measured competitor study | Vertigo must earn a place beside a chat, rather than demand the group move all conversation |
+| Robinhood | Supports custom multi-leg event contracts, including outcome/player selections | Combining picks alone is not new: [documentation](https://robinhood.com/us/en/support/articles/trading-event-contracts/) |
+| Dabble | Private chats support sharing and copying friends’ bets | Chat plus copying alone is insufficient: [Chats](https://helpdesk.dabble.com.au/en/articles/9783582-chats) |
+| Superbru | Friend pools cover cricket, football and other sports | Free social prediction leagues already exist: [product description](https://www.superbru.com/club/superbrufriends/welcome.php) |
+| PrizePicks | Flex and Power formats offer different partial/all-correct payout behavior | Partial payouts alone are not novel: [formats](https://www.prizepicks.com/ways-to-pick) |
+| Manifold | Community markets, social play and non-cash currency | Free points plus user questions is not sufficient: [FAQ](https://docs.manifold.markets/faq) |
+| Metaculus / Polymarket | Formal scoring and defined resolution procedures | Clear rules and meaningful reputation are essential: [scores](https://www.metaculus.com/help/scores-faq/), [resolution](https://help.polymarket.com/en/articles/13364518-how-are-prediction-markets-resolved) |
+| Group chats and polls | Substitute hypothesis to investigate with users | Earn a useful place beside their existing chat |
 
-Sources: [Manifold FAQ](https://docs.manifold.markets/faq), [Metaculus scoring](https://www.metaculus.com/help/scores-faq/), [Polymarket resolution](https://help.polymarket.com/en/articles/13364518-how-are-prediction-markets-resolved), [Polymarket clarifications](https://help.polymarket.com/en/articles/13364548-how-are-markets-clarified).
+Combinatorial markets have an established research history; do not claim invention of joint prediction markets. Compare the actual mechanism and implementation: [Hanson, 2003](https://mason.gmu.edu/~rhanson/combobet.pdf). Kalshi’s [29 October financing announcement](https://news.kalshi.com/p/kalshi-series-g-40-billion-valuation) shows category investment, not a forecast of Vertigo’s ability to raise funds.
 
-### Proposed initial niche
+### Initial niche and differentiation hypotheses
 
-Recruit **existing groups of 5–15 friends who already watch and discuss sport together**. Select one competition with several scheduled events and publicly checkable results. Use templates for those events while allowing tightly scoped custom Yes/No questions. The specific competition and first hosts remain D01 in section 19.
+Recruit existing friend groups around specific recurring cricket and football competitions. Begin with a few curated match templates and public result sources. Arbitrary member-written economic questions are deferred until template validation and operation work.
 
-This audience is a hypothesis: existing friendships, a recurring schedule and external outcomes may make a good retention loop. Test it rather than describing it as proven demand. Initial templates should avoid private-person humiliation, harmful incentives and results participants can manipulate.
+Test whether Vertigo’s combination of relevant matchday rooms, understandable joint predictions, adaptable shared picks, reliable results and recurring group standings makes people return. There is no established “first” claim. Defensibility would require retained groups, repeatable distribution, trusted operation and a measurable advantage from the engine—such as quote availability, supported relationships or backing efficiency. Complexity alone is not a moat.
 
-Entertainment and other hobby groups are later expansion candidates. Do not launch a generic global crypto-price feed, a workplace forecasting system and a friend-group product at the same time. The sports entry point is a distribution choice, not Vertigo’s permanent category.
+Sports is the entry point, not a commitment to build every sport or remain sports-only forever. Cross-domain scenarios and creator communities require a separate evidence-driven expansion.
 
-### Proposed differentiation to validate
+## 4. Discovery and mechanism validation before the rebuild
 
-- An invitation lands on a relevant prediction, not a global feed or wallet screen.
-- A group can get its first resolved round in a day or weekend.
-- Picks, reasons and the final recap create conversation worth sharing back to the existing chat.
-- Clear outcomes, trustworthy history and fair seasons make reputation meaningful.
-- A host gets templates and reminders rather than a trading terminal or protocol admin console.
+### Product track: B leads, both recruit
 
-Defensibility, if it develops, is retained communities, trusted host workflows and a repeatable acquisition loop. A complex pricing engine alone is not a consumer moat.
+Interview 12–15 people across at least six existing cricket/football groups, including hosts and ordinary members outside the hackathon network. Ask about actual matchday behavior and previous disagreements before pitching the mechanism. Recruit at least three hosts and run concierge rounds using an explicitly non-live prototype.
 
-## 4. Discovery before the rebuild
+Compare three experiences using comparable events and budgets: singles; an additive basket of singles; and a genuine joint position with an approved nonlinear partial-payout shape. Counterbalance presentation order where practical. These small tests are directional, not statistically conclusive. Never present manually made examples as executable live quotes.
 
-### Week 1 research plan
+Observe whether people can explain cost, gross return and net result, whether they voluntarily choose combinations, adapt a friend’s prediction, return for another matchday and invite others. Separate founder reminders, incentives and novelty from durable use. Ask about points, recognition and money separately. Do not infer that a losing partial payout is profit.
 
-Interview 12–15 people across at least six existing groups, including hosts and ordinary participants. Recruit beyond the hackathon network. Ask about the last real conversation where friends disagreed about a future event; ask what they did, who settled it, and whether they returned to the question. Do not start by pitching LOPMM or asking “would you use this?”
+### Economic track: A leads, B checks comprehension
 
-Run a concierge experiment with three groups: the host supplies three clear questions, members make picks, and the founders produce a recap. Use a simple prototype or ordinary forms. Keep recruitment rewards separate from product-retention measurement. Record whether participants want points, recognition, prizes or stakes; do not pretend manually generated odds are live market prices.
+Benchmark bounded full-joint LMSR and a suitable LOPMM-based approach against the same templates, priors, payoff vectors, trade sequence and backing budget. Include correlated and independent distributions with the same marginals; logical constraints; adversarial order splitting; equivalent exposures; cancellation and partial result arrival. Document assumptions and failure cases, not just successful demos.
 
-Test these questions explicitly:
+Research the source, cost, permitted use, freshness and quality of initial sports probabilities and joint dependencies. Decide what “fresh” means for initial model publication and ongoing quote risk checks; a frozen prior must not be silently overwritten by a feed after trading starts. A bookmaker’s separate odds, pairwise correlations or an LLM’s prose do not automatically provide a coherent joint distribution. Define a fallback that pauses unsupported/stale combinations instead of silently assuming independence.
 
-1. Do people want to express confidence, spend points, or simply record a pick?
-2. Does a payout table make the activity clearer or more intimidating?
-3. Does a bundle add enjoyment beyond three separate picks?
-4. Will a host voluntarily organize a second round?
-5. Are picks public within the group, or should reasons/picks be hidden until close?
-6. What happens when the proposed result is unpopular?
-7. Would the group invite another group without founder prompting?
-8. What, if anything, would a host pay for: history, templates, organizer tools or customization?
+### Evidence gate
 
-### Discovery gate
+Proposed discovery threshold: three groups finish a round and two voluntarily request another without financial rewards. Proposed comprehension threshold: five of six unfamiliar users explain a winning and losing scenario. Confirm thresholds in D07. Passing these permits a larger experiment, not a claim of product–market fit.
 
-Proceed if at least three recruited groups complete a round and at least two choose a second round without a financial incentive. These small samples establish only enough evidence to build the next experiment, not product-market fit. If activity depends on founder reminders, do not interpret account registrations as demand.
-
-If users prefer simple forecasting, document that as a possible pivot. If interviews suggest monetary stakes are essential, record the evidence and estimate a separate funded pilot; do not silently turn the points experiment into a money product. Compare motivations without trying to ship both economies at once.
+A supplies a reproducible mechanism report before D02–D03 closure. No consumer pilot launches with advertised joint pricing backed only by independent singles. If research favors a plain social game, a separate engine business or a monetary pilot, bring that back as a scope decision instead of quietly removing the hybrid requirement.
 
 ## 5. Consumer MVP scope
 
-### Pilot scope is fixed; the money product is not
+### Initial release
 
-This implementation milestone is the free-points, server-ledger pilot. It includes two- and three-event bundles after the single-event vertical slice passes its economic and reliability tests. No deposits, withdrawals, purchased points, prizes or subscriptions are required for this experiment. This is scope control and an equal-playing-field choice, not a regulatory restriction.
+The free-points, server-ledger pilot includes **singles and genuinely joint-priced two-/three-pick positions** after the first single-event slice passes. Shared canonical event sets are the recommended starting market structure. Private social groups do not automatically create new liquidity books. This structure is finalized in D03/D06 before schemas are frozen.
 
-A later monetary pilot requires a new backing-capital budget, payment/custody decision, funding and withdrawal flows, reconciliation and incident estimate. Its scope is not included in the eight-week baseline.
+The complete loop is:
 
-### The complete minimum loop
+**Invitation → familiar account → group → matchday room → choose related picks → review exact cost/scenarios → commit prediction → share/adapt → follow results → automatic credit → recap/standings → next matchday.**
 
-**Host creates a group → shares an invitation → friends join → members predict → event closes → result is reviewed → balances settle automatically → group gets a recap → host starts the next round.**
-
-| Must ship for closed pilot | Add only after the loop works | Exclude from initial product |
+| Required for hybrid pilot | Later experiment | Outside first release |
 |---|---|---|
-| Managed account login; group-bound invitations | Additional payout shapes beyond equal-increment bundles | Required wallet expertise, NFTs and venue choices |
-| Group membership, roles and private reads | More advanced forecasting/calibration views | Several competing balance/reward models at once |
-| Season and fair starting conditions for the chosen economy | Optional PWA install/push | Global discover feed and public creator economy |
-| Question templates and immutable rules after first pick | Carefully scoped creator subscriptions | Arbitrary APIs/oracles/AI-resolved outcomes |
-| Single-event quote and purchase, followed by two-/three-event bundles | External results-source integration | ENS publication and onchain voting ceremony |
-| Position details, costs, payouts and honest implied-price labels | Sell-back after validating the exit model | Cross-group trading and transferred balances |
-| Comments/reasons, report/block and invite controls | Group export and organizer analytics | Full chat replacement, token launches or staking |
-| Proposal, objection, appeal and automatic points settlement | Payment/custody adapters for a separately scoped monetary pilot | Native mobile apps before mobile-web retention |
-| Recap, reminders, standings and account deletion | More categories and communities after product validation | Paid growth before group retention |
+| Managed login, invitations and private group access | Creator/community distribution | Required wallets, NFTs, ENS, World or venue controls |
+| Cricket/football templates, matchday rooms and seasons | Additional sports and cross-domain scenarios | Arbitrary public user-created markets |
+| Consistent singles and bounded joint pricing | Additional payout profiles and cash-out | Unbounded event graphs or in-play trading |
+| One approved partial-payout profile with combination exposure | All-correct-only launch option if D02 approves it | User-authored payout code or unlimited customization |
+| Exact quote, immutable scenario receipt and expandable prediction detail | Calibration and advanced analytics | Display-only payouts or guaranteed-profit claims |
+| Share/adapt at fresh quote, reasons, reactions and recap | Organizer tools and sponsorship tests | Full chat replacement or shared group wallet |
+| Resolver/backup, evidence, objection, review and automatic settlement | Automated result feeds after reliability checks | Popularity-based result voting |
+| Ledger/backing reconciliation, support and recovery | Separately scoped funded trading | Purchasable pilot top-ups, redemption, deposits or prizes |
 
-Use “group” in onboarding unless interviews prefer “squad”; one vocabulary throughout. Keep each existing group a private social space. A “season” is a bounded round of activity and rankings, not a fresh contract deployment.
+A group/squad is **people**; a matchday room organizes their interaction around a match/round; a market is an economic book over a canonical event set; an event is a frozen question; a position is a purchased payout vector. The same public sporting question can appear in several private groups without being copied into separately priced books.
 
 ## 6. Consumer screens and acceptance criteria
 
 ### Invitation and account
 
-A visitor can preview the group name, host and invited question without seeing private membership/history. Sign in with one supported familiar method, then explicitly join. Preserve the invitation through authentication. Never force contact uploads. Invitations have expiry, revocation, use limits and a server-checked membership boundary; tokens are unguessable and stored hashed.
+Preview only approved group/match information; preserve the invitation through familiar login and explicit join. No contact upload or partner verification. Invites have unguessable hashed tokens, expiry, revocation and use limits. Target first prediction within 90 seconds on a phone; measure rather than promise it.
 
-**Target:** a typical invited user reaches a first prediction within 90 seconds, tested on a phone and a slower connection. Record actual observed times and drop-off.
+### Group home and matchday room
 
-### Group home
+Home shows upcoming rounds, friends’ authorized predictions, results and standings. A room brings together relevant questions, closing times and a clear “Make your prediction” action. Keep a simple route for singles. Explain group versus match versus season in ordinary wording. No globe, venue badges or synthetic feed. An empty group gets relevant templates, not fake activity.
 
-Show a short “needs your pick” list, closing soon, results waiting for review, and the latest recap. Remove the globe, venue badges and seed-wallet statistics from the consumer home. Show a useful empty state with three relevant templates. Do not generate fake trading activity to make a group appear popular.
+### Templates and publication
 
-### Question creation
-
-Start with a template; collect the question, Yes definition, source, exact closing time/timezone, determination time, source-unavailable rule and named resolver. Preview the member experience before publishing. Allow draft edits; after the first accepted pick, version and lock economic/resolution terms. Material correction requires cancellation and recreation, not silent editing.
+Hosts select approved matches/templates or request a new one; they do not clone the pricing book or edit a shared canonical event. A designated market operator publishes exact Yes/No definitions, sources, close/determination times, resolver/backup and logical dependencies. B supplies the authoring UI; A enforces lifecycle and immutable rules. Broader custom question creation is deferred.
 
 ### Prediction ticket
 
-One outcome and an amount in the selected account unit first. Show available balance, actual cost, maximum return, losing return, net result and close time. Distinguish maximum loss from a probability. Label thin-market quotes as market-implied weights, not an objective probability of truth. No gas or confirmations. An expired or changed quote requires explicit review of the new terms.
+Select one to three supported related picks, choose an approved payout format and budget, then review actual cost, maximum loss, minimum/maximum gross return and net scenarios. The ticket identifies the payout format; it does not explain subset-book implementation. Distinguish marginal market prices from joint probability and objective truth. Unsupported or impossible combinations receive a clear reason.
 
-### My predictions and results
+Every attainable result maps to the purchased vector. If rows are summarized by correct count, verify equal returns within each displayed bucket; otherwise show the exact eight-or-fewer rows. State the cancellation policy before purchase. Quote expiry/state changes require explicit re-review. Never replace authoritative terms with a nicer browser-calculated ladder.
 
-Retain expandable position cards. Use “Predictions,” “Amount used,” “Possible return” and “Net result,” with the actual denomination clearly shown. Use points-specific labels only in a points mode. Show the resolution reason/source beside a settled prediction. Credit the ledger automatically; do not make users press Claim. Show component and whole-bundle status separately. The bundle’s final result requires every component to resolve; whether valid components credit earlier is explicitly decided in D02.
+### Predictions and results
 
-### Social loop
+Use expandable cards with match/group context, selections, amount used, actual possible returns, evidence and pending/provisional/final/credited status. Joint positions can remain pending while some results are known; no automatic per-leg refund/credit is assumed. D02 determines early settlement, including any provably fixed payout. Credit automatically once eligible; no Claim button.
 
-Require a lightweight explanation only where it helps, not before every pick. Reactions and a result recap should link back to the same group. Share previews contain no private balances, membership or picks unless the group explicitly enables them. Use a transactional outbox for notifications; users control reminders and quiet hours. Do not begin with a full messaging system.
+### Sharing and repeat loop
 
-## 7. Pricing: simplify the product contract before the algorithm
+A shared pick links to the same event set and proposed selections, not a transferable old quote. Recipients adapt picks and obtain a new price from their own authorized account. No default group wallet or shared profit. D05 defines what outsiders can preview and what participants reveal.
 
-### What is worth keeping
+Add lightweight reasons/reactions, respectful reminders, recap and a next-round action. Keep their existing chat useful; do not build a replacement messenger. Delivery uses A’s transactional outbox and B’s opt-outs/quiet-hour-aware adapter. Private holdings, evidence and identities must not leak through share metadata or caches.
 
-The TypeScript model, deterministic integer arithmetic, payout-table representation, version checks, parity fixtures and reserve accounting are useful assets. The current graded rule, floor bounds, expensive target search, mixed-history offsets and inability to sell multi-event positions are product constraints, not UI issues.
+## 7. Pricing: genuine combinations, bounded complexity
 
-The research write-up notes that fresh graded bundles reduce to independent single-event orders. Historical correlated books can leave a positive all-wrong base. Therefore “linear partial payouts” and “pricing correlation” must not be marketed as the same capability. Solvency reserves also do not prove globally coherent prices or strategic safety. See [the current policy](protocol/PRICING.md) and [working paper](VERTIGO_RESEARCH.md).
+### The product contract comes first
 
-### Recommended pilot contract
+Keep deterministic arithmetic, exact receipts, version checks, payout vectors, reserve accounting and replay evidence. Do not assume the legacy probability-target adapter or graded target rule is the new consumer contract. On fresh books the graded rule can factorize into singles; on historical correlated books it can retain an all-wrong base. Neither UI relabeling nor old parity tests proves the new product semantics. See [legacy pricing](protocol/PRICING.md) and [research](VERTIGO_RESEARCH.md).
 
-Begin with independently priced **binary single-event markets**. Use a standalone, server-authoritative LMSR implementation behind a small pricing interface. Port the relevant arithmetic with license attribution; do not route consumer trades through the existing SwapVM-dependent Solidity engine.
+The approved launch requires joint-priced exposure: some payout depends on a combination, not just the sum of correct individual picks. No universal claim of more profit is allowed. Positive correlation can make an all-correct result more likely and therefore more expensive for a fixed payout.
 
-Choose one payout unit per winning single-event share and zero for a losing share. Purchase a number of shares that fits the selected-unit budget; make quantity-versus-spend explicit. A budget buys exposure, not a promise of profit. Before freezing this model, validate inverse pricing, buy/sell rules, integer rounding, ledger liabilities and adversarial sequences. The existing consumer probability-target adapter cannot simply be renamed into a standard share-quantity order.
+### Linear partial payouts are a control, not the differentiator
 
-For a binary event with score vector q and depth b:
+Let X_i be 1 when selected pick i is correct. A linear schedule F = a(X_1 + X_2 + X_3) has expected payout a[P(X_1=1)+P(X_2=1)+P(X_3=1)]. With marginals fixed, correlation changes its risk distribution, not that expectation. Finite trade impact and risk charges are separate. Do not call an additive bundle a new joint-pricing capability.
 
-`C(q) = b ln(exp(q_No/b) + exp(q_Yes/b))`
+Recommended profile family: F(omega) = a*m(omega) + h*1[m(omega)=k], where k is pick count, m is correct count, a > 0 and h > 0. For three picks it pays 0 / a / 2a / (3a+h). The all-correct bonus makes joint probability matter while retaining understandable partial payouts. This family is **a D02 recommendation**, not an approved numeric schedule. Compare an all-correct-only profile in comprehension tests; do not ship many formats by default.
 
-A share purchase u costs `C(q + u) − C(q)`. Store the actual bought contingent payout vector. Fixed-point values, rounding and the engine version must be explicit in every receipt. Buy-only positions are sufficient for the first closed pilot; sell-back is a separately tested addition rather than an implied entitlement.
+For a coherent joint probability distribution pi over attainable states, expected payout is sum_omega pi(omega) F(omega). This is a reference valuation, not a promise that a finite market trade costs its initial expectation.
 
-### Prediction bundles are part of the initial pilot
+### Candidate mechanism and reference formulas
 
-After the single-event flow works, let a member combine two or three predictions from the same group. Purchase a common quantity x of contingent payout shares on each selected side, and group the component positions under one receipt. With m correct predictions, the gross return is m × x: all-wrong pays zero, one correct pays x, two pay 2x, and three pay 3x. Derive each scenario from the purchased components; never substitute a display-only schedule.
+A bounded full-joint LMSR is the reference candidate, not a selected implementation. Three binary events have at most eight states. Logical constraints remove impossible states before publication. A proposed general ceiling is three base events per launch market, subject to D02; increasing it requires a new mechanism review.
 
-Use each binary market’s actual marginal cost to price its allocation, then solve for the largest affordable common quantity under the total budget. Equal share quantities are not equal spending allocations. Store actual quantity and payout precision; sum internal values before final currency rounding. Partial correctness can still produce a net loss after the purchase cost.
+With state liabilities Q_omega, depth b > 0 and normalized positive prior pi_0 over supported states:
 
-Call this a **prediction bundle**, not a correlation-aware parlay. Independently priced singles do not imply independent real-world events or prove coherent joint probabilities. Validate templates and block duplicate or directly contradictory selections; do not advertise impossible combinations as attainable outcomes. Preserve component positions so unambiguous partial settlement and later exits remain designable. Before implementation, settle the rounding, cancellation and per-leg settlement details in D02.
+`C(Q) = b * ln(sum_omega pi_0(omega) * exp(Q_omega / b))`
 
-Keep `lopmm-core` and the existing protocol as research and historical replay assets. Correlation-aware execution is deferred to a separate, evidence-driven mechanism milestone; this plan does not delete that original research direction.
+`p_omega(Q) = pi_0(omega) * exp(Q_omega / b) / sum_j pi_0(j) * exp(Q_j / b)`
 
-### Economics research gate
+Buying a fixed vector u = x*F costs `C(Q + u) - C(Q)` plus any approved fee. Solve conservatively for an affordable x under the user’s budget. Store u and the actual paid cost, not just the initial probability or desired target. The exact all-wrong payout must be zero for the approved profile, not display-rounded from a hidden base.
 
-Before any private pilot: write golden examples, independently calculate the two-outcome cost, and test zero budget, near-boundary weights, repeated buys, changed quotes, integer dust, cancellation, reserve exhaustion and any sale/settlement sequence. Before real value: independent mechanism and security review, a quantified worst-case capital budget, reconciliation, funding/withdrawal design and incident recovery. No mainnet launch is implied by passing a test suite.
+Recommended launch restriction: within one economic epoch, each canonical base event belongs to one pricing book; singles and combinations project from that book. Repeating the public event in group rooms reuses its ID/book. Overlapping independently priced books can contradict one another; cross-book exposure or overlapping sets require a separately validated consistency design before expansion. Confirm this restriction in D02 rather than imply global coherence.
 
-## 8. Pilot points economy, fairness and ranking
+The joint prior is explicit data. Pairwise correlations need not specify it uniquely; logical constraints and coherent normalization must be checked. Keep allowed states and prior/model version frozen/auditable; changing initial assumptions or adding states to a traded book is not an ordinary parameter edit. Define exposure policy for initially very unlikely states and result errors.
 
-- **Working default:** each group-season is separate, each eligible member receives 1,000 free points, and the platform automatically provisions a transparent house account for market backing. There is no host liquidity contribution or user-facing depth parameter. Starting balances, season duration, entry policy and exposure caps are finalized in D03.
-- No purchasable top-ups, gifts, balance transfers or redemption in this pilot. This preserves comparable starting conditions and tests the social loop without payment engineering. The later product may make different choices; do not infer a permanent points-only business.
-- A’s economic design must specify pricing depth b, market seeding, maximum liability, per-user exposure and a house budget for a full season. Depth is not collateral. Stop quoting if the house cannot back the accepted payout obligation; do not silently mint points to conceal reserve failures.
-- Rank by net season points with a minimum settled-question requirement. Show participation and open exposure. Choose how late joiners qualify before shipping; equal starting grants alone do not make different entry dates comparable.
-- Do not describe a short leaderboard as a calibrated forecasting-skill score. Probability scoring can be a separate later feature with a defined rule and timestamps. [Scoring reference](https://www.metaculus.com/help/scores-faq/)
-- Use invite controls, account rate limits, exposure caps and reconciliation. Ordinary accounts are not a guarantee of unique humans, and there must be no false World-verification status.
-- Proposed cancellation default: a voided component refunds its original paid points and fee, if any; remaining valid components keep their terms. This differs from legacy Void averaging and must be confirmed with D02. Never apply the new rules retroactively to old NFTs.
-- For a later money version, prefer a small, explicitly budgeted platform-backed pilot over requiring every host to become a liquidity provider. That is conditional on available capital and quantified downside. Fees are not assumed to cover maker losses. Shared friend-funded backing requires a separate ownership, loss-allocation and withdrawal design.
+### Mechanism-selection gate: A owns evidence, both approve
+
+Compare full-joint LMSR against a suitable LOPMM-based implementation under identical supported states, payoff vectors, prior assumptions, order flow and backing budgets. Measure deterministic accuracy, single/joint consistency, equivalent-exposure/order-splitting behavior, liquidity/capital, latency and operational complexity. Test actual joint sensitivity by changing joint probabilities while holding marginals fixed. Separate expected-payoff sensitivity from finite-order impact.
+
+Use a bounded full-joint model as an independent reference if LOPMM is selected. If LOPMM cannot produce the approved profile, cancellation behavior or adequate consistency, use the simpler validated candidate or revise scope explicitly. Do not silently drop combinations to make the schedule fit. Preserve old `lopmm-core` and deployed positions unchanged.
+
+All accepted payouts must be backed; reserves do not establish good prices or mechanism safety. Derive bounds for the selected implementation and supported order set, then independently validate them. Do not apply a vanilla LMSR bound to modified subset books or changing priors without proof.
+
+### D02 must settle joint cancellation and timing
+
+A joint position is one scenario claim. There is no canonical “original cost of leg 2” to refund. Decide before publication what a cancellation does: conditional averaging over voided dimensions using an immutable specified distribution, whole-position refund, or another independently validated rule. Evaluate strategic cancellation and correlated liability effects; do not choose in UI code.
+
+Define closes for mixed-time questions, partial finalization and whether any early credit is permitted. Recommended launch scope is pre-match buying, a common cutoff no later than the earliest selected event closes, and full-position settlement after required results are final. Any early credit needs a proof that later outcomes cannot change the amount and must not be paid twice.
+
+### Required numeric and adversarial examples
+
+Before pilot: independently calculated single and 2-/3-pick examples; all supported outcomes and selected-side permutations; equal-marginal/different-joint cases; impossible states; near-boundary probabilities; dust/rounding; changed quotes; repeated/split/offsetting orders; shared-book cross-group races; insufficient backing; cancellation and partial results. Show cost, gross payout and net for every case. UI and credits come from the same immutable vector.
+
+## 8. Points economy, shared books and ranking
+
+- Retained proposed grant: 1,000 free points per eligible participant in a bounded season, without purchased top-ups, transfers or redemption. Exact grants and eligibility remain D03. Points engagement does not validate monetary economics.
+- **Recommended structure:** canonical economic books shared by participating groups within a clearly defined economic epoch. Groups have private social rounds and standings; hosts do not fund an engine or choose b. This is a recommendation pending D03/D06, not a frozen schema.
+- D03 must choose whether spendable accounts are global-per-epoch or group-season scoped. A user in multiple groups must not receive unlimited subsidized buying power against shared books. Define grant uniqueness, authorized market access, participation attribution, account caps and ranking across groups before implementation. No double-counted house reserve.
+- Group-season resets do not silently reset shared prices, wipe open obligations or create withdrawal rights. Define book epochs, open positions at rollover, grants and cohort comparability. Standings can be group-local even when price discovery is shared.
+- Define depth, initial joint distribution, exact house funding, worst-case liabilities, per-user/per-market limits, depletion handling and recovery. Shared activity is not a substitute for initial liquidity. Stop quoting when backing or model support is insufficient.
+- Rank under an approved participation/eligibility policy; expose open exposure and distinguish gross payouts from net performance. Standardize starting opportunities and document late joins. Do not call a short profit ranking calibrated skill.
+- Account rate limits, invites and exposure policies replace World requirements; ordinary accounts do not guarantee unique humans. Never show fabricated verification.
+- Joint void/cancellation rules are D02; grant/backing effects are D03. No component-cost refund default survives this revision. Preserve all legacy terms separately.
+- Later money requires separate funding, capital, fees, reconciliation and incident estimates. No assurance that fees cover maker losses or that a shared group wallet is part of the product.
 
 ## 9. Resolution without ENS or World
 
@@ -269,8 +278,8 @@ Before launch, define cancelled/postponed events, ties, source corrections, sour
 |---|---|
 | New `packages/consumer-web`; existing `packages/web` retained for legacy | Reuse pure design/components in an isolated consumer Next.js build. A hidden route/feature flag alone would still compile legacy chain dependencies. |
 | New `packages/consumer-api`; legacy `packages/api` / `packages/api-host` retained | Reuse the Hono pattern and pure utilities with a separate consumer composition/build entry. Do not send consumer commands through `LiveService`, `WorldService` or the legacy document store. |
-| `packages/interfaces` | Add explicitly versioned consumer request/receipt types. Do not silently reinterpret an existing address-based interface as an account-ID interface. |
-| Proposed `packages/prediction-core` | A pure, independent binary pricing library and economic receipts. Reuse reviewed arithmetic with attribution and independent examples; keep the old `lopmm-core` available for replay/research. |
+| Proposed `packages/consumer-contracts` | New versioned consumer schemas and client types, independent of legacy `packages/interfaces`; opaque account IDs rather than addresses. |
+| Proposed `packages/prediction-core` | A pure bounded joint/single pricing library and immutable scenario receipts, selected after D02 benchmarks. Reuse reviewed arithmetic with attribution and independent examples; keep the old `lopmm-core` available for replay/research. |
 | Proposed consumer migrations and worker module | PostgreSQL ledger/group schema, durable close/settlement work and outbox. Actual paths are fixed in the week-two technical design. |
 | `packages/contracts`, `packages/protocol-client`, `packages/ens`, `packages/cre`, `packages/bots` | Preserve legacy/research artifacts; exclude them from the consumer build unless a specific non-chain utility is deliberately extracted and licensed. |
 | `packages/admin` | Reuse layout patterns for a restricted support console, not the operator wallet, venue switches or arbitrary early-resolution overrides. |
@@ -298,9 +307,14 @@ flowchart TD
     Web --> API[Hono application API]
     Auth --> API
     API --> Groups[Accounts, groups and membership]
-    API --> Trades[Quote and trade service]
+    API --> Rooms[Private matchday rooms and shared-pick references]
+    Rooms --> Groups
+    API --> Trades[Single and joint quote/trade service]
     API --> Resolve[Resolution and moderation service]
-    Trades --> Pricing[Pure versioned pricing library]
+    Trades --> Pricing[Pure versioned joint-pricing library]
+    Trades --> Model[Versioned event sets, allowed states and joint priors]
+    Model --> Pricing
+    Model --> DB
     Groups --> DB[(PostgreSQL: authoritative state)]
     Trades --> DB
     Resolve --> DB
@@ -330,14 +344,14 @@ Supabase RLS can add protection, but server secret/service credentials can bypas
 | Domain | Principal records and constraints |
 |---|---|
 | Identity | users, auth identities, sessions, deletion requests; stable IDs, auditable account linking |
-| Groups | groups, memberships, invites, seasons; unique membership per group/user, explicit roles and visibility |
-| Questions | events, immutable rule versions, source, close/determination timestamps, resolver/backup and state |
-| Pricing/trades | pricing config/version, state version, quote snapshots, orders, trades and component positions |
+| Groups/social rounds | groups, memberships, invites, seasons, matchday rooms and market links; explicit roles, visibility and participation attribution |
+| Canonical questions/markets | event definitions, event sets, supported states, logical constraints, sources, prior/model versions, economic epochs and resolver/backup |
+| Pricing/trades | pricing/profile versions, shared book state, quote snapshots, orders and immutable per-state payout positions; social origin separate from economic ownership |
 | Economy | accounts, ledger transactions/entries, house funding, grants, reserves, settlements; balanced entries and unique external command IDs |
 | Resolution | proposals, evidence references, objections, review decisions and finalization records |
 | Social/operations | comments, reports, blocks, notifications, outbox jobs and actor-attributed audit events |
 
-Every private record is scoped to a group; common IDs do not confer access. Store point amounts as integers in a defined minor unit, not floating-point money. Domain migrations and retention policy must preserve enough pseudonymous history to reconcile completed ledgers after account deletion, without retaining public personal profiles unnecessarily.
+Private social records are group-scoped; canonical sports definitions and aggregate prices have a separate explicit access policy. Shared price movement may reveal aggregate participation, so do not promise hidden aggregate market activity. Common IDs never confer access to holdings, balances, members, reasons or evidence. Store point amounts as integers in a defined minor unit, not floating-point money. Domain migrations and retention policy must preserve enough pseudonymous history to reconcile completed ledgers after account deletion, without retaining public personal profiles unnecessarily.
 
 ### Monetary-stakes extension, if selected
 
@@ -345,10 +359,10 @@ Use separate real-value accounts and an explicit external settlement adapter. Re
 
 ### Trade command: the critical transaction
 
-1. Authenticate account; authorize group, season and event access.
+1. Authenticate account; authorize group/room, season/epoch, account and canonical market access. Recheck the shared-book access policy.
 2. Read or lock the necessary market, account and reserve rows in a deterministic order.
 3. Reject closed/paused events, stale rule/state versions, insufficient points or exposure limits.
-4. Recompute from authoritative state; bind quote to user, event, side, engine version, expiry and displayed maximum cost. Require re-review if terms change.
+4. Recompute from authoritative shared-book state; bind quote to account, social origin, ordered event set, sides, supported states, profile, prior/rules/pricing/state versions, expiry and maximum cost. Require re-review if terms change.
 5. Commit pricing changes, balanced ledger entries, position payout snapshot, reserve update, receipt and outbox event in one database transaction.
 6. A unique `(user_id, idempotency_key)` makes retries return the original receipt. If the same key is reused with different parameters, reject it.
 7. Notification failures do not roll back a completed purchase. Network timeouts cannot double-charge or duplicate positions.
@@ -357,7 +371,7 @@ Use row locks with version checks, or a fully designed serializable transaction 
 
 ### Settlement command
 
-Finalize the proposal once; create per-position settlement work with a unique constraint. Workers credit a position once and release its reserve atomically. A large market can settle in batches with a visible pending state. Leaderboard and recap jobs consume committed settlements; they must not read half-applied balance changes as final standings. Reconciliation compares the ledger, balances, reserves and positions; failures pause affected trading and alert the operator.
+Finalize the canonical event proposal once; derive each position’s payout only when the approved joint timing/cancellation policy permits it, then create settlement work with a unique constraint. One shared result serves all authorized group views; hosts cannot independently override a canonical result. Workers credit a position once and release its reserve atomically. A large market can settle in batches with a visible pending state. Leaderboard and recap jobs consume committed settlements; they must not read half-applied balance changes as final standings. Reconciliation compares the ledger, balances, reserves and positions; failures pause affected trading and alert the operator.
 
 ### Contract between the two engineers
 
@@ -386,13 +400,15 @@ Priority definitions: **P0** blocks implementation commitment or safe pilot laun
 | P1: points farming / fake accounts | No World means no unique-person guarantee | Invite limits, account controls, exposure caps, transparent eligibility | Both |
 | P1: disputed results damage friendships | Majority voting can reward collusion | Evidence-based appeal, neutral reviewer, explicit Void fallback | A + founder |
 | P1: notification spam or missed deadlines | Retention depends on respectful reminders and reliable closure | Opt-outs, quiet hours, durable outbox and close-time tests | User + A |
-| P1: no economic model | High activity does not imply revenue | Host interviews, willingness-to-pay evidence and a paid-feature experiment | Founder |
+| P1: no business model | Points volume does not imply revenue or monetary demand | Test host tools/sponsorship and separately estimate later funded-trading economics | Both |
 | P1: arbitrary group ranking | Late grants, resets or correlated events make standings unfair | Fixed seasons/eligibility; rankings documented and tested | A |
 | P1: seeded activity counted as users | Misleads fundraising and product decisions | Account provenance and explicit exclusions in dashboards/deck | Founder |
 | P1: no mobile/accessibility quality | The main acquisition path is a chat link on a phone | Keyboard, screen reader, contrast, reduced motion and small-screen QA | User |
 | P1: operations require both founders awake | Missing resolver or failing worker strands a group | Alerts, support queue, backup resolver and incident playbooks | Both |
-| P0: initial equal-quantity bundles | The product promises incremental returns, so components must match the table | Close D02, including exact payout/rounding/atomicity tests | A |
-| P2: correlation-aware pricing | Additional mechanism complexity needs actual user value | Separate research and demand gate; preserve LOPMM reference | A |
+| P0: genuine joint exposure | An additive singles basket would miss the approved launch requirement | D02 benchmark and nonlinear profile, immutable scenario/credit parity | A |
+| P0: unsupported dependencies/priors | Separate odds or narrative similarity do not define joint probabilities | Data/model policy, logical constraints, model checks and fail-closed quoting | A + both |
+| P0: shared books and grants | Multiple group grants or resets can drain shared backing and distort standings | D03/D06 account/epoch/grant design, cross-group race and abuse tests | A + B |
+| P0: joint cancellation | Per-leg refunds are undefined for a general joint claim | Frozen D02 rule, economic examples and adversarial tests | A |
 | P2: global discovery / native app | Distribution and moderation expand too early | Retention first; deliberate later milestone | Both |
 
 ## 13. Trust, user safety and operational readiness
@@ -408,34 +424,26 @@ The following controls remain because they protect the experience and users’ t
 - For monetary stakes: explicit capital backing, balance reconciliation, secure deposits/withdrawals, failed-payment recovery, dispute handling and clear responsibility for losses. These are engineering and economic dependencies, not regulatory gates.
 - A tested incident process for bad results, duplicate credits, compromised accounts, provider downtime and unavailable resolvers.
 
-## 14. Eight-week delivery plan and acceptance gates
+## 14. Delivery plan and acceptance gates
 
-Calendar is a planning estimate for two focused engineers. Recruitment, economy design and resolution operations start immediately and can be the critical path. The eight-week baseline delivers a points product with an initial four-to-six-week observation window beginning as cohorts enter during weeks 4–6. Continue observing later cohorts beyond week 8; do not claim six-week retention for a group recruited in week 7. Monetary stakes require a separate implementation estimate.
+The previous eight-week estimate assumed independent singles and additive bundles. **It is superseded.** Joint pricing, initial models and shared-economic-domain design add uncertainty. Use an **eight-to-ten-week planning range after decisions close**, then re-estimate from the mechanism spike. This is an estimate for two focused engineers, not a commitment. Each recruited cohort needs its own four-to-six-week observation window, which can extend beyond the build calendar.
 
-| Stage | Work | Output / exit gate |
-|---|---|---|
-| Week 1: decide and validate | Interviews, three concierge groups, choose competition/hosts, close D01–D07, payout examples, legacy inventory | Two groups request a repeat round; signed product scope and decision log |
-| Week 2: foundation | Typed interfaces, auth/group schema, permission checks, pure pricing contract, ledger transactions, invite prototype | A user joins by link; independent pricing examples and ledger model reviewed |
-| Week 3: first vertical slice | One question, quote, buy, position, close, proposal, final result, automatic balance credit | Entire points loop in staging with two accounts and no partner dependency; D02 economics tested |
-| Week 4: reliable group loop | Equal-quantity bundles, seasons, templates, reasons, outbox, recap, moderation and initial cohort onboarding | Bundles show 0 / x / 2x / 3x from actual positions; first three real groups complete a round; synthetic data excluded |
-| Week 5: harden and remove | Cross-group tests, race tests, backup/restore, mobile QA, dependency graph cleanup, runbooks | Release checklist passes; founders can resolve an incident and restore a backup |
-| Weeks 6–7: closed pilot | Recruit ten real groups, weekly interviews, support, fix top funnel/retention failures | Measure activation, week-two retention and completed rounds; no paid acquisition |
-| Week 8: evaluate | Repeat cohorts, host willingness-to-pay study, mechanism review, fundraising materials | Continue, narrow, switch to forecasting, or stop according to evidence |
+| Stage | A independently delivers | B independently delivers | Joint exit evidence |
+|---|---|---|---|
+| M0: discovery and economic spike | LOPMM/full-joint comparison, priors/data inventory, profile/cancellation examples, backing simulations, venue inventory | Hosts/interviews, matchday/share/adapt prototypes, comprehension comparison, privacy/provider options, World/ENS inventory | D01–D07 concrete; genuine joint requirement preserved; D08 inventory begun |
+| M1: foundations | Pure pricing package, market/epoch/ledger design and migrations | Shared schemas/fixtures, accounts/groups/rooms and app composition | Frozen model/schema/units, migration ordering, market-access/authorization ports |
+| M2: singles staging slice | Quote → atomic purchase → final result → credit using chosen joint-book architecture | Invite → login → group/room → single pick → expanded receipt → result | Real PostgreSQL and two accounts, no required partners; no temporary standalone single book that conflicts with joint pricing |
+| M3: hybrid staging slice | Approved 2-/3-pick profile, shared-book trades, reserves, full scenario settlement | Related-pick ticket, exact returns, share/adapt at fresh price, pending results and recap | Nonadditive exposure; equal-marginal joint sensitivity; all UI/credits match receipts; genuine group completes a round |
+| M4: hardened closed pilot | Races, cancellation, reserves, worker recovery, reconciliation and monitoring | Mobile/accessibility, private/public boundaries, support, seasons/standings and delivery | D08 before destructive cleanup; release/restore rehearsal; economic and comprehension gates pass |
+| M5: observe and decide | Economic cost/quote/reliability report, mechanism limitations | Group retention, combination use, sharing, host effort and revenue research | Follow cohorts 4–6 weeks; continue, narrow or revisit thesis explicitly |
 
-If week-one evidence is weak, spend another research week and reduce feature scope. Do not fill the gap with more integrations.
+Illustrative timing after gate closure: weeks 1–2 foundations; 3–4 singles integration; 5–6 joint/social integration; 7–8 hardening and first cohorts; 9–10 continued fixes/observation. Strong reusable results may shorten it; a failed mechanism/model test lengthens it. Do not launch an additive-only product under the hybrid label to preserve a date.
 
 ### Parallel ownership
 
-The user owns the consumer app/auth/groups and World/ENS removal. Engineer A owns pricing/ledger/settlement and 1inch/Uniswap removal. The [two-engineer handoff](consumer/TEAM_BUILD_PLAN.md) defines exact shared-file ownership, isolated consumer builds and the contract freeze; it is the active delivery brief.
+A owns pricing, models/data evaluation, canonical markets, ledger/backing, resolution/worker and 1inch/Uniswap removal. B owns app, accounts/groups/rooms, sharing/privacy, notification delivery and World/ENS removal. B integrates shared schemas, manifests, startup and deployment. Both approve economic policy, mechanism choice, data cost, privacy, release gates and scope cuts. See [team handoff](consumer/TEAM_BUILD_PLAN.md).
 
-| User / Engineer B | Engineer A | Shared decisions |
-|---|---|---|
-| Mobile app, onboarding, managed auth, group/invite APIs and permissions | Pricing library, core market APIs, trade/ledger transactions and settlement worker | Money model, niche, capital backing, economic semantics |
-| Group-home, prediction ticket, position and recap interfaces | Immutable rules, result state machine, house reserves and reconciliation | Domain schemas and API contracts |
-| Social/report UX, notifications delivery adapter, consent/analytics | Durable outbox production, retry/lease behavior, incident tools | Resolution policy, launch acceptance and security review |
-| Founder interviews, recruiting and product funnel | Adversarial model tests and mathematical documentation | Weekly cohort review and investor/grant narrative |
-
-User owns shared interface package edits; A proposes additions through a reviewed schema change. A owns ledger/trading migrations; user owns account/group migrations, with ordered migration IDs and cross-review. Define authentication principal and group authorization before implementing either side’s routes. Each codes against agreed fixtures; only the core service can commit point movements. Integrate the week-three slice early, not two finished products at the end.
+Merge interfaces and fixtures first, integrate M2 early, and keep small owned PRs. Independent work does not mean waiting until the end to combine two incompatible applications.
 
 ## 15. What the coding agents should receive
 
@@ -445,11 +453,11 @@ Suggested sequence:
 
 1. `consumer-domain-contracts`: user IDs, groups, event lifecycle and quote/receipt types.
 2. `consumer-auth-groups`: login, invite acceptance, memberships and cross-group read/write protection.
-3. `single-event-pricing-ledger`: pure pricing implementation, transactional buy and golden examples.
+3. `bounded-pricing-ledger`: chosen joint-book mechanism, marginal singles, priors, transactional buy and independent examples.
 4. `consumer-first-prediction`: invitation-to-purchase UI against the real API.
-5. `equal-quantity-bundles`: atomic two-/three-leg purchases, component receipts, scenario table, rounding and per-leg cancellation rules.
+5. `joint-predictions`: approved nonlinear profile, atomic per-state receipts, joint sensitivity, rounding, cancellation and partial-result policy.
 6. `resolution-auto-settlement`: locked criteria, objections, finalization, ledger credit and resumable jobs.
-7. `season-social-recap`: standings, explanations, in-app delivery, consented share previews.
+7. `matchday-social-recap`: rooms, standings, explanations, fresh-quote adaptations and consented share previews.
 8. `consumer-operations`: reports, redacted audit trail, recovery, error monitoring and feature switches.
 9. `legacy-isolation-cleanup`: archival routes, partner dependency removal and documentation boundary.
 
@@ -459,12 +467,13 @@ Every agent brief must state: preserve legacy positions, never fabricate verific
 
 ### Automated checks
 
-- Pricing: independent examples, deterministic integer results, limits and conservation; property tests for exposures, reserves and settlement.
-- Persistence: duplicate commands, request retries, concurrent spends, stale quotes, worker crashes, serialization retries and database rollback. An order cannot commit with only half its component positions.
+- Pricing: independent full-state examples, coherent allowed states/priors, marginal/joint consistency, nonadditive exposure, equal-marginal joint sensitivity, deterministic arithmetic and worst-case liability. Compare candidate mechanisms and document unresolved limitations.
+- Persistence: duplicate commands, request retries, concurrent spends, stale quotes, worker crashes, serialization retries and database rollback. No partial joint position, book update, reserve or debit may commit.
 - Authorization: nonmember, removed member, expired/revoked invite, cross-group identifier guessing, resolver conflict, ordinary user/admin boundaries and unauthenticated actions.
-- Resolution: trading at the close boundary, late cron execution, conflicting finalizers, unresolved sources, deadline escalation, repeated settlement and exceptional correction receipts.
+- Resolution: shared canonical results, earliest-close cutoffs, partial-result timing, joint cancellation, late cron, conflicting finalizers, missing sources, repeated settlement and exceptional correction receipts.
 - Notifications: duplicate deliveries are tolerable but do not create duplicate economic actions; revoked users cannot access linked private content.
-- Product: mobile invitation → account → first prediction → result → credited balance → recap. Provider failures show recovery paths, not fake success.
+- Product: mobile invitation → room → singles/joint picks → exact receipt → share/adapt with fresh quote → result → credit → recap. Provider failures show recovery paths, not fake success.
+- Shared-market access: the same book updates across two groups without exposing their holdings/reasons; group removal, multi-group grants, epoch rollover and group-local standings remain correct.
 
 ### Manual release gate
 
@@ -480,23 +489,24 @@ Every agent brief must state: preserve legacy positions, never fabricate verific
 
 ### Instrument the actual group lifecycle
 
-Track `invite_opened`, `signup_completed`, `group_joined`, `question_published`, `quote_viewed`, `prediction_committed`, `result_proposed`, `result_disputed`, `result_finalized`, `balance_settled`, `recap_viewed`, `second_round_started` and `invite_shared`. Definitions must come from committed server events where relevant, not button clicks. Record environment and cohort provenance; exclude developers, simulation accounts, founders’ test trades and old seeded wallets.
+Track `invite_opened`, `room_opened`, `payout_profile_selected`, `joint_quote_viewed`, `prediction_shared`, `shared_pick_opened`, `prediction_adapted`, `signup_completed`, `group_joined`, `question_published`, `quote_viewed`, `prediction_committed`, `result_proposed`, `result_disputed`, `result_finalized`, `balance_settled`, `recap_viewed`, `second_round_started` and `invite_shared`. Distinguish single and joint purchases and their approved payout format. Economic definitions come from committed server receipts; browsing events are labeled separately. Record environment and cohort provenance; exclude developers, simulation accounts, founders’ test trades and old seeded wallets.
 
 **Primary measure:** retained active groups, not transaction volume. Report points and stakes cohorts separately. For monetary stakes also track successful funding, failed withdrawals, reconciled backing, net revenue after payment costs and support effort; volume is not profit.
 
 - An activated group has at least four distinct non-team members, at least three making a prediction, and at least one question settling within seven days.
 - A retained week-two group has at least three members make another prediction during days 8–14; count it once, independent of how many trades one enthusiast makes.
-- Supporting measures: invitation-to-first-prediction conversion, median first-pick time, host time spent, settled-question rate, dispute rate, support time per group and voluntary second-round creation.
+- Supporting measures: invitation conversion/time, host effort, settled-result/dispute/support rates, voluntary next rounds, combination use beyond onboarding, scenario comprehension, fresh-price adaptation and member-driven invitations. Compare formats without misrepresenting a small sample as a controlled causal result.
+- Economic measures: quote success, model/prior freshness, price impact, reserve utilization, rejection reasons and subsidy per active participant. Points results do not establish funded-trading margins.
 
-Proposed eight-week decision targets: at least 6/10 recruited groups activate and at least half of those repeat in week two; at least 80% of due questions settle within the published service window; no ledger mismatch or cross-group leak. These thresholds are experiment decisions, not enough statistical evidence to advertise product-market fit. Follow cohorts for four or more weeks before treating retention as a fundraising strength.
+Proposed pilot decision targets (confirm in D07): at least 6/10 recruited groups activate and at least half of those repeat in week two; at least 80% of due questions settle within the published service window; no ledger mismatch or cross-group leak. These thresholds are experiment decisions, not enough statistical evidence to advertise product-market fit. Follow cohorts for four or more weeks before treating retention as a fundraising strength.
 
 If members arrive but hosts do not create round two, simplify hosting and templates. If hosts create rounds but members do not return, investigate relevance, reminders and motivation. If only prizes sustain activity, quantify the reward cost and distinguish paid participation from durable demand before increasing reward spend.
 
 ### Distribution and revenue experiments
 
-Acquire existing sports-watch groups through identified hosts in the selected competition. Personally onboard the first ten, then test host referrals and privacy-respecting result recaps linking back to the group. Do not demand that friends replace their existing chat.
+Acquire existing sports-watch groups through identified hosts in the selected cricket/football competitions. Personally onboard the first ten, then test host referrals and privacy-respecting result recaps linking back to the group. Do not demand that friends replace their existing chat.
 
-**Recommended first revenue hypothesis:** paid organizer tools, while joining and ordinary participation remain free. Candidate benefits include recurring rounds, archives/exports, customization and richer recaps. Ask repeat hosts what they would pay for; do not build a subscription system before that evidence exists.
+**Revenue remains a hypothesis.** For a free experience, test organizer tools and sponsorship with retained groups; do not assume hosts will subscribe. For a later funded product, evaluate transaction revenue after payment costs, backing losses and support. Creator distribution is a later acquisition experiment; an external pricing API is a separate business discovery exercise, not a second launch deliverable.
 
 Do not sell leaderboard advantages or extra points during the pilot. If Vertigo later becomes a monetary-stakes product, test transaction fees against payment costs, maker losses and support, not gross volume alone. Advertising, sponsored rewards and creator revenue sharing are deferred rather than banned; they would obscure the first retention experiment if introduced now.
 
@@ -504,7 +514,7 @@ Do not sell leaderboard advantages or extra points during the pilot. If Vertigo 
 
 ### Separate the two narratives
 
-**Consumer company:** “We help existing groups turn recurring conversations into prediction rounds they return to.” Show activation, retained groups, low host effort and a credible revenue experiment.
+**Consumer company:** “We help sports friends turn connected matchday views into transparent predictions they compare and follow together.” Show activation, retained groups, low host effort and a credible revenue experiment.
 
 **Open research/public good:** “We publish reusable, independently tested pricing and settlement primitives, examples and limitations.” Show source provenance, a precise research question, reproducible benchmarks and external users. Do not claim the consumer pilot is decentralized, real-money or World-gated when it is not.
 
@@ -533,60 +543,61 @@ Do not lead with four removed partner logos. Lead with the repeated behavior and
 
 ### Budget and amount to raise
 
-Planning estimates for a small closed pilot, not vendor quotes: infrastructure and email/monitoring $150–400/month; research/recruiting $300–1,000 total; security review and support costs require separate estimates; payment integration and real backing capital belong only to a later monetary pilot. Local-law/regulatory review is excluded from this revision’s budget. These estimates exclude founder salaries, hardware and company formation. Obtain quotes and translate into the team’s operating currency before committing.
+Planning estimates for a small closed pilot, not vendor quotes: infrastructure and email/monitoring $150–400/month; research/recruiting $300–1,000 total; model/data access, independent mechanism review, security review and support require separate estimates under D07; payment integration and real backing capital belong only to a later monetary pilot. Local-law/regulatory review is excluded from this revision’s budget. These estimates exclude founder salaries, hardware and company formation. Obtain quotes and translate into the team’s operating currency before committing.
 
 Set fundraising size from a 12–18 month operating model: founder costs + hosting + security/support + payment operations and backing capital where applicable + acquisition experiments + contingency. A financing target is not justified by summing hackathon prizes or a market-size slide. A two-founder company should maintain a conservative cash case without grants; cloud credits do not pay salaries.
 
 ## 19. Remaining decisions: implementation gate
 
-### How to read this checklist
+### Confirmed direction is not a frozen economic contract
 
-The recommendations in section 1 are now **working defaults**. The following are the unresolved details needed to turn them into executable briefs. Every row starts **OPEN**: this document does not pretend founders have named operators, selected a provider or validated economic parameters. Enter the decision, owner and date when each item is closed.
+The hybrid thesis, both sports, integration-removal ownership and simpler consumer access are agreed. D01 is partly confirmed. D02–D07 below remain **OPEN**; recommendations must not be silently promoted into approved schemas. Record choices, examples, owner/date and both engineers’ review in the [decision log](consumer/DECISION_LOG.md).
 
-**Do not start production schemas or feature implementation until D01–D07 are recorded.** Interviews, clickable prototypes, disposable pricing spikes and legacy inventory may proceed. D08 must be closed before the first irreversible integration removal. Pilot-readiness checks and market testing still apply after the checklist is complete.
+Production economic schemas/features wait for D01–D07 closure. Interviews, prototypes, dependency inventory and disposable pricing spikes may proceed now. D08 closes before destructive retirement. This is an engineering coordination gate, not a regulatory gate.
 
-| ID / status | Decision still needed | Recommended starting choice | Required answer / evidence | Owner |
-|---|---|---|---|---|
-| **D01 — OPEN** | Which sports competition, first hosts and entry channel? | One recurring competition; groups of 5–15 existing friends | Name the competition, first three hosts, reachable recruitment channel and event cadence; record discovery evidence | Both founders |
-| **D02 — OPEN** | Exact purchase, payout, bundle and cancellation contract | Quantity-based singles; equal-quantity two-/three-event bundles; zero all-wrong; no exit before resolution in the first pilot | Golden examples for every scenario; rounding/minimum order/fees; atomic component commitment; partial settlement versus display rules; Void refund policy; duplicate/contradictory pick rejection. Recommendation: no prediction trading fee in the first points pilot | A owns economics; user owns comprehension testing |
-| **D03 — OPEN** | Season, point grants, house backing and exposure limits | 1,000 free points; separate group-season balances; platform seeds markets | Fix season dates, eligibility/late-join behavior, minimum ranked participation, b, per-market reserve budget, per-user caps and depletion recovery; demonstrate the house can fund the intended pilot workload | A + both founders |
-| **D04 — OPEN** | Who resolves, backs up and reviews appeals? | External result source; resolver recusal; backup; independent appeal; proposed 24-hour objection and 72-hour escalation windows | Name the real operators and sources, approve the windows and postponement/tie/outage rules, define provisional/final displays and staffing. No participant-majority default | Both founders; A designs state machine |
-| **D05 — OPEN** | Exactly what can members and invitees see? | Private group; picks/reasons visible within the group immediately; limited invitation preview | Approve visibility matrix, invite expiry/use limits, removed-member access, share-preview content and whether any lock-until-close behavior is needed | User + both founders |
-| **D06 — OPEN** | Managed identity/database and operational defaults | Familiar managed login, PostgreSQL, existing Next.js/Hono, server settlement | Select provider/region, initial login method, stable identity strategy, deployment separation, durable worker and backup/restore ownership; freeze shared API/types | User owns identity/groups; A owns ledger/worker |
-| **D07 — OPEN** | Team commitment and pilot success/stop criteria | Eight-week build/evaluation baseline; four-to-six-week observation per cohort | Commit weekly engineering/recruitment/support capacity, cash budget, cohort start dates and activation/repeat-use targets; appoint the decision-maker for scope cuts | Both founders |
-| **D08 — OPEN, before cleanup** | What legacy system must remain usable? | Isolated archive with existing positions, votes and claim rights intact | Inventory actual outstanding workflows and credentials; choose the archive/claim path and rollback; map files to isolate rather than delete | A; user reviews user-facing migration |
+| ID / status | Decision still required | Recommended starting position, not approval | Required evidence / owner |
+|---|---|---|---|
+| **D01 — PARTIALLY CONFIRMED** | Competitions, hosts, recurring match/round cadence and channel | Cricket + football confirmed; existing groups of 5–15; curated templates | Name specific competitions, first three hosts and real recruitment route. Pilot counts total across both sports. **Both** |
+| **D02 — OPEN: mechanism and payout** | Algorithm, event-set boundary, prior/model source, order units, exact profile, fees/precision, close/cancellation/settlement policy | Max three related base events/book; benchmark full-joint LMSR vs suitable LOPMM; one partial profile with all-correct bonus; budget-capped buy-only; compare all-correct-only option | Candidate comparison, data feasibility, all-state goldens, same-marginal/different-joint tests, logical constraints, rounding/dust/minimums, void/partial-result tests and comprehension. Exact a/h/profile not chosen. **A economics; B comprehension** |
+| **D03 — OPEN: economic domains** | Shared-book/epoch topology, spendable account scope, grant uniqueness, backing and season/ranking/reset policy | Shared canonical books; private social groups; platform points backing; proposed 1,000-point grants | Decide global-per-epoch vs group-scoped accounts, multi-group participation, cap/grant abuse, price resets/open positions, b/priors, reserve budget and depletion. Simulate all. **A + both** |
+| **D04 — OPEN: resolution operators** | Canonical source, resolver/backup/reviewer, timing, correction and outages | Shared result across groups; evidence/recusal/appeal; proposed 24h objection/72h escalation | Name operators and source availability/cost; define ties, rain/no-result, abandonment, postponement, scorer corrections and joint effects. **Both; A state machine** |
+| **D05 — OPEN: privacy and sharing** | Member/invitee/removed access, share previews, reveal timing and aggregate price visibility | Private holdings/reasons; public-safe match metadata and agreed aggregate prices; fresh-quote adaptations | Approve visibility matrix, what crosses groups, caches/evidence/OG previews, room permissions and no implication that shared prices reveal nothing. **B + both** |
+| **D06 — OPEN: providers and interfaces** | Managed auth/Postgres/region, data/model delivery, worker, IDs, authorization and migration/rollout boundaries | Next.js/Hono modular monolith, isolated builds, opaque IDs, PostgreSQL authoritative ledger | Choose providers, stable sessions, canonical-market access and account/group ports, epoch IDs, lock order and schema/fixture versions. **B platform; A ledger/model** |
+| **D07 — OPEN: execution and evidence** | Capacity, cash/data/model budget, cohort timing, support and stop/continue criteria | Re-estimate from M0; 8–10-week build range after decisions; 4–6-week cohort observation | Commit availability, recruit/support owner, spend ceiling, comprehension/retention/combination-use targets and scope decision-maker. No guaranteed investor outcome. **Both** |
+| **D08 — OPEN: before cleanup** | Required legacy access, outstanding positions/votes, retirement and rollback | Separate archive/claim path; preserve research and terms | Dated inventory, actual external dependencies/permissions, retained build and rollback; no public changes by documentation approval. **A; B World/ENS/access** |
 
-**Suggested decision meeting:** close D01, D05 and D07 with the founders first; have A bring D02–D03 examples and the user bring D06 options; close D04 only with named operators. Then freeze the interface package and first vertical-slice brief. Do not leave “we’ll decide in code” as the recorded outcome.
+Resolve D02 and D03 together: payout choice, model, book sharing and backing are interdependent. B can prototype both account-scope options until they close. Freeze shared schemas only once those choices and the other gates are recorded.
 
-### Decisions deliberately deferred — not blockers for this implementation
+### Deliberately deferred
 
-| Deferred decision | When to revisit | Evidence needed |
-|---|---|---|
-| Monetary stakes and denomination | After points-pilot findings, or an explicit founder decision to replace its scope | Motivation evidence, capital budget, fees, funding/withdrawals, custody/trust choice and a revised delivery estimate |
-| Onchain escrow versus server-managed money | Only if a monetary version is commissioned | User value of independently enforceable custody, recovery model, transaction costs and operational ownership |
-| Correlation-aware LOPMM/joint execution | After users demonstrate a need beyond simple bundles | Economic/mechanism review and clear user benefit, not reuse for its own sake |
-| Paid host subscription and exact price | After repeat use and host interviews | Which organizer feature is worth paying for, willingness-to-pay and support economics |
-| Purchased points, prizes, sponsorships and creator payouts | After the initial equal-start pilot | Explicit incentive/cost model and evidence it improves durable demand |
-| Native apps, global discovery and more topics | After group retention is established | Distribution and moderation capacity, not feature-count targets |
-| Specific grant applications and formal raise | Relationship-building can start now; applications follow actual fit | Cohorts, precise use of funds, reproducible public-good output where relevant, current program eligibility |
+| Decision | Trigger |
+|---|---|
+| Monetary stakes, denomination, payment/custody, fees and withdrawal rights | Separate founder-approved funded scope with motivation evidence, capital and operational estimate |
+| Onchain settlement | Demonstrated consumer benefit and a separate trust/recovery design |
+| More than three base events, cross-market/cross-domain combinations and live in-play | Validated demand plus new pricing/model/latency/risk review |
+| Arbitrary user-authored questions or payout formats | Reliable templates, resolution/support capacity and reviewed economics |
+| Creator payouts, sponsorships, subscriptions and purchased points | Retained cohorts and a defined incentive/revenue experiment |
+| External engine API or enterprise forecasting | Actual buyer interviews/design partners; separate roadmap |
+| Native apps and global discovery | Evidence that they solve an observed distribution/retention limitation |
+| Formal fundraising or specific grant submissions | Actual fit, reproducible outputs, honest cohort data and current program checks |
 
-Source attribution, privacy, reliable settlement and historical entitlements remain normal engineering requirements. Local-law/regulatory choices remain outside this revision. The consumer pilot and open research package should have separate, honest funding narratives.
+**Joint pricing itself is not deferred.** The exact algorithm is open; dropping the capability would require a new founder scope decision. Local-law/regulatory choices remain outside this revision.
 
 ## 20. The next ten working days
 
-1. Preserve the hackathon baseline; begin D08’s inventory without changing routing or old positions.
-2. Recruit sports-watch groups, interview hosts and select the D01 competition/channel.
-3. Run three concierge rounds; ask hosts to run another and record voluntary return behavior.
-4. A prepares single and equal-quantity bundle examples for D02, plus a points/backing simulation for D03.
-5. The user prepares invitation/group prototypes and provider/visibility options for D05–D06.
-6. Name the resolver, backup and reviewer; walk a tie, postponement, objection and missing-source case for D04.
-7. Commit capacity, budget, cohort calendar and decision targets for D07.
-8. Close D01–D07 in a written decision log and freeze typed interfaces; otherwise continue only research/spikes.
-9. Implement the single-event vertical slice together, then add atomic two-/three-event bundles before the initial pilot.
-10. Start measuring the group loop and prepare a factual product update; do not present seeded testnet activity as consumer traction.
+1. Both read the revised overall/team/individual/shared plans; preserve legacy state and inventory D08.
+2. Recruit cricket and football hosts; choose concrete matches/competitions and three reachable groups for D01.
+3. A compares bounded joint LMSR/LOPMM candidates and investigates usable priors/dependency data. Produce exact profile and cancellation examples.
+4. B prototypes rooms, singles, additive control and genuine joint predictions, share/adapt and scenario receipts. Run comprehension tests with unfamiliar users.
+5. Together choose D02–D03 from measured tradeoffs; no made-up joint model or per-leg refund assumption.
+6. Name D04 operators/sources and walk football draw/postponement and cricket rain/no-result cases.
+7. Close D05 privacy and D06 providers, shared-market authorization/account/epoch boundaries, migrations and deployment isolation.
+8. Close D07 capacity, budget and evidence targets. Re-estimate schedule from the spike.
+9. Freeze runtime schemas and shared deterministic fixtures; integrate the single-event slice through the chosen joint architecture.
+10. Build genuine combinations and the social repeat loop before hybrid pilot launch; continue cohort observation for its full duration.
 
-**First meaningful milestone:** a real group completes a prediction round and starts another without founders running it. Bundles must satisfy the promised payout schedule, and balances must reconcile; neither UI polish nor trading volume substitutes for those outcomes.
+**First meaningful product milestone:** a real group uses the approved combination format, understands the purchased terms, receives correct credits and voluntarily returns for another matchday. All-wrong and other scenarios settle exactly as purchased. More screens or testnet volume do not substitute for this evidence.
 
 ## Source and freshness notes
 
-Research uses the primary pages linked near each conclusion. These pages were consulted on 13 November 2026; indexed program notices may lag live availability. The SISFS application route, grant rounds, accelerator windows and vendor plans need confirmation when acted upon. Competitor documentation establishes that features exist; it does not validate Vertigo’s demand or competitors’ commercial performance. Architecture, product choices, thresholds and budgets in this plan are recommendations and estimates, clearly separated from source-backed observations.
+Research uses the primary pages linked near each conclusion. Initial sources were consulted on 13 November 2026 and competitor/strategy sources on 16 November. This planning revision is dated 17 November; no new application-window or vendor-availability check is implied. Indexed program notices may lag live availability. The SISFS application route, grant rounds, accelerator windows and vendor plans need confirmation when acted upon. Competitor documentation establishes that features exist; it does not validate Vertigo’s demand or competitors’ commercial performance. Architecture, product choices, thresholds and budgets in this plan are recommendations and estimates, clearly separated from source-backed observations.
