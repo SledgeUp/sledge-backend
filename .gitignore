@@ -27,3 +27,13 @@ deployments/local-*.json
 
 # Local design references (third-party images, not redistributed)
 /design/
+
+# Local generated documents, render checks and scratch work
+/tmp/
+/temp/
+/output/
+
+# Local hosting metadata and task caches
+.vercel/
+.turbo/
+*.pid
