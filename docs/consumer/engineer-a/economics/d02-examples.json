@@ -1,0 +1,553 @@
+{
+  "policy": {
+    "b": "100",
+    "minorUnit": "0.01",
+    "shareStep": "0.01",
+    "fee": "0",
+    "status": "fixture, not approved"
+  },
+  "examples": [
+    {
+      "id": "E01",
+      "title": "Single event: buy 100 Yes shares at 50%",
+      "quote": {
+        "legs": [
+          {
+            "market": "A",
+            "side": "yes"
+          }
+        ],
+        "quantity": "100",
+        "componentCostExact": [
+          "62.011450695828"
+        ],
+        "componentCharged": [
+          "62.02"
+        ],
+        "pricesBefore": [
+          "0.500000"
+        ],
+        "pricesAfter": [
+          "0.731059"
+        ],
+        "totalCharged": "62.02",
+        "scenarios": [
+          {
+            "correct": [
+              0
+            ],
+            "matches": 0,
+            "gross": "0.00",
+            "net": "-62.02"
+          },
+          {
+            "correct": [
+              1
+            ],
+            "matches": 1,
+            "gross": "100.00",
+            "net": "37.98"
+          }
+        ]
+      },
+      "settle": {
+        "yes": "100.00",
+        "no": "0.00"
+      }
+    },
+    {
+      "id": "E02",
+      "title": "Shares versus cost on a fresh market (50%)",
+      "rows": [
+        {
+          "shares": "1",
+          "costExact": "0.501249994792",
+          "charged": "0.51",
+          "priceAfter": "0.502500"
+        },
+        {
+          "shares": "10",
+          "costExact": "5.124947951363",
+          "charged": "5.13",
+          "priceAfter": "0.524979"
+        },
+        {
+          "shares": "50",
+          "costExact": "28.092980362016",
+          "charged": "28.10",
+          "priceAfter": "0.622459"
+        },
+        {
+          "shares": "100",
+          "costExact": "62.011450695828",
+          "charged": "62.02",
+          "priceAfter": "0.731059"
+        },
+        {
+          "shares": "200",
+          "costExact": "143.378083048303",
+          "charged": "143.38",
+          "priceAfter": "0.880797"
+        },
+        {
+          "shares": "400",
+          "costExact": "332.500274735786",
+          "charged": "332.51",
+          "priceAfter": "0.982014"
+        }
+      ]
+    },
+    {
+      "id": "E03",
+      "title": "Budget order: spend at most 50 points",
+      "rows": [
+        {
+          "price": "0.20",
+          "quote": {
+            "legs": [
+              {
+                "market": "A",
+                "side": "yes"
+              }
+            ],
+            "quantity": "144.54",
+            "componentCostExact": [
+              "49.999306970455"
+            ],
+            "componentCharged": [
+              "50.00"
+            ],
+            "pricesBefore": [
+              "0.200000"
+            ],
+            "pricesAfter": [
+              "0.514772"
+            ],
+            "totalCharged": "50.00",
+            "scenarios": [
+              {
+                "correct": [
+                  0
+                ],
+                "matches": 0,
+                "gross": "0.00",
+                "net": "-50.00"
+              },
+              {
+                "correct": [
+                  1
+                ],
+                "matches": 1,
+                "gross": "144.54",
+                "net": "94.54"
+              }
+            ]
+          }
+        },
+        {
+          "price": "0.50",
+          "quote": {
+            "legs": [
+              {
+                "market": "A",
+                "side": "yes"
+              }
+            ],
+            "quantity": "83.17",
+            "componentCostExact": [
+              "49.993272027837"
+            ],
+            "componentCharged": [
+              "50.00"
+            ],
+            "pricesBefore": [
+              "0.500000"
+            ],
+            "pricesAfter": [
+              "0.696714"
+            ],
+            "totalCharged": "50.00",
+            "scenarios": [
+              {
+                "correct": [
+                  0
+                ],
+                "matches": 0,
+                "gross": "0.00",
+                "net": "-50.00"
+              },
+              {
+                "correct": [
+                  1
+                ],
+                "matches": 1,
+                "gross": "83.17",
+                "net": "33.17"
+              }
+            ]
+          }
+        },
+        {
+          "price": "0.80",
+          "quote": {
+            "legs": [
+              {
+                "market": "A",
+                "side": "yes"
+              }
+            ],
+            "quantity": "59.38",
+            "componentCostExact": [
+              "49.997817645457"
+            ],
+            "componentCharged": [
+              "50.00"
+            ],
+            "pricesBefore": [
+              "0.800000"
+            ],
+            "pricesAfter": [
+              "0.878691"
+            ],
+            "totalCharged": "50.00",
+            "scenarios": [
+              {
+                "correct": [
+                  0
+                ],
+                "matches": 0,
+                "gross": "0.00",
+                "net": "-50.00"
+              },
+              {
+                "correct": [
+                  1
+                ],
+                "matches": 1,
+                "gross": "59.38",
+                "net": "9.38"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "E04",
+      "title": "Two orders of 50 versus one order of 100",
+      "twoOrdersExact": "62.011450695828",
+      "oneOrderExact": "62.011450695828",
+      "twoOrdersCharged": "62.02",
+      "oneOrderCharged": "62.02"
+    },
+    {
+      "id": "E05",
+      "title": "Two-event bundle, different prices, budget 100",
+      "quote": {
+        "legs": [
+          {
+            "market": "A",
+            "side": "yes"
+          },
+          {
+            "market": "B",
+            "side": "yes"
+          }
+        ],
+        "quantity": "73.57",
+        "componentCostExact": [
+          "43.403388676883",
+          "56.580212087091"
+        ],
+        "componentCharged": [
+          "43.41",
+          "56.59"
+        ],
+        "pricesBefore": [
+          "0.500000",
+          "0.700000"
+        ],
+        "pricesAfter": [
+          "0.676055",
+          "0.829629"
+        ],
+        "totalCharged": "100.00",
+        "scenarios": [
+          {
+            "correct": [
+              0,
+              0
+            ],
+            "matches": 0,
+            "gross": "0.00",
+            "net": "-100.00"
+          },
+          {
+            "correct": [
+              0,
+              1
+            ],
+            "matches": 1,
+            "gross": "73.57",
+            "net": "-26.43"
+          },
+          {
+            "correct": [
+              1,
+              0
+            ],
+            "matches": 1,
+            "gross": "73.57",
+            "net": "-26.43"
+          },
+          {
+            "correct": [
+              1,
+              1
+            ],
+            "matches": 2,
+            "gross": "147.14",
+            "net": "47.14"
+          }
+        ]
+      }
+    },
+    {
+      "id": "E06",
+      "title": "Three-event bundle with a No selection, 40 shares each",
+      "quote": {
+        "legs": [
+          {
+            "market": "A",
+            "side": "yes"
+          },
+          {
+            "market": "B",
+            "side": "no"
+          },
+          {
+            "market": "C",
+            "side": "yes"
+          }
+        ],
+        "quantity": "40",
+        "componentCostExact": [
+          "21.986807184001",
+          "13.762697738659",
+          "34.928338867285"
+        ],
+        "componentCharged": [
+          "21.99",
+          "13.77",
+          "34.93"
+        ],
+        "pricesBefore": [
+          "0.500000",
+          "0.300000",
+          "0.850000"
+        ],
+        "pricesAfter": [
+          "0.598688",
+          "0.390003",
+          "0.894221"
+        ],
+        "totalCharged": "70.69",
+        "scenarios": [
+          {
+            "correct": [
+              0,
+              0,
+              0
+            ],
+            "matches": 0,
+            "gross": "0.00",
+            "net": "-70.69"
+          },
+          {
+            "correct": [
+              0,
+              0,
+              1
+            ],
+            "matches": 1,
+            "gross": "40.00",
+            "net": "-30.69"
+          },
+          {
+            "correct": [
+              0,
+              1,
+              0
+            ],
+            "matches": 1,
+            "gross": "40.00",
+            "net": "-30.69"
+          },
+          {
+            "correct": [
+              0,
+              1,
+              1
+            ],
+            "matches": 2,
+            "gross": "80.00",
+            "net": "9.31"
+          },
+          {
+            "correct": [
+              1,
+              0,
+              0
+            ],
+            "matches": 1,
+            "gross": "40.00",
+            "net": "-30.69"
+          },
+          {
+            "correct": [
+              1,
+              0,
+              1
+            ],
+            "matches": 2,
+            "gross": "80.00",
+            "net": "9.31"
+          },
+          {
+            "correct": [
+              1,
+              1,
+              0
+            ],
+            "matches": 2,
+            "gross": "80.00",
+            "net": "9.31"
+          },
+          {
+            "correct": [
+              1,
+              1,
+              1
+            ],
+            "matches": 3,
+            "gross": "120.00",
+            "net": "49.31"
+          }
+        ]
+      }
+    },
+    {
+      "id": "E07",
+      "title": "Price moves between quote and commit",
+      "quoted": "100.00",
+      "atCommit": "108.20",
+      "error": "QUOTE_CHANGED"
+    },
+    {
+      "id": "E08",
+      "title": "Dust: budget below one share step",
+      "result": {
+        "legs": [
+          {
+            "market": "A",
+            "side": "yes"
+          }
+        ],
+        "quantity": "0.01",
+        "componentCostExact": [
+          "0.009500023749"
+        ],
+        "componentCharged": [
+          "0.01"
+        ],
+        "pricesBefore": [
+          "0.950000"
+        ],
+        "pricesAfter": [
+          "0.950005"
+        ],
+        "totalCharged": "0.01",
+        "scenarios": [
+          {
+            "correct": [
+              0
+            ],
+            "matches": 0,
+            "gross": "0.00",
+            "net": "-0.01"
+          },
+          {
+            "correct": [
+              1
+            ],
+            "matches": 1,
+            "gross": "0.01",
+            "net": "0.00"
+          }
+        ]
+      },
+      "oneStepCharged": "0.01"
+    },
+    {
+      "id": "E09",
+      "title": "Voided component (candidate policy: refund that component)",
+      "allOthersRight": {
+        "gross": "80.00",
+        "refund": "34.93",
+        "credit": "114.93",
+        "net": "44.24"
+      },
+      "allOthersWrong": {
+        "gross": "0.00",
+        "refund": "34.93",
+        "credit": "34.93",
+        "net": "-35.76"
+      }
+    },
+    {
+      "id": "E10",
+      "title": "Partially resolved bundle",
+      "resolved": {
+        "A": "yes"
+      },
+      "creditedSoFar": "40.00",
+      "remainingMaxGross": "80.00"
+    },
+    {
+      "id": "E11",
+      "title": "Rejected selections",
+      "errors": {
+        "duplicate": "INVALID_BUNDLE: duplicate or contradictory selection on one event",
+        "contradictory": "INVALID_BUNDLE: duplicate or contradictory selection on one event"
+      }
+    },
+    {
+      "id": "E12",
+      "title": "Opening price and the house's worst case",
+      "rows": [
+        {
+          "opening": "0.50",
+          "worstLoss": "69.314718"
+        },
+        {
+          "opening": "0.65",
+          "worstLoss": "104.982212"
+        },
+        {
+          "opening": "0.80",
+          "worstLoss": "160.943791"
+        },
+        {
+          "opening": "0.90",
+          "worstLoss": "230.258509"
+        }
+      ]
+    },
+    {
+      "id": "E13",
+      "title": "Rounding: per-component charges",
+      "exactTotal": "70.677843789945",
+      "charged": "70.69"
+    }
+  ]
+}
