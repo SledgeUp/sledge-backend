@@ -69,9 +69,6 @@ importers:
       '@upstash/redis':
         specifier: 1.39.0
         version: 1.39.0
-      '@vertigo/ens':
-        specifier: workspace:*
-        version: link:../ens
       '@vertigo/interfaces':
         specifier: workspace:*
         version: link:../interfaces
