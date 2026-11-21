@@ -1,6 +1,8 @@
 # Engineer A: A0 discovery outputs (16 November 2026)
 
-Discussion inputs for the D02, D03 and D08 decisions and for the shared-contract freeze. **Nothing here closes a decision, changes code, or touches shared files, chain state or deployments.** See [ENGINEER_A.md](../ENGINEER_A.md), section A0.
+Discussion inputs for the D02, D03 and D08 decisions and for the shared-contract freeze.
+
+> **Update, 21 November 2026:** the hybrid direction confirmed on 17 November supersedes the independent-markets model behind items 3–5 below. Those documents are kept as a labelled **control baseline**. Items 1–2 (venue and legacy inventories) are unaffected. **Nothing here closes a decision, changes code, or touches shared files, chain state or deployments.** See [ENGINEER_A.md](../ENGINEER_A.md), section A0.
 
 | A0 item | Document | Summary |
 |---|---|---|
