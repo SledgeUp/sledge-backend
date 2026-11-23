@@ -1,0 +1,45 @@
+# Consumer MVP checklist
+
+Updated 23 November 2026. Track delivered work against the [team plan](TEAM_BUILD_PLAN.md) and [decision log](DECISION_LOG.md). Record evidence and joint approval at each checkpoint.
+
+## C0 — decisions and interface freeze
+
+- [x] A: [venue dependency inventory](engineer-a/VENUE_DEPENDENCY_INVENTORY.md) and [legacy snapshot](engineer-a/LEGACY_INVENTORY_2026-11-16.md).
+- [x] Both: community marketplace direction approved; cricket and football recruitment focus.
+- [ ] B: identify first three hosts, test pool, contest and collaborative draft prototypes.
+- [ ] A: exact pooled stake/refund, competition scoring/tie/prize and owner-share fixtures.
+- [ ] A: verify one venue's catalog, quotes, execution, settlement and joint versus individual ownership.
+- [ ] Both: approve funding/ownership, resolution, privacy, provider, infrastructure and delivery decisions D01–D07 as applicable.
+- [ ] Both: freeze [shared contract](SHARED_CONTRACT.md), runtime schemas, ledger/access ports, fixtures, migration and test strategy.
+
+## C1 — foundation
+
+- [ ] A: ledger, test funding, canonical events, catalog, allocation/scoring core.
+- [ ] B: consumer app shell, accounts, groups, rooms, invites, shared composition and migration runner.
+- [ ] Both: two accounts, real database, catalog freshness, authorization, funding/reservation and isolated build.
+
+## C2 — native pools and competitions
+
+- [ ] A: publication, participant-funded pools, competition entries/scoring, resolution, settlement and refunds.
+- [ ] B: creation and entry screens, team roster/answers, results, receipts, sharing and support.
+- [ ] Both: end-to-end pool and contest, one-sided/void/tie cases, conservation and dispute/access tests; freeze C3 execution contract.
+
+## C3 — collaborative and external execution
+
+- [ ] A: supported venue eligibility, quotes/orders, financial intent, consent, allocation, actual receipts and reconciliation.
+- [ ] B: collaborative drafts, revisions, invitations, individual approval, funding screens, tracking and recovery.
+- [ ] Both: provider-backed execution evidence, distinct joint or individual ownership labels, stale quotes, no fill/partial fill, ambiguous submission, unsupported combos and actual settlement. Record unavailable capabilities explicitly.
+
+## C4 — closed-pilot release
+
+- [ ] A: economic/concurrency, worker, provider failure and reconciliation tests; recovery.
+- [ ] B: mobile/accessibility, privacy, moderation, onboarding, deployment and cohort measurement.
+- [ ] Both: integrated release checks and support/restore rehearsal; 4–6-week cohort observation.
+- [ ] Both: separate funded release approval after actual provider/rail and ownership lifecycle evidence.
+
+## Legacy isolation
+
+- [ ] A: exclude 1inch and Uniswap from consumer dependencies.
+- [ ] B: exclude World and ENS from consumer dependencies; integrate shared root configuration.
+- [ ] Both: D08, refresh outstanding positions/votes and verify claim/resolution access before irreversible cleanup.
+- [ ] Both: retain required legacy operational paths until retirement is agreed.
