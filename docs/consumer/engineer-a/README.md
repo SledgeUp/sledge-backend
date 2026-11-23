@@ -8,10 +8,6 @@
 |---|---|---|
 | Venue dependencies | [VENUE_DEPENDENCY_INVENTORY.md](VENUE_DEPENDENCY_INVENTORY.md) | **Relevant to D08 and isolation.** Dependency list and global removal manifest, not authorization to apply |
 | Legacy inventory | [LEGACY_INVENTORY_2026-11-16.md](LEGACY_INVENTORY_2026-11-16.md) and [raw JSON](legacy-inventory-2026-11-16.json) | **Relevant historical snapshot.** Sepolia block 12147718; 14 engines, 158 open positions, 91 unresolved events past close; refresh before retirement |
-| Independent pricing examples | [D02_PRICING_EXAMPLES.md](D02_PRICING_EXAMPLES.md) | Archived control baseline |
-| Backing simulation | [D03_BACKING_SIMULATION.md](D03_BACKING_SIMULATION.md) | Archived platform-backed points simulation, not MVP funding policy |
-| Joint mechanism comparison (21 Nov) | [D02_JOINT_MECHANISM_REPORT.md](D02_JOINT_MECHANISM_REPORT.md) | Archived benchmark comparing bounded full-joint LMSR and LOPMM; not a selected MVP mechanism |
-| Core proposal | [PROPOSED_CORE_CONTRACT.md](PROPOSED_CORE_CONTRACT.md) | Archived old interfaces; accounting/idempotency/lock/job reasoning is reference only; see current shared contract |
 
 ## Reproducing the historical economics
 

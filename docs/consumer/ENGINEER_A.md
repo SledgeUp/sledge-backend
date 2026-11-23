@@ -6,7 +6,7 @@
 
 A legitimate application account can participate in a user-created pool, join a team prediction competition, and execute a compatible individual or collaborative venue combination. Every accepted position or entry has a funded economic obligation, immutable terms and exact reconciled receipt. Group participation and actual financial ownership are independent. No required World/ENS/NFT/legacy execution path. No platform-funded house, custom parlay opposite-side market or proprietary correlation-price model in MVP.
 
-**Prior A0 work:** your merged [venue inventory](engineer-a/VENUE_DEPENDENCY_INVENTORY.md) and [legacy inventory](engineer-a/LEGACY_INVENTORY_2026-11-16.md) remain useful. The [joint mechanism report](engineer-a/D02_JOINT_MECHANISM_REPORT.md), D02/D03 examples and previous proposed core contract remain historical research/control fixtures. Do not port them as MVP economics. Reuse decimal/integer exactness, invariants, failure discipline, resolution and transaction design with provenance.
+**Prior A0 work:** your merged [venue inventory](engineer-a/VENUE_DEPENDENCY_INVENTORY.md) and [legacy inventory](engineer-a/LEGACY_INVENTORY_2026-11-16.md) remain useful. The joint mechanism report in Git history, D02/D03 examples and previous proposed core contract remain historical research/control fixtures. Do not port them as MVP economics. Reuse decimal/integer exactness, invariants, failure discipline, resolution and transaction design with provenance.
 
 ## Boundaries
 
