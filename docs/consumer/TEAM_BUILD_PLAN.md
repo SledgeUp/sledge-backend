@@ -1,151 +1,177 @@
-# Vertigo consumer product: two-engineer delivery plan
+# Vertigo consumer MVP — two-engineer delivery and reconciliation plan
 
-**Updated: 17 November 2026. Hybrid direction confirmed by the user.** This is the active implementation handoff. It translates the [overall product plan](../VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md), not the original hackathon specification. Local regulatory constraints remain outside the agreed planning scope.
+**Updated: 22 November 2026 · baseline `2536c89`.** Active handoff for the founder-approved community marketplace direction. The [overall product plan](../VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md) is the product specification. The earlier joint-LMSR/LOPMM product is superseded. Read [decision log](DECISION_LOG.md), [shared contract](SHARED_CONTRACT.md), [A brief](ENGINEER_A.md) and [B brief](ENGINEER_B.md) before coding. A's previously merged [discovery outputs](engineer-a/README.md) are retained; only relevant inventory, accounting and validation lessons carry forward.
 
-## Read and use these documents
+## 1. The result both engineers are building
 
-1. Both engineers read this document and [shared boundaries](SHARED_CONTRACT.md).
-2. A reads [Engineer A's brief](ENGINEER_A.md); the user reads [Engineer B's brief](ENGINEER_B.md).
-3. Resolve the open items in the [decision log](DECISION_LOG.md). The overall plan's section 19 is the source for the decision requirements; the log records the eventual answers.
-4. Give the assigned brief, shared contract and completed decisions to each coding agent. Each engineer owns granular design inside their boundary.
+A customer can join or create a private/public group, publish a participant-funded native Yes/No pool, make or join a team prediction competition, and collaborate with friends on a supported venue parlay. A group is a social space, not a required liquidity pool. Native returns come from participant pots; competition rewards from committed entries or sponsor funds; actual parlays from a supported existing venue. Vertigo does not promise house liquidity or create an opposite-side market for each parlay. One venue, one simple native distribution and one simple competition format; no joint pricing research prerequisite.
 
-No implementation or integration removal is performed by these documents.
+The closed-pilot MVP uses a segregated sandbox/test economy and a real external catalog; actual funded capability is enabled only after the chosen provider and funding rail pass end-to-end checks. Joint ownership is preferred, with explicitly separate individual-ticket execution a candidate fallback. A shared draft is never reported as one executed position. See overall plan sections 5 and 8.
 
-## 1. Agreed hybrid direction and open details
+## 2. Ownership map
 
-- **Confirmed:** social friend groups + recurring cricket/football matchdays/seasons + genuinely joint-priced predictions in the initial consumer release.
-- Existing groups of 5–15 are the recruitment hypothesis; competitions and actual hosts are D01.
-- Retain the free-points, familiar-login, server-ledger pilot. No required wallet, gas, NFT, World, ENS, venue or manual claim.
-- Singles plus two-/three-pick positions whose payout depends on a combination. An equal-increment basket of singles is a research control, not sufficient for launch.
-- Recommended first profile: partial returns plus a genuine all-correct bonus. Exact profile/coefficients and whether all-correct-only is also offered remain D02.
-- A compares bounded full-joint LMSR and a suitable LOPMM implementation; the hybrid approval does not select an algorithm, numeric schedule or sports model.
-- Recommended shared canonical markets, private social groups and matchday rooms. Group does not equal liquidity pool. Account/grant/epoch topology remains D03/D06.
-- Platform provisions explicit points backing; hosts do not fund books or set pricing depth. No universal promise that correlation increases profit.
-- Canonical evidence-based resolution, backup/review and automatic credit. Joint cancellation/partial-result behavior is D02/D04, not a per-leg refund assumption.
-- Exact sharing/privacy, seasons/ranking, providers and team budget remain D03–D07. Legacy rights and research remain intact under D08.
-- Monetary stakes, in-play trading, arbitrary questions, unbounded combinations, creator economy and a standalone engine API are outside the first implementation.
-
-The [overall pricing section](../VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md#7-pricing-genuine-combinations-bounded-complexity) defines mechanism tests; [section 19](../VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md#19-remaining-decisions-implementation-gate) lists unresolved requirements. Read the decision log before treating a recommendation as approved.
-
-## 2. Ownership: one owner per boundary
-
-| Workstream | Owner | Other engineer's responsibility |
+| Workstream | Owner | Integration boundary |
 |---|---|---|
-| **1inch/Aqua/SwapVM removal** | **Engineer A** | B applies reviewed shared-root/config changes and removes corresponding user-facing controls |
-| **Uniswap v4 / Permit2 / hook routing removal** | **Engineer A** | B removes UI controls and stops calling legacy transaction builders |
-| **World ID / IDKit / proof / voucher removal** | **Engineer B, the user** | A replaces the core's wallet/human-capacity assumptions with account/group/exposure checks |
-| **ENS names / record publication / delegation removal** | **Engineer B** | A replaces the settlement domain's ENS signature/import assumptions with internal proposals and evidence |
-| Joint/single pricing, profile economics, priors/data evaluation and mechanism comparison | A | B tests comprehension and renders authoritative amounts |
-| Point accounts, house backing, ledger, reserves and reconciliation | A | B renders balances; cannot mutate them directly |
-| Events, immutable rules, proposals, objections, appeals and automatic settlement | A | B supplies authenticated identity/group authorization and builds the screens |
-| Authentication, groups, matchday rooms, invites, sharing/adaptation and visibility | B | A invokes shared market/account/group authorization ports in its commands |
-| Seasons, shared book epochs and multi-group participation | B owns membership/eligibility, room links and UI; A owns canonical markets, accounts, grants/backing and ranking calculation | Jointly close D03/D06 and freeze scope/attribution contracts |
-| Jobs and transactional outbox | A owns durable enqueue, processing, leases and settlement jobs | B owns delivery adapter, opt-outs, reminder presentation and recap/share UI |
-| App and restricted support UI | B | A provides domain commands/read models; does not edit UI files |
-| Shared types, API composition, root dependencies and deployment wiring | B is integration owner | A proposes changes through a small shared PR; no direct competing edits |
-| Discovery, economic policy and pilot operations | Both | Name a human owner for each unresolved decision |
+| **Removal of 1inch/Aqua/SwapVM and Uniswap v4/Permit2** | A | A delivers exclusion manifest; B integrates root/deploy config; no global removal before D08 |
+| **Removal of World ID/IDKit and ENS** | B | A removes wallet/HumanID, NFT and ENS assumptions from new domain |
+| Money/stake allocation and scoring core, native pool lifecycle and distribution | A | B renders authoritative units/receipts |
+| Competition rules, economic entry/roster snapshot, answer lock, scoring/prizes | A | B owns teams/groups and invitations; A snapshots validated membership |
+| Canonical event definitions, templates, venue catalog and source finalization | A | B owns market/round selection and creation/review screens |
+| External provider feasibility, quote eligibility, order adapter and reconciliation | A | B provides provider/account connection and support UX; owns access policy composition |
+| Funding/withdrawal adapter, balance, reservations, owner allocations, financial intent and approvals | A | B provides authenticated principal and financial consent UI; no client balance authority |
+| Auth/account management, social groups/rooms, membership/roles, invites, profiles, team roster | B | A invokes B's authorized read/lock ports inside transactions |
+| Collaborative draft editing, contributor invites, versioning, shares and attribution | B | A obtains immutable authorized draft/roster snapshot; owns executable quote/intent/actual ownership |
+| Native result proposal/review/finalize, contest and external settlement, durable jobs | A | B supplies permissions, evidence access and support UI; A writes domain evidence refs and event outbox |
+| All member/support UI, copy, privacy, moderation UX, notification delivery, product metrics | B | A supplies domain read models, error/status contract and committed economic events |
+| Shared schema, route mounts, migrations runner, CI, dependency locks, deploy/secrets wiring | B integrates; both approve | A proposes typed changes and dependency requirements through reviewed shared PR; no parallel shared-file edits |
+| Partner/host calls, provider approvals, economics, release decision | Both | Named owner for each item in decision log |
 
-B remains responsible for backend identity/group services, not every backend file. A now owns backend market/ledger/settlement services rather than building another chain venue.
+A does not write React or independently define auth. B does not create a second pricing/ledger/settlement implementation. A owns server-side market data as well as execution; B builds Explore against its fixtures. Draft edits do not debit or release money; A separately approves/reserves commitments on a content-addressed revision. A grouping UI cannot decide that an intent is filled or settled.
 
-## 3. File boundaries
+## 3. Proposed repository boundaries
 
-These are **proposed consumer paths**, not claims that new modules already exist. Use separate `packages/consumer-web` (Next.js) and `packages/consumer-api` (Hono) build entries, reusing pure existing components/utilities. This avoids compiling legacy chain imports into the new consumer app merely because both have routes in the same Next.js project. Keep the current web/API packages available for legacy operations; a feature flag alone does not isolate their dependencies. Close D06 and freeze path names before feature work.
+These paths are proposed; baseline contains only the existing hackathon packages. Freeze exact path names at C0/C1. Separate consumer entry points avoid legacy packages being compiled or deployed merely because they share a repository.
 
-| Owner | Files/modules they can change independently |
+| Owner | Owned paths / packages |
 |---|---|
-| A | New `packages/prediction-core/**`; `packages/consumer-api/src/markets/**`, `ledger/**`, `resolution/**`, `jobs/**`, model/prior adapters inside the market domain; `packages/consumer-api/src/db/market-migrations/**`; isolated core tests |
-| B | New consumer app routes/components under `packages/consumer-web/src/**` and an agreed route entry; `packages/consumer-api/src/auth/**`, `groups/**` (including rooms/share access), `notifications/**`; `packages/consumer-api/src/db/group-migrations/**`; UI and authorization tests |
-| B, by shared PR | `packages/consumer-contracts/**` (proposed), consumer database/authorization ports, consumer composition root and legacy `app.ts`/`factory.ts` only when isolation requires it, root/package manifests, lockfile, workspace/CI/deployment config, shared design and navigation files |
-| A, legacy removal analysis | Venue adapters, legacy protocol client, pricing/engine contracts, adapter tests and scripts; isolate before deleting anything with historical/claim use |
-| B, legacy removal analysis | `world.ts`, World routes/UI/IDKit styling, ENS API/UI/helpers and namespace configuration; isolate before deleting any pending workflow path |
+| A | `packages/prediction-core/**`; `packages/consumer-api/src/pools/**`, `contests/**`, `catalog/**`, `execution/**`, `funding/**`, `ledger/**`, `resolution/**`, `jobs/**`; `packages/consumer-api/src/db/market-migrations/**`; core/domain/adapter tests |
+| B | `packages/consumer-web/**`; `packages/consumer-api/src/auth/**`, `groups/**`, `rooms/**`, `drafts/**`, `notifications/**`; `packages/consumer-api/src/db/social-migrations/**`; UI/auth/access tests |
+| B, jointly reviewed | `packages/consumer-contracts/**` (types, validators, fixtures, API client); common DB/authorization ports; composition/route registry; migration runner/manifest; root manifests, lockfile, CI, environment templates and deploy config |
+| A legacy inventory | Legacy protocol/client/venue code, tests and archived configuration analysis; no financial/public mutations |
+| B legacy inventory | World/ENS/account UI and dependency analysis, archived access and namespace inventory; no public mutations |
 
-B owns the migration runner and global migration ordering. B writes group/auth migrations; A writes market/ledger migrations. Use unique prefixes, dependency declarations and one merged manifest; no two agents edit a shared schema file or reorder a migration that has run.
+A supplies economic migration dependencies and unique market migration prefix; B supplies social prefix and one ordered manifest. One migration runner, no conflicting schema files, no reordering applied migrations. B owns package manifest edits affecting both domains; A sends dependencies with reason/version. Neither publishes production or changes legacy secrets from a feature branch.
 
-## 4. Start gate and parallel work immediately available
+Consumer pure core must have no wallet/chain/venue, provider SDK, UI or DB imports. External venue clients live in A's catalog/execution/funding adapter modules. New consumer web talks to consumer API/shared types rather than importing domain internals. The consumer build/test entry cannot require Foundry or old partner credentials. Legacy deployed build remains separate.
 
-**D01 is partially confirmed for cricket and football. Its recruitment/competition details and D02–D07 remain open.** Before production schema/feature implementation, record competitions/hosts, mechanism/profile/model/cancellation rules, shared-book/account/grant/epoch configuration, operators, privacy, providers/interfaces and team commitment. D08 must close before irreversible cleanup.
+## 4. Checkpoints and independent phases
 
-Both can begin now without inventing those decisions:
+Each phase is a two-track interval followed by a joint merge/reconciliation gate. Do not reserve the last week for integration. Each gate has a precise output and a contract version. C0 fixes minimum economic and technical assumptions; subsequent decisions must close before their relevant phase, not via silent code defaults. Start with `main` pulled at the current baseline.
 
-- A: inventory outstanding positions/votes and venue dependencies; benchmark full-joint LMSR/LOPMM, research coherent priors/data, derive all-state profile/cancellation examples, simulate shared backing/grant abuse and propose pricing/ledger contracts.
-- B: map World/ENS dependencies; research provider options; prototype invite/matchday/related-pick/share/adapt/position screens with visibly development-only fixtures; bring private/shared visibility options, compare singles/additive/joint comprehension, recruit cricket/football hosts.
-- Together: close decisions, approve fixtures, choose account units/precision, freeze schema version 0.1 and define the first slice. Avoid pretending a fixture parameter is an approved economic default.
+```mermaid
+flowchart TD
+    Start[Pulled main and revised plans] --> A0[A: economics and venue feasibility]
+    Start --> B0[B: research, prototype and provider/access options]
+    A0 --> C0[C0 decide + freeze contract and fixtures]
+    B0 --> C0
+    C0 --> A1[A: ledger and data]
+    C0 --> B1[B: auth, groups and app shell]
+    A1 --> C1[C1 reconcile foundation]
+    B1 --> C1
+    C1 --> A2[A: pools, competitions and settlement]
+    C1 --> B2[B: creation, entry and results UI]
+    A2 --> C2[C2 reconcile native flow]
+    B2 --> C2
+    C2 --> A3[A: external execution and ownership]
+    C2 --> B3[B: parlay collaboration and approvals UI]
+    A3 --> C3[C3 reconcile supported execution]
+    B3 --> C3
+    C3 --> A4[A: resilience, reconciliation and legacy]
+    C3 --> B4[B: QA, privacy, ops and pilot]
+    A4 --> C4[C4 closed-pilot release gate]
+    B4 --> C4
+    C4 --> F[Separate funded release decision]
+```
 
-## 5. Shared contract freeze
+### Phase 0 — validate and freeze (1–2 weeks provisional)
 
-The [shared document](SHARED_CONTRACT.md) defines the needed concepts, operations, transaction guarantees and error vocabulary. The first joint PR turns it into executable TypeScript schemas and deterministic fixtures. No agent privately invents a different API.
+**A independently:** read pulled A0 reports; preserve legacy and venue inventory. Produce independent payout vectors for native pools (two sides, ties/void/fees), contest prize allocation (teams/ties/roster/sponsor), ownership split and external failure scenarios; estimate funds needed and maximum obligations. Research one initial venue using official APIs (catalog, combo eligibility, quote/expiry/fills/settlement, permitted end-user and joint-account models). Read-only/sandbox only; do not assume builder APIs authorize pooled accounts. Compare a permitted individual-ticket fallback; write a capability matrix, proof artifacts, costs and open provider questions. Propose ledger, funding adapter and external state recovery ports. A's already merged algorithm benchmark is not the new deliverable.
 
-A supplies fixtures and negative economic scenarios; B integrates them into the shared package and HTTP/client contracts. Freeze status is recorded in DECISION_LOG.md. If either side needs a change, merge the interface change and fixture first, update both consumers, then proceed. Do not implement incompatible “temporary” payloads and postpone reconciliation until the last week.
+**B independently:** interview groups/hosts, prototype create/join native pool, competition and collaborative draft/consent including hypothetical tiers distinctly labeled. Test payout comprehension and host friction. Bring login/DB/worker/rail/access options, privacy model, provider-account UX, candidate denomination and cash/data cost. Inventory ENS and World and identify existing deploy triggers. Propose mobile flow and social draft/roster schema.
 
-## 6. Merge and collaboration procedure
+**C0 joint gate:** record D01 first cohort, D02 native/prize basics + venue capability decision, D03 funding/accounts/ownership and platform exposure, D04 resolver timing and people, D05 visibility, D06 stack/ports/DB/fixtures and D07 timing/support. Explicitly choose supported sandbox/live path and fallback; if joint ownership still uncertain, mark it conditional and schedule proof before C3. Resolve all minimum fields required for C1 schema (denomination, environment, IDs, role/consent boundaries, ownership modes, funding state, result states). Both approve initial units, contract `0.1`, golden fixtures, route mounts, migration ordering, lock order, error codes and test commands. B merges the shared foundation PR first. Only approved scope proceeds; no real funds or new public contracts.
 
-1. Work in separate clones/worktrees with branches `codex/consumer-a-<slice>` and `codex/consumer-b-<slice>` (or the team's normal naming convention on the other agent).
-2. Start from the same merged baseline and contract version. Review local changes before pulling; preserve uncommitted work and never force-push/reset someone else's work.
-3. Keep each PR limited to one owned slice, with types, migrations, relevant tests, a manual scenario and operational impact. A's code does not require B's unfinished UI; B's pages run against the agreed fixtures until the real service is available.
-4. Merge shared foundations first; then independent PRs can proceed in parallel. B owns app composition; A exports route/service factories and worker handlers without editing shared mounts.
-5. Integrate the first single-event loop through the chosen joint-book architecture early (M2). Re-run integration checks after economic or schema changes. End-of-project integration is explicitly not the plan.
-6. A and B review each other's boundaries, especially access checks, rounding, transaction ordering and display versus payout consistency.
-7. Keep production deploys intentional. The existing workflow deploys on main changes: isolate consumer environments and secrets before merging code that changes startup behavior. Do not replace the live legacy API by accident.
+### Phase 1 — foundation and discovery catalog (1–2 weeks)
 
-## 7. Milestones and acceptance evidence
+**A independently:**
+- Shipped pure allocation/scoring library with independent golden tests, account/ledger and test funding/reservation, authoritative financial command skeleton, canonical event/source model and normalized real catalog ingestion.
+- Provide stable route/service factories, schema dependencies, status read models and durable job interface; real DB transactions use B's approved principal and access port.
+- Produce safe fixture provider and current catalog samples. No fake live trade.
 
-| Milestone | A independently delivers | B independently delivers | Joint exit gate |
-|---|---|---|---|
-| M0: decide and test | Candidate comparison, priors/data inventory, all-state profile/cancellation examples, backing/grant simulations and venue inventory | Hosts and comprehension tests, room/ticket/share prototypes, visibility/provider options and World/ENS inventory | D01–D07 closed with evidence; D08 inventory |
-| M1: foundations | Chosen pure math, canonical market/model/epoch and ledger migrations | Shared schemas, accounts/groups/rooms, app and integration wiring | One schema, economic topology, authorization/transaction ports, migration order and fixture suite |
-| M2: singles integration | Authoritative shared-book single quote/buy/finalize/credit | Invite/login/join/room/single/receipt/result UI | Two real accounts on PostgreSQL, no partners; singles use the model required for combinations |
-| M3: hybrid integration | Approved nonlinear 2-/3-pick vector, atomic shared-book execution, reserves, cancellation and final settlement | Related picks/profile/return table, share/adapt with fresh quote, pending-result UI and recap | Nonadditive exposure and joint sensitivity; exact vector/UI/credit parity; first genuine group round |
-| M4: pilot readiness | Economic/concurrency/recovery tests, workers and reconciliation | Private/shared access, mobile/accessibility, support, standings and delivery | Complete release/restore rehearsal; D08 before destructive cleanup; no fabricated results |
-| M5: evaluate | Model/quote/cost/operation evidence | Cohort retention, voluntary combination use, sharing, host effort and revenue tests | Observe each cohort 4–6 weeks; explicit continue/narrow/pivot choice |
+**B independently:**
+- Consumer package skeleton, managed-login session flow, group creation, public/invite-only access, invitation preservation, room/team and group roles; UI home/Explore/profile shell backed by fixtures.
+- Own shared package, dependency/CI/worker config, DB connection/session and migration runner, composition mounts; supply negative access test fixtures.
+- Create mobile list/detail with source status and clear test-asset labels; no World ID/ENS/wallet requirement or fake activity.
 
-The old eight-week additive-bundle estimate is superseded. Plan provisionally for **8–10 build weeks after decision closure**, re-estimated from M0; cohort observation may extend further. No fixed date justifies substituting an additive-only release. See the overall plan for illustrative sequencing.
+**C1 reconcile:**
+- Merge A and B isolated changes on same shared contract. Clean consumer build/test with legacy credentials/submodules absent. Run real PostgreSQL two-user flow: create, invite, accept, grant/confirmed test funding, group sees authorized native/external catalog, outsider denied, reserve/release retries reconcile.
+- Verify external catalog real data/read error and stale flags, B's principal and A's authorization callback in same transaction. Document local startup, migration/seed/recovery.
+- Freeze C2 native/competition rules and UI fixtures (D02, D03, D04); no provider execution assumption needed. Version contract `0.2` if interfaces change; branch from reconciled main.
 
-A and B can work independently against frozen fixtures after M0/M1; merge the first complete slice early rather than combining finished applications at the end.
+### Phase 2 — native markets and competitions (2–3 weeks)
 
-## 8. Integration removal is two coordinated changes
+**A independently:** native publication, confirmed stakes, close/minimum checks, weighted pot returns/refund, contest configuration/entry/roster/answer lock, uniform scoring/prize distribution, result source/approval/dispute/void, worker and transactional settlement/outbox. Implement deterministic remainder, sponsor accounting if included, idempotency, reconciliation. Avoid full live odds engine, native sells and opposite-parlay pools.
 
-### A owns 1inch and Uniswap
+**B independently:** complete native group create/wizard, side ticket with estimate and fees, competitor team join and answer flow, shared rules, result proposals/objections/review, expanded portfolio with exact receipt, standings/recap and next-round. Combine fixtures with role-aware UI and safe share previews. Prepare draft collaboration UX in owned files only, using current fixtures.
 
-Deliver a dependency inventory covering SDK imports/patches, Aqua strategy shipping, Extruction calls, router approvals, Permit2, hook/PoolManager/Universal Router configuration, venue selection, receipts and fork tests. Replace the consumer execution path with a server command and ledger transaction. There is no onchain execution in the points pilot.
+**C2 reconcile:**
+- Real accounts create a native pool, different users enter both Yes/No; expected close, propose, dispute or finalize and auto-distribute match fixture. Demonstrate one-sided/void refund, concurrent spend and repeated settlement.
+- Two teams with actual members predict the same set of native/external event references, freeze submissions, finalize tied or winning scores, settle exactly funded rewards. Verify sponsor pre-funding/return if enabled, no default house money, removed-member rights preserved.
+- Invitee / outsider permissions and all monetary values verified against ledger. Each member sees their own receipt and correct group visibility.
+- Freeze C3 draft-revision/approval, quote/capability/status, ownership and reconciliation interfaces after provider evidence. If access not established, select and record supported individual-ticket test path or keep execution disabled while developing sandbox; do not define an executable joint feature from a fake response. Branch from merged C2.
 
-A also removes core requirements for wallet addresses, capacity vouchers, NFT IDs and ENS-import arguments. B removes those providers themselves. Deleting only imports while leaving the old assumptions in the new service is not completion.
+### Phase 3 — external execution and collaborative parlays (2–3 weeks)
 
-### B owns World and ENS
+**A independently:**
+- Finalize one chosen provider adapter: source IDs, rules, eligibility, actual quote/expiry, supported single/combo execution, verified account ownership/funding, acceptance, fill/status, cancel/no-fill/partial handling, settlement and reconciliation. Provider sandbox or permitted integration; no live custody without approval.
+- Financial intent stores frozen draft and terms, funded contributions, each approval, ownership allocations, pending order and provider idempotency/recovery. Revalidate before commit, actual fill receipt, terminal payout distribution. Separate individual-ticket path if approved.
+- Add deterministic adapter contract tests for timeout/ambiguous status, provider outage, duplicate webhooks/events, changed quote, wrong account, unsupported leg/mixed source and late/corrected settlement. Never fabricate a joint quote.
 
-Deliver an inventory covering IDKit requests/proofs/status, World-specific session/binding assumptions, human identifiers/salts and signer configuration; ENS lookups, names, publication/signing, delegations, DNS encodings and namespace lifecycle. Replace consumer identity with account IDs, access with membership/roles, names with group IDs/slugs, and result publication with authenticated internal commands.
+**B independently:**
+- Collaborative draft creation, invite/contributor permissions, multi-author leg proposals/edits, revision lock/review, contributor vs financial-participant labels, expiry and eligibility.
+- Contribution/consent screens, own-account connection, funds/quote review, pending/partial/failed recovery UX, results and positions. Shared links never transfer permission or old quote. Individual tickets and joint positions are visibly different.
+- Deliver share cards, recap, notification preferences/adapters, event funnel measurements and mobile UX. No direct execution SDK in browser except explicitly required user-authorized provider connection; no secrets in client bundles.
 
-Do not rename World bypass identities into verified humans. Consumer accounts are not carried over from wallets automatically.
+**C3 reconcile:**
+- Two distinct users contribute picks (more than one per person supported if provider allows), review same draft revision and approve using separate identities. Demonstrate edit invalidates approvals, contributor can decline stake, failure/quote expiry releases only provably unused funds, retry cannot duplicate fills.
+- Actual provider-backed quote/execution evidence for supported single and combo routes under authorized environment; if joint execution supported, one ownership receipt and allocated proceeds; otherwise separately owned tickets with explicit labels and no joint financial claim. A deterministic sandbox receipt alone is not evidence of live support. If no actual execution route is available, C3's venue-backed objective remains open; both founders explicitly decide whether to continue a narrower native/contest pilot and parlay prototype while resolving access.
+- Unsupported custom/mixed-venue combo shows a reason rather than a price; eligible custom questions still work in competition. Verify result/settlement sourced from actual execution.
+- Record remaining live prerequisites, freeze release feature flags/config and C4 QA scenarios. Merge contract changes before both code merges.
 
-### Shared acceptance
+### Phase 4 — MVP quality, rollout and funded gate (1–2 weeks)
 
-A fresh consumer environment with no partner credentials, no RPC, no wallet extension and no contract submodules must complete login, join a room, quote singles/joint picks, buy, share/adapt at a fresh quote, propose, settle and recap. Enforce this in CI for the consumer build. The legacy environment may still need all those dependencies until retired.
+**A independently:** economic/ledger and provider reconciliation reports, load/race tests, recovery after worker/DB/provider interruption, real source/dispute monitoring, backup restore, idempotent payout/refund tests, review funding/withdrawal strategy, new isolated consumer dependency audit; legacy claim inventory refresh and narrow preservation guide.
 
-B creates consumer-filtered install/build/test jobs and separate legacy jobs; root `pnpm -r` must not drag the legacy contract toolchain into consumer acceptance. The root removal/lockfile/deploy PR is B-owned; A supplies the venue dependency changes for that PR. Nothing is removed globally until an inventory proves it is unnecessary for the chosen legacy path.
+**B independently:** full mobile/desktop/accessibility QA, user walkthroughs, app navigation/payout copy/session and draft persistence, role/privacy/share tests, support/moderation UI, deployment/runbooks/analytics with test vs real provenance, host onboarding/feedback. Complete World/ENS consumer dependency exclusion. Coordinate legacy preservation and release with A.
 
-## 9. What is preserved
+**C4 reconcile and sign off:**
+- Week-by-week runbook, validated C1–C3 end-to-end scenarios plus errors, no ledger mismatch or cross-group leakage, isolated build/restore and known provider limitations documented.
+- Joint demo to unfamiliar users: create a group/custom pool, join, make team competition and group draft, actual supported approval/settlement route (or explicitly documented limitations); issue closed-pilot release notes.
+- D08 only before any irreversible legacy deletion. Confirm operators and viable legacy claim/access; refresh the dated A inventory. Do not resolve/revoke/upgrade solely to clean source.
+- **Funded release separately:** approve current provider/rail/account ownership, permissions, security and launch requirements; reconciled deposit → commit/order → settle → withdraw/refund in actual supported environment; funding caps, limits, support and rollback. If incomplete, deploy sandbox/closed pilot with real financial capability disabled. No claim that a jointly funded parlay is live unless proven.
 
-- Existing research, arithmetic reference, ABI/signature documentation, deployment manifests, public receipts, QA reports, source/license notices and necessary legacy operations.
-- Original purchased position terms, outstanding votes, namespace routing and any required claim access.
-- Work not part of this request, including locally edited documents and generated artifacts.
+Estimated total 8–12 weeks for closed-pilot MVP (re-estimate after C0; stage ranges may spill). Each cohort observed for 4–6 weeks, not compressed into code release. Hold joint review at each C gate; if invariant/contract fails, resolve before starting the next dependent slice. Independent work on the unaffected side can continue against approved fixtures.
 
-Do not migrate vTEST, legacy point/NFT claims or World/ENS records into the new economy. Optional account linking later requires control of both identities; it is not email matching or an automatic wallet import.
+## 5. Shared interface coordination
 
-## 10. Review checklist for each agent's PR
+B owns executable `@vertigo/consumer-contracts`; A owns economic sample facts. Both agree the domain separation and golden errors in [shared contract](SHARED_CONTRACT.md), then merge a versioned contract PR before dependent work. Include examples for:
+- native Yes/No, estimates, cancellation/refund, fee and remainder;
+- contest team, equal question set, tie, void, funded sponsor, ownership;
+- external catalog, stale/unavailable, unsupported combo;
+- frozen draft versions, revision invalidation, different financial participants, one joint receipt vs individual tickets, quote expiry, pending/not filled and actual settlement;
+- revoked invite, unauthorized host/resolver, other group and approved share.
 
-- Within owned paths; shared edits explicitly reviewed; no secrets in outputs.
-- Uses approved shared schemas, units, decisions and fixtures; no fallback to fabricated prices or activity.
-- Auth/group checks use the server principal; payout profiles, joint priors, funding and result inputs are never trusted from the browser.
-- Relevant race/idempotency/authorization/economic tests pass, not only a successful demo path.
-- Migration, rollout and recovery steps are documented. Already accepted trades cannot disappear on rollback.
-- New UI is mobile/keyboard accessible and explains actual costs, contingent returns and net outcomes.
-- Consumer code is independent of the four integrations; legacy access is preserved where still required.
-- Shared book IDs do not reveal private group content; grants/epochs do not double-count backing.
-- Joint scenario receipts use the approved profile and cancellation rule; no client-generated linear ladder or per-leg refund assumption.
+B runs UI against those fixtures while A implements domain modules. Fixtures must have distinct development/test provenance. Do not add unreviewed alternate field names or duplicate endpoints. If a contract changes, submit schema + validators + fixtures and update both consumers before feature merge. Maintain a compatibility record (checkpoint, schema version, commit, DB migration order, tests, known limitations, sign-off).
 
-## 11. Documentation cleanup performed with this handoff
+## 6. Working method at every checkpoint
 
-Superseded active planning documents are removed: `CODEBASE_PLAN.md`, `COMPATIBILITY_PLAN.md`, `Vertigo ETHGlobal Mumbai Team Build Plan.md`, `Vertigo Engineer A Agent Brief.md`, and `Vertigo Engineer B Agent Brief.md`. Their active instructions are replaced by this plan and the two new briefs; historical versions remain in Git.
+1. Both sync latest approved main. Use separate clones/worktrees and owned feature branches (e.g. `codex/consumer-a-c1`, `codex/consumer-b-c1`); never overwrite each other's local changes.
+2. Each branch has small testable PRs. Shared changes are proposed in a separate reviewed interface PR with B as integration owner. A does not modify root lockfile/app composition concurrently with B.
+3. Each owner submits implementation notes, fixture/schema version, migrations/dependencies, checks, manual reproduction, provider/operational limits and any unclosed decisions.
+4. Review the diff and merge in order: shared contracts/migrations manifest → owned A/B modules in agreed dependency order → small integration fix PR. Use real DB and safe test environment; no force push or resetting someone else's work. Run changed tests and cross-boundary integration.
+5. Record acceptance in decision log checkpoint table; both review financial/privacy/security errors. Freeze next interface version, branch again from reconciled commit. Plan changes require written agreement; not either agent inventing scope.
+6. Consumer and legacy deployment remain distinct. Main historically triggered deployments; isolate new environment before wiring. Merge is not authority to broadcast legacy transactions or enable real-value mode.
 
-The original Parlay Pool source is retained as historical design provenance, clearly marked as inactive. Research, dated evidence, deployment/claims guidance, licenses, ENS schemas and operator records are not obsolete merely because the new consumer path is different. They remain available until the legacy system can actually be retired.
+## 7. What stays and what gets retired
 
-Repository navigation and links are updated to distinguish planned consumer work from implemented legacy behavior. No application, chain or configuration cleanup is authorized solely by this documentation deletion.
+A owns venue dependency replacement (economic pool/contest/official provider execution) and gives B the global dependency manifest. B owns World/ENS replacement (ordinary account identity, group ID/role, evidence-based resolution) and shared config. A's November 16 venue and legacy inventories are a starting point, not current onchain state. Legacy needs proven claim/vote path even where contract claim itself has no venue dependency. Preserve public receipts, original position terms, research, source licenses, tests and archive tooling; don't convert legacy accounts or vTEST into new balances. No global dependency deletion until inventory/D08, no private-key extraction into chat. The closed-pilot consumer must run without **all four** mandatory hackathon integrations; supported new external provider and funding connectors are intentional features.
+
+## 8. Deliverables and acceptance checklist for A and B
+
+- Every route checks account/role/resource/ledger conditions server-side; UI hides invalid actions for usability but does not authorize them.
+- No platform underwriting, fake quotes, implicit guaranteed profit, arbitrary joint claim or unaudited payout; exact immutable terms and integer allocations agree end-to-end.
+- No participating member's funds are spent without recorded consent; quote/consent revisions and external order IDs reconcile; no automatic worse fill.
+- Native/contest money segregated; individual-ticket ownership separate from a group draft; no shared generic group wallet.
+- Clear actual test/real asset, provider source/reliability, fixed vs estimate, result and credit states; core flow usable on phone, with recovery.
+- Tests cover deterministic allocation, relevant concurrency/idempotency, partial failures, access, worker/recovery and legacy isolation. No test fixture or seeded activity reported as traction.
+- Confirm checkpoint scope, reviewed shared change, integration command and known limitations. C4 is MVP scope, not the end of learning; report cohort results afterward.

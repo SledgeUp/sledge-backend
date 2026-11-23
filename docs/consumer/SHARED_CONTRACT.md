@@ -1,103 +1,114 @@
-# Consumer shared contract: integration boundary
+# Consumer shared contract — marketplace integration boundary
 
-**Updated: 17 November 2026. Hybrid design brief, NOT a frozen schema or deployed API.** Freeze executable types/fixtures jointly after D01–D07; record the approved version in [the log](DECISION_LOG.md). Read [the delivery plan](TEAM_BUILD_PLAN.md) first.
+**Updated: 22 November 2026. Status: PROPOSED, NOT FROZEN/IMPLEMENTED.** Replaces the 17 November joint-book interface. Exact TypeScript names/URLs and economic values require C0 review. A owns economics/venue/ledger; B owns social/platform and merges `@vertigo/consumer-contracts`. Both approve contract changes before independent feature work. See [team checkpoints](TEAM_BUILD_PLAN.md), [product plan](../VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md) and [decision log](DECISION_LOG.md).
 
-## 1. Ownership and dependencies
+## 1. Package and schema rules
 
-B owns the shared type/client package and composition root. A proposes pricing, ledger and resolution shapes; B proposes auth, group and presentation shapes. Both approve any breaking change. Put runtime validation beside TypeScript definitions; compile-time types do not validate HTTP input.
+One executable shared package for request/response types, runtime validators, stable error codes, units, status enums, consumer API client and deterministic fixtures. Pure types/validators must not import DB, server, browser, legacy partner SDK or provider secrets. `@vertigo/prediction-core` is A's pure allocation/scoring package; UI consumes authoritative read models, not core internals for quoting.
 
-Proposed packages: `@vertigo/consumer-contracts` for types, schemas, errors and deterministic development fixtures; `@vertigo/prediction-core` for pure math. These are new, separate from legacy interfaces and `lopmm-core`. No contract package imports a UI, database, RPC, 1inch, Uniswap, World or ENS module. No new module treats an Ethereum address as a consumer user/group ID.
+Each fixture has explicit environment, provenance, schema/fixture version and expected result. Never substitute a fixture for failed real source/execution. A delivers independently calculated examples; B supplies access/draft examples and integrates. Shared changes merge before consumers; stage work against the current version. At each checkpoint record reviewed Git SHA, migration manifest and fixture version.
 
-Development fixtures are visibly nonproduction and never mixed into live analytics, prices, balances or success receipts. A real-service failure must show recovery/error UI rather than silently selecting a fixture provider.
+## 2. Identity, IDs and units
 
-## 2. IDs, units and versioning
+- Opaque IDs: `userId`, `groupId`, `roomId`, `teamId`, `eventId`, `poolId`, `contestId`, `entryId`, `draftId`, `draftRevision`, `intentId`, `accountId`, `quoteId`, `positionId`, `receiptId`, `proposalId`, `commandId` and typed provider IDs (names to freeze). No Ethereum address/HumanID/name/NFT requirement.
+- Money/stake as integer minor-unit strings with `assetId`, `scale`, `railId` and `environment`; no floating-point authoritative values. Quantity and owner share weights separately typed. Never mix different assets/rails/environments in a pot or blindly aggregate externally held funds into spendable balance.
+- UTC timestamps on wire; server/DB time controls cutoffs, UI displays timezone. Distinguish rule version, draft revision/digest, resource state version, provider observation/quote version, schema version and allocation version. Do not overload one counter to represent all.
+- Immutable paid terms, actual execution/settlement receipts and rules; corrections use separately authorized, auditable events. Source mapping version preserves original resolution definitions and finality status.
+- Modes/examples: sandbox/test assets, real catalog observations, actual live venue execution. Environment is server-controlled and attached to every receipt; client cannot upgrade test status. Existing vTEST/sepolia identities are not migrated.
 
-- Opaque stable `userId`, `accountId`, `groupId`, `roomId`, `seasonId`, `epochId`, `eventId`, `eventSetId`, `marketId`, `positionId`, `profileId`, `quoteId`, `proposalId`, `commandId` and `receiptId`. Final symbols remain D06. Group IDs are not economic book IDs; social attribution is not financial ownership.
-- UTC timestamps on the wire; server/database time controls deadlines. UI displays timezone explicitly.
-- Points are integer minor-unit strings. Precision and price/share conversion are D02 decisions. Do not inherit six decimals simply because vTEST had six.
-- Keep monetary, point, probability and share units distinct types. Never use JS Number for authoritative economic arithmetic. A displayed decimal is not a raw integer.
-- Include `schemaVersion`, `pricingVersion`, immutable `rulesVersion`, market `stateVersion` and account/context version where required. These have different purposes.
-- A joint position binds its canonical event set/book, ordered event IDs, selected sides, supported-state order, logical constraints, model/prior version and payout profile/version. Sort presentation without altering scenario indexing. A linear component basket is a control fixture, not sufficient launch support. Recommended D02 scope assigns a base event to one book per economic epoch; no independent overlapping books or cross-book combination support is implied.
-- Separate public/canonical market scope from private group/room scope and approved account/epoch scope. D03/D05/D06 must settle multi-group grants, market access, privacy and reset behavior before models freeze.
-- No symbol, version field or fixture is frozen merely because it appears in this brief.
+## 3. Domain/read models and ownership
 
-## 3. Domain models the schema PR must define
-
-| Model | Required meaning |
-|---|---|
-| Principal | Verified internal user ID and authenticated session; no browser-supplied roles |
-| Group, membership and room | Private social identity, matchday links, visibility, roles/status and invite policy; no automatic per-group liquidity pool |
-| Season and economic epoch | Social dates/ranking versus economic book/account lifetime, grants/eligibility and immutable configuration; rollover does not erase open liabilities |
-| Canonical market/event set | Event IDs, allowed states/constraints, joint prior/model provenance/freshness, book state, pricing configuration, approved market access and operators |
-| Event | Exact Yes/No criteria, source, close/determination time, resolver/backup, rule version and state |
-| Account/read balance | Available, committed/exposed and credited amounts with denomination and snapshot version; no double-counted funds |
-| Quote | Actor/account/epoch, private group/room attribution, market/event set, sides, profile, actual quantity/payout vector, cost/fees, maximum loss, returns/net table, expiry and all relevant versions; no invented per-leg cost |
-| Position | Immutable per-state payout vector and paid cost, allowed-state/profile/model versions, ownership, event/rule references, social attribution and joint settlement/cancellation status |
-| Shared-pick reference | Approved selections/profile/context, visibility and originating reference; never an executable old quote or access grant to private holdings |
-| Proposal/objection | Event, outcome, evidence, actor, proposal version, deadlines, reason and reviewer state |
-| Receipt | Durable committed command, timestamp, amounts, affected positions/accounts and request identity |
-| Activity/notification | Authorized group scope, actor/public-safe content and committed source command; no secret evidence/invite tokens |
-
-Canonical questions/markets/models belong to A; groups/rooms/invites/sharing belong to B. Hosts select approved templates or request a market. Only the designated authorized operator publishes shared economic definitions. B’s UI does not edit event rows or create a duplicate book on each group join.
-
-## 4. Authorization and database ports
-
-Agree on a transaction-capable `DbSession`/repository interface and authorization ports for group/room, canonical-market and spendable-account capabilities, such as `authorizeGroup(tx, userId, groupId, capability)`. This is a design sketch, not required syntax.
-
-B implements membership/capability checks; A invokes them within the authoritative command transaction. Checking membership only at the HTTP edge can race with membership removal. Shared lock ordering must cover membership/room, season/epoch, canonical market/model versions, account/grants and reserves; approve it before the first concurrent command. A may not duplicate a weaker membership check in its module.
-
-Event publisher/operator, resolver and reviewer rights are separate from group host privileges. Access to a shared market never confers access to private holdings/reasons. Cross-group aggregate prices follow D05; do not promise that shared price movement hides all activity. An account cannot become a reviewer by supplying an ID in a request. Evidence reads and share previews are group-authorized too.
-
-Use one database connection/transaction for core ledger state, not separate client calls or a Redis cache. B selects/wires the provider; A defines atomic ledger behavior. If RLS is used, privileged service connections do not excuse missing application checks.
-
-## 5. Candidate HTTP operations
-
-Freeze exact URLs and schemas in the shared PR. The following operation map establishes ownership; do not independently invent competing endpoints.
-
-| Operation group | Service owner | Consumer |
+| Model | Owner | Required content |
 |---|---|---|
-| Session/profile, invite accept/revoke, group/room/member reads and mutations, share/adapt references | B | B app and A authorization port |
-| Social season/room configuration and eligibility | B coordinates; A initializes approved accounts/grants/epoch linkage transactionally | B UI |
-| Canonical market/epoch/model publication and operator controls | A invokes B’s operator/access port; no host-created duplicate books | Restricted B support UI |
-| Template/canonical-event reads, single/joint quote and buy, positions, balances and shared prices | A | B UI; adaptation always requests a new quote |
-| Propose, object, reviewer decision, finalize/void | A | B UI and worker |
-| Settlement status, reconciliation and economic audit | A | Worker and restricted support UI |
-| Reasons/reactions, reports/blocks, notification preferences and delivery | B | B UI; A provides committed references for authorization |
-| Activity and standings | A supplies economic read model; B combines authorized social/group content | B UI |
+| Principal/account access | B (auth); A (financial account) | Stable authenticated user, eligibility and capability; authorized account/rail mapping; client-supplied role/address not authority |
+| Group/room/team/invite | B | Explicit open vs invite-only access, membership state, team roster/version, share policy and roles; no shared wallet |
+| Event and result | A | Native or provider provenance; exact criteria, allowed outcomes, deadlines, source, rules version, resolver policy/status/finality; immutable evidence references |
+| Native pool | A | Event/group scope, terms, confirmed Yes/No totals, fee/minimum/cancel/void rules, open/closed/final/settlement state, state version |
+| Pool stake review / entry receipt | A | Asset, side, amount, maximum loss, actual charge/lock, estimated return with pool state/as-of, fee policy and conditions; receipt fixes stake/terms not estimated return |
+| Competition / team entry | A | Same question set/scoring/entry policy, team roster snapshot and approved answers at lock, stake/sponsor funding, minimums, score/tie/prize states, attribution, owner allocations |
+| External catalog market | A | Venue ID, contract/event ID, original terms/side mapping, canonical source version, provider status and timestamps, observed price, capability flags, eligibility/settlement semantics; never merge solely by title |
+| Draft and revision | B | Owner/group, authorized contributor list, ordered suggested legs and authors, edit version/digest, visibility and review state; no financial obligation |
+| Quote/intent | A | Draft ref/version and selections, execution venue and account path, asset, owner/funding schedule, terms digest, quantity/size, quote expiry, agreed fee/max spend/min return, partial/cancel/refund policy, version and approval/reservation status |
+| Position/fills | A | Actual provider order/position/fill IDs, ownership model, actual charged amount/fees/quantity, rules/results, allocated ownership and actual return; one economic receipt for joint vs one per owner for individual |
+| Ledger/funding | A | Account denomination, available, reserved, pending/external exposure, ledger tx entries/receipt IDs, verified deposit/withdrawal/reference/result states; no duplicated provider balance |
+| Resolution/proposal/objection | A | Frozen event/result version, proposed evidence/actor, deadlines, conflicted resolver, review/finality/void/correction and audit references |
+| Audit/activity/outbox | A economic events; B social/delivery | Committed source command, actor and safe authorized scope, delivery state/preferences; private holdings never implicitly public |
 
-The API host mounts exported consumer modules. A exports factories/services instead of modifying legacy `app.ts` or a parallel server. Only B changes shared startup wiring after the module contract is agreed.
+UI may show model-derived gross / net rows when A explicitly supplies them; no made-up probability, multipliers or payout. Use typed union for `native_pool`, `competition_entry`, `venue_individual`, `venue_joint` (final syntax at C0). Don't model a competition as a combination contract or individually held orders as jointly owned.
 
-## 6. Economic invariants
+## 4. Ports and ownership boundaries
 
-- Amount debits, pricing updates, contingent positions, reserve changes, immutable receipt and outbox insertion commit together or not at all.
-- `(actor, idempotencyKey)` is unique; same key/parameters returns the prior result, different parameters rejects. Retrying an HTTP timeout cannot purchase twice.
-- A quote is advisory until committed; recheck actor, membership, event/rules, expiration, balance, caps, state versions and reserves at commit.
-- If price/terms change, return `QUOTE_CHANGED` and require explicit review; no automatic worse fill.
-- Joint execution commits one approved payout vector and all affected book/reserve/account state atomically. It is not defined as common-quantity independent components.
-- Scenario return and credit derive from the immutable vector and approved cancellation policy. Zero matches truly returns zero for the approved profile. Partial plus all-correct bonus is a recommendation; no numeric ladder is frozen. Never invent display payouts.
-- Canonical singles/joint prices follow one approved mechanism. Validate nonadditive exposure and equal-marginal/different-joint behavior; independent singles alone cannot fulfill hybrid acceptance.
-- Initial priors, supported states and model versions are auditable. Invalid/stale/unsupported models reject clearly; no silent independence or fixture fallback.
-- Shared-pick adaptations require a new user-bound quote. Group joins/resets cannot multiply grants against shared backing, clone a reserve or wipe live book liabilities.
-- Partial results do not imply per-leg credit. No separable leg cost/refund exists unless explicitly defined and validated in D02. Joint cancellation, cutoff and early fixed-payout rules are immutable purchased terms.
-- No purchases after close even if a close job runs late. No settlement before approved finalization.
-- Settlement/void and reserve release are idempotent. A failed batch resumes without duplicate credits. Finalized positions never disappear because an outbox job fails.
-- House/account ledger balances reconcile. No hidden minting, purchased pilot top-ups, or fictitious backing.
-- Frozen receipts survive later pricing/rule changes. Legacy NFTs are never rewritten using these new semantics.
+- B provides authenticated principal/session, transaction-compatible `authorizeGroup/Room`, `authorizeResource`, `read/lockTeamRoster`, `read/lockDraftRevision`, `authorizeProviderAccount`, and access to scoped evidence/role checks (candidate names). A verifies within authoritative transaction, not only at HTTP entry. A cannot infer authority from email, group creator or client ID.
+- A provides group-visible native/contest/market read models and transaction commands for test account setup, pool and contest creation/entry, funding/quote/intent/approval, result proposal/objection/decision, settlement and reconciliation. A receives role capability checks via B and never directly manages memberships.
+- A's economic intent holds revalidated immutable draft revision + terms; B's editable draft is not the source of purchased ownership. After creating an intent, edits produce a new revision; they cannot mutate a signed/accepted intent. Re-approval/rejection semantics for changed live revision explicitly defined at C2/C3. Team roster snapshot is frozen on economic entry/lock; B's later roster edit cannot change entitlement.
+- A emits committed outbox events in same monetary transaction; owns durable close/settlement/provider recovery job state. B delivers notification idempotently respecting membership/preferences. A may store private evidence refs; B controls authenticated upload/read permissions with A validating evidence type/refs.
+- B owns common database transaction context, migration runner and composition; A writes only domain migrations. Both choose one lock/serialization strategy and deterministic ordering including membership/draft/roster, account, pool/contest, intent, reserve and receipt uniqueness. Define deadlock/serialization retry, same transaction authorization, cross-group and multiple-owner spending before schema approval.
+- Network calls do not run with a business DB lock. For external work commit a durable intent with held funds, send through authorized adapter, query/reconcile provider IDs before retries. Separate local atomicity from eventual external finality. No refund of funds with unresolved actual exposure.
 
-## 7. Error and read-model vocabulary
+## 5. Candidate operation/route groups
 
-Use structured errors: stable code, safe user message, retryability, request ID and field details where appropriate. Start with `UNAUTHENTICATED`, `NOT_A_MEMBER`, `FORBIDDEN`, `INVITE_EXPIRED`, `INVITE_REVOKED`, `SEASON_INACTIVE`, `EVENT_CLOSED`, `QUOTE_EXPIRED`, `QUOTE_CHANGED`, `INSUFFICIENT_POINTS`, `LIMIT_REACHED`, `INSUFFICIENT_BACKING`, `INVALID_COMBINATION`, `UNSUPPORTED_COMBINATION`, `MODEL_UNAVAILABLE`, `MODEL_STALE`, `MARKET_PAUSED`, `EPOCH_INACTIVE`, `RESULT_DISPUTED`, `ALREADY_SETTLED`, `IDEMPOTENCY_CONFLICT` and `SERVICE_UNAVAILABLE`.
+Freeze precise paths, input/output validation, pagination and failure shape jointly. These groupings prevent competing endpoints.
 
-Define whether an inaccessible private ID yields 404 versus 403 to prevent existence leaks. B must not convert failed portfolio/standings queries into a false empty-success state. Partial results are explicit.
+| Owner | Operations | Checkpoint |
+|---|---|---|
+| B | Session/profile/recovery, group list/create/read, invite preview/accept/revoke, membership/role, room/team and roster | C1 |
+| A | Canonical event/market/catalog reads, native templates and market capability, account/funding status, sandbox grant and test reserve | C1 |
+| A | Native pool draft/publish/review/commit/entry and receipt; cancel/refund under terms | C2 |
+| A | Contest publish/config, roster entry, answer review/commit/lock, standings/prizes and receipts; explicit sponsor commitment | C2 |
+| A | Result propose/objection/review/finalize, provider-sourced result ingestion, settle/reconcile/status and support commands | C2 and C3 |
+| B | Collaborative draft create/edit/invite/contribute/share, revision review, authorized group activity | C3 |
+| A | Combo eligibility/quote, financial intent, per-owner approve/revoke while allowed, reserve/execute/cancel/order status/settlement, individual-ticket alternative | C3 |
+| A + B | Positions/balance/activity/progress; A economic read sources, B private access and social aggregation | C1–C4 |
+| A | Real funding/withdrawal/receipt reconciliation and account adapter if enabled; callback verification | Separate funded gate |
+| B | Notifications/preferences, reports/moderation, support read actions and product analytics | C2–C4 |
 
-Distinguish proposed/provisional, disputed, awaiting-other-results, final and credited states. “Result known” is not “funds credited.” Specify pagination, sorting, aggregate totals, freshness and permissions for positions, standings and activity. UI balance snapshots do not authorize a purchase.
+No generic "update balance", "set resolved" or "mark executed" endpoint from browser. Only authorized domain commands may move economic state.
 
-## 8. Required cross-engineer fixtures and tests
+## 6. Economic and lifecycle invariants
 
-A supplies: single win/loss through the chosen joint book; 2-/3-pick nonlinear profiles and every attainable outcome; independent versus correlated priors with identical marginals; logical impossibilities; different joint exposure/price examples; changed quote/profile/state; insufficient backing; unsupported/stale model; partially finalized results; each approved cancellation case; all-final settlement; rounding/dust; duplicate commands; shared-book cross-group races; multi-group grant and epoch rollover cases. Include the additive basket only as a labeled control, and prove the launch profile differs. Values come from independently calculated approved examples, not marketing numbers.
+**Universal**
 
-B supplies: invitation through login; revoked/expired invite; two private groups/rooms viewing the same canonical book; outsider share preview; authorized adaptation with a fresh quote; removed member; host denied canonical mutation; correct/wrong operator/resolver/reviewer; multi-group eligibility; opted-out reminder; redacted profile with reconcilable receipt.
+- Accepted financial commitment is fully backed by confirmed available funds (or external authorized execution confirmed). Native pots/contest sponsors segregated by asset/environment and financial obligation. No platform underwriting or fabricated grant outside explicit sandbox issuance.
+- Every debit/hold, rule/state transition, receipt and outbox insertion commits atomically for local events. Balances and obligations reconcile per asset/rail; no negative spendable balance, duplicate receipt, hidden fee or unsettled refund. Every pot unit accounted by payout, refund, fee, sponsor return or remaining reserved amount. Deterministic integer rounding and remainder/tie allocation are frozen.
+- Idempotency key scoped to actor/operation with normalized request hash, unique command ID; repeat returns same receipt, conflicting reuse rejects. A repeated webhook/job uses provider event/settlement ID or own durable unique key. Lock and verify close/version/membership/time inside commit.
+- Stable error/test provenance; never treat unavailable service, absent price or ambiguous status as a success or empty balance. Correct historical settlements via explicit reviewed compensating entries, never edit receipts.
+- After financial commitment, group removal/revocation doesn't erase claim or attribution; no new restricted commits. Privacy/read rights per D05.
 
-Joint test: operator publishes an approved canonical set; two accounts join group/room, quote singles and joint picks, buy, share/adapt at a new price, propose/object/finalize, credit, recap and retry commands. A second group sees shared price changes without reading the first group’s positions or reasons. Run concurrent spends and cross-group access tests against real PostgreSQL, not only mocks. No browser wallet or partner service is present.
+**Native pools and competitions**
 
-**Freeze record required:** shared package version, decision-log revision, database/migration strategy, mechanism/profile/model decision, account/epoch scope, selected amount precision, fixture version and both reviewers. Unresolved behavior remains explicit, not coded silently by the faster agent.
+- Freeze event/rules before confirmed entry; fee/min opposite participation, stake estimates, no-winner/one-side refund, void/minimum, tie/rank/sponsor and deadline policy approved at C0/C2. Native estimated return changes with confirmed contributions; a receipt binds stake, not a guaranteed gross.
+- Competition entrants receive same approved question set/scoring opportunity, roster and answers immutable at lock, one valid entry per approved unit. Pot and score separate; no naked contingent promise. Reward cap is actual confirmed entry and sponsor pot. Sponsor budget is not creator profit or platform backing.
+- Native/competition final status, proposed/disputed/awaiting dependencies, final approved result, settlement pending, credited/refunded are distinct. Credit once after required finality, no early payment on provisional truth.
+
+**External execution**
+
+- Draft is social. Validation binds canonical ordered selections, contribution/ownership model, actor/account, provider, price/fee/return bounds, expiry, cancellation and partial policy in economic intent. Each paying participant consents to identical immutable relevant terms or explicitly bounded quote envelope. More expensive/worse, asset/legs/ownership changes require fresh consent. Approval alone is not fill.
+- Actual provider capabilities determine execution. No arbitrary imported market mix, multiplication of singles to synthetic quote, or auto-conversion of a portfolio to a joint position. If unsupported, no debit, clear cause.
+- Pending external execution state is durable. Timeout doesn't mean no fill; release only confirmed unused funds. Confirm order/fill/fees/settlement from provider, handle duplicate events, absent confirmation, partial fill and corrections. No automatic order replacement before reconciliation.
+- Individual tickets each have separate quote/order/position/ownership; joint mode requires verified authorized pooled position and immutable owner claims before execution. No fund sharing from a host's personal account or access to others' credentials. Final credit allocates actual received proceeds not hypothetical payout.
+
+## 7. State transitions and error vocabulary
+
+Candidate status families (freeze exact words with fixtures):
+- Native/contest: draft, open, entry_closed, awaiting_result, provisional, disputed, final, voided, settlement_pending, settled, refunded.
+- External catalog: active, closed, resolved, void, unavailable/stale with last successful observation.
+- Collaborative draft: editing, under_review, archived; intent owns execution state.
+- Economic intent: awaiting_approval, funding_pending, reserved, submit_pending, submitted, execution_unknown, filled, partially_filled, no_fill/cancelled_confirmed, reconciling, awaiting_settlement, credit_pending, settled/refunded. No-fill confirmation separate from uncertain network failure. Partial fill semantics D03.
+- Funding transaction: requested, awaiting_confirmation, confirmed, failed, reconciliation_required, refunded/withdrawn when actual rail confirms.
+
+Start with structured error fields `code`, safe user message, retryable, requestId and relevant fields. Suggested errors: `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_A_MEMBER`, `INVITE_EXPIRED`, `INVITE_REVOKED`, `INVALID_RULES`, `MARKET_CLOSED`, `MARKET_PAUSED`, `MINIMUM_NOT_MET`, `INVALID_ENTRY`, `ROSTER_CHANGED`, `DRAFT_CHANGED`, `INVALID_COMBINATION`, `UNSUPPORTED_COMBINATION`, `PROVIDER_UNAVAILABLE`, `MARKET_DATA_STALE`, `QUOTE_UNAVAILABLE`, `QUOTE_EXPIRED`, `QUOTE_CHANGED`, `APPROVAL_REQUIRED`, `INSUFFICIENT_FUNDS`, `FUNDING_UNCONFIRMED`, `EXECUTION_UNSUPPORTED`, `EXECUTION_UNKNOWN`, `RECONCILIATION_REQUIRED`, `LIMIT_REACHED`, `RESULT_DISPUTED`, `ALREADY_SETTLED`, `IDEMPOTENCY_CONFLICT`. Avoid existence leaks for private resources; agree 404/403 behavior. UI displays actual recovery actions only.
+
+## 8. Cross-engineer fixture sets by phase
+
+| Checkpoint | A economic fixtures and tests | B social/UI fixtures and tests |
+|---|---|---|
+| C1 | Test grant, available/reserved, exact ledger entries, external catalog data/stale/error and unsupported source, account auth | Login/invite flow, two group visibilities, roles/member removal, read model and session reload |
+| C2 | Pool 60/40 estimates→actual payout, one-sided/no winner/void, fee/rounding/dust, equal contest entries/roster/score, tie/sponsor/minimum, proposal/objection/retry | Create/join pool, consent/stake review, team selection and lock, evidence permissions, portfolio/recap, revoked invite/private preview |
+| C3 | Actual quoted combination, no executable quote, exact owner split, separate-ticket example; cutoff/changed terms/expired/revoked approval, partial funds, submit-timeout/no fill/partial fill/duplicate status/actual settlement; provider explicit test provenance | Multi-author draft and edits, member/contributor vs payer, approval digest, user/account context, unsupported mixed source, pending/recovery, shared read vs own receipt |
+| C4 | Deposit/refund/withdraw/reconcile under approved rail, restore/race/job/retry, legacy isolation, settlement mismatch freeze | Mobile QA, account recovery, privacy/export/report/notification opt-out, sharing and support. Pilot provenance |
+
+Expected fixture numbers are independent reference calculations and approved policy. Don't hand-edit output amounts merely to make UI look nice. Joint tests use real PostgreSQL and two accounts for every major workflow; actual provider proof is separate from deterministic adapter failure tests. Run C1–C3 scenarios on the merged baseline before C4.
+
+## 9. Contract freeze and change record
+
+Close C0 units/modes/domain boundaries and initial fixture version before foundation; freeze C2 rules at C1, C3 provider/consent/execution at C2, release config at C3. For each change record decision ID, schema/fixture version, compatibility and migration notes, both reviewers and tests. Every shared schema retains explicit test vs real authority. No agents can fabricate a feature decision in code. No provider or financial release assumption based solely on this file.

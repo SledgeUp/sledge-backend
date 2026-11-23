@@ -1,5 +1,7 @@
 # D03 input: depth, grants, caps and house backing — simulation
 
+> **ARCHIVED PRODUCT RESEARCH (22 November 2026):** The current MVP does not assume platform-funded books or LMSR backing. Use the [current A brief](../ENGINEER_A.md) and [current D03 decision](../DECISION_LOG.md) for participant/sponsor-funded pots and external execution ownership. Figures below remain historical evidence.
+
 > **SUPERSEDED BASELINE (21 November 2026).** Written for the 16 November plan of independent binary markets with equal-quantity bundles. The user confirmed the **hybrid direction** on 17 November ([decision log](../DECISION_LOG.md)): genuine joint-priced combinations, shared canonical books, and a full-joint LMSR versus LOPMM benchmark for D02. The findings on depth versus price impact and on the R1/R2/R3 reserve options still apply. The per-group book, per-group backing and group-season account assumptions do not: D03 now considers shared canonical books per epoch. Keep it as a **control fixture** only (the brief now calls linear equal-step payouts a control). The joint-mechanism work replaces it for D02/D03.
 
 **Engineer A, A0 deliverable, 16 November 2026. Status: discussion input for D03. No parameter here is approved.** Script: [`economics/d03_simulate.py`](economics/d03_simulate.py) (standard-library Python, seeded, about 8 s). Full output: [`economics/d03-simulation.generated.md`](economics/d03-simulation.generated.md) and [`economics/d03-simulation.json`](economics/d03-simulation.json).

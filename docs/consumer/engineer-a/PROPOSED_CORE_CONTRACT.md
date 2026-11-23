@@ -1,5 +1,7 @@
 # Proposal: pricing, ledger and resolution shapes for the shared freeze
 
+> **ARCHIVED PRODUCT RESEARCH (22 November 2026):** The 22 November marketplace direction also supersedes the joint-model plan referenced below. Use the [current shared contract](../SHARED_CONTRACT.md); retain this proposal only as historical reference for economic, transaction and job lessons.
+
 > **SUPERSEDED BASELINE (21 November 2026).** Written for the 16 November plan of independent binary markets with equal-quantity bundles. The user confirmed the **hybrid direction** on 17 November ([decision log](../DECISION_LOG.md)): genuine joint-priced combinations, shared canonical books, and a full-joint LMSR versus LOPMM benchmark for D02. Units, state machine, idempotency, lock-order and job sections are still useful input. Group-season accounts, per-leg bundle components, per-component refunds and the binary-only pricing interface are superseded by joint per-state positions on shared books. Keep it as a **control fixture** only (the brief now calls linear equal-step payouts a control). The joint-mechanism work replaces it for D02/D03.
 
 **Engineer A, A0 item 5, 16 November 2026. Status: PROPOSAL for the joint schema freeze. Not frozen, not implemented.** B owns `@vertigo/consumer-contracts` and composition; this document is A's input to that PR. Names, URLs and fields change only by agreement. Open D02–D04/D06 items are marked **(Dxx)** rather than decided here.

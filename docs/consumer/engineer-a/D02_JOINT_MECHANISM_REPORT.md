@@ -1,5 +1,7 @@
 # D02 input: bounded full-joint LMSR versus LOPMM — mechanism report
 
+> **ARCHIVED PRODUCT RESEARCH (22 November 2026):** This report evaluates the previous 17 November hybrid plan. The current community marketplace MVP uses participant-funded pools, competitions and supported venue execution; no proprietary joint-pricing engine is required. All recommendations, production fixture instructions, previous decision requirements and links below are historical. See the [current A brief](../ENGINEER_A.md) and [decision log](../DECISION_LOG.md).
+
 **Engineer A, 21 November 2026. Status: evidence for D02 (and the D03 coupling). Closes no decision; both engineers approve.** This is the reproducible mechanism comparison required by [ENGINEER_A.md](../ENGINEER_A.md), A0 item 3, and by the [overall plan](../../VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md), section 7 ("Mechanism-selection gate"). It replaces the [superseded independent-markets baseline](D02_PRICING_EXAMPLES.md).
 
 ## Reproduce

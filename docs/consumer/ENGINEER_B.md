@@ -1,104 +1,73 @@
-# Engineer B / user: consumer app, identity, groups and World/ENS removal
+# Engineer B (founder) — consumer app, identity, communities and collaboration
 
-**Active brief, 17 November 2026. Hybrid direction confirmed; exact economics remain open.** You previously owned World ID and ENS. You own their consumer-path removal and the new account/group experience. Read [team plan](TEAM_BUILD_PLAN.md), [shared contract](SHARED_CONTRACT.md), [decision log](DECISION_LOG.md) and [overall plan](../VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md).
+**Active brief: 22 November 2026.** Start from pulled `main` at `2536c89` or latest reconciled checkpoint. Read [product plan](../VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md), [team checkpoints](TEAM_BUILD_PLAN.md), [shared contract](SHARED_CONTRACT.md), [decision log](DECISION_LOG.md) and [A's brief](ENGINEER_A.md). You own the app and social/platform backend, World/ENS consumer isolation, and coordinated shared interfaces/deployment.
 
 ## Your outcome
 
-A friend opens an invitation, joins a private group/matchday room, makes single or genuinely combination-dependent predictions, shares/adapts views at fresh quotes, understands exact payouts, receives automatic credit and returns for another round. None of that requires wallet expertise, World verification, ENS, token minting, venue selection or a manual claim. A supplies the economic engine; the app shows its actual terms rather than inventing a nicer table.
+A user can open a link on a phone; log in, create/join a group, publish a custom question, enter participant-funded pools, participate in a team prediction round, and create/adapt a collaborative parlay with friends. Supported venue execution and ownership are explained accurately. Every cost, funding state, commitment and result comes from A's authoritative receipt/read model. Friendly UX, actual backend permissions and no required hackathon tracks.
 
-## Own and avoid
+Keep sports as an initial acquisition edge (cricket and football), not a product restriction. Use community-created content and an actual external catalog. Do not design the original LOPMM UI or require a custom engine deployment for each room.
 
-Own consumer UI, account/session/profile, group/room/invite/membership/share-access services and notification delivery. Own World/ENS removal. You are integration owner for the shared schema/client package, API composition, root manifests/lockfile, migration manifest and deployment wiring. A proposes changes there; you merge them after both reviews.
+## Boundaries
 
-Do not implement another pricing model in React, mutate balances in group/profile services, directly write A's event/ledger tables or duplicate its settlement worker. A's domain uses your authorization port inside transactions, so design that interface together before features diverge.
+Own consumer web, auth/accounts, groups/rooms/roles/teams/invites, social draft versions and permissions, share previews, reasons/reactions, privacy/moderation, notifications delivery/user preferences, product analytics and operator screens. B is integration owner for executable shared contracts/client, database connection/access ports/migration runner, package/CI/root config/deploy. A supplies economic requirements and migrations for joint review.
 
-Read applicable `packages/web/AGENTS.md` / `packages/admin/AGENTS.md` and installed framework documentation before touching those apps. This brief does not override repository instructions.
+A owns all native pool/contest/event/ledger/execution/funding/resolution/score/settlement data and commands. You must never independently derive a charge/payout, author an economic state, create points or fiat, mark an external order filled, or manually adjust another user's balance. Team membership and draft revisions are B-owned social objects; A snapshots them in approved financial intents/entries. Expose a transaction-compatible lock/read/authorize port and design it jointly. Do not have separate B bypass APIs for economic commands.
 
-## B0 — Work available before the decision gate
+Read applicable repository guidance and framework docs before reusing existing web/admin files. New packages are isolated; reuse generic design pieces with attribution, not partner-specific wallet components.
 
-1. Inventory World: IDKit SDK/signing/proof flows, request/status/verification routes, world bindings, human salts, optional-verification flags, capacity signer configuration, badges and environment/CI assumptions.
-2. Inventory ENS: name normalization/lookups, squad engine checks, resolver/records, typed signatures, delegation roles, publication/import screens, API routes, helper package, DNS and namespace secrets/configuration.
-3. Identify shared startup files where venue and identity changes overlap. Own one coordinated root change, not simultaneous A/B edits.
-4. Recruit D01 cricket/football hosts and prototype invitation, matchday room, related-pick/profile ticket, share/adapt, expanded receipt and recap. Compare singles, additive control and genuine joint exposure; record comprehension and voluntary preference. The additive format is not the approved launch product. Use clearly development-only fixtures; do not present them as real activity.
-5. Bring D05 privacy and D06 provider options, plus account recovery, hosting, backup and durable-job requirements. Bring shared-price versus private-social-data visibility, global/group account alternatives, grant/ranking attribution and epoch rollover options. Record choices rather than assuming a provider or unique-human identity.
+## B0 — C0 deliverables
 
-## B1 — Shared schemas, auth and group foundation
+1. Recruit real cricket/football hosts and several custom-market organizers. Interview 12–15 participants across at least six groups; name three initial hosts, competition/event cadence and recruitment link channel. Ask what people currently argue about, how they collect money/settle, and what would make them return. Test sponsor/creator needs separately. Avoid promising prizes/fees or using fake live odds.
+2. Produce low-friction clickable prototypes for login → group → native create/entry; team competition; collaborative draft with contributors and separate participants, exact terms + consent, ownership/actual status and recap. Explicitly label variable pool estimate vs fixed venue quote vs contest prize vs unsupported draft. Test with unfamiliar participants; document errors, objections, loss and payout comprehension, voluntary repeat and preference.
+3. Lead platform decision: compare managed login/PostgreSQL/region, durable worker and deployment isolation; maintain stable internal IDs. Bring account/funding/withdrawal and venue connection options jointly with A; investigate user-facing account eligibility and actual jointly held ownership support. No personal-account sharing or payment shortcuts. Define sandbox/real environment separation and safe provider test credentials. Verify provider access before making app claims.
+4. Bring D05 visibility/role matrix: open discovery, invite-only groups, market-level access, public-safe share previews, revoked/removed member read rights to existing positions, evidence, cache/analytics boundaries; discuss user moderation and account limits.
+5. World/ENS inventory: SDK/IDKit requests/bindings/bypass/capacity configuration; resolver/name/signature/delegation/ENS routing and screens; API paths, root env/CI and legacy rights. Review A's venue and [16 November legacy inventory](engineer-a/LEGACY_INVENTORY_2026-11-16.md). Preserve claim/vote interfaces needed by existing users; no revocation, registry changes or key rotation during audit.
+6. Propose consumer UI structure, fixture/render strategy, shared schemas and composition. At C0 choose exact economics with A, provider capability expectations and feasible fallback, ownership modes, release gates, provider/auth/DB/worker, schedule/budget. B merges shared types/validation/ports/fixtures PR after joint review. Do not build production schema ahead of that freeze.
 
-Integrate A's economic examples with your auth/group fixtures into the shared package. Agree runtime validation, exact units, event-set/market/epoch/room IDs, profile/scenario order, prior/rule versions, route names, market/account/group auth ports, pagination and error semantics. Freeze together before independently building screens/services.
+## B1 — foundation and app shell; C1
 
-- Managed login and stable internal user ID. No mandatory wallet, World badge or proof. Preserve invitation state across login and recovery; do not leak invite tokens through analytics.
-- Session expiry/reload/account switching behave predictably. Server validates the identity and derives roles; browser IDs are not authorization.
-- Groups are private social spaces, not separately funded books by default. Implement D05 at reads/writes: shared canonical definitions/aggregate prices have an approved access policy; holdings, reasons, room membership and evidence do not become public through a market ID.
-- Host, market operator, member, resolver and reviewer capabilities differ. Hosts attach approved markets/templates to rooms; they cannot edit a canonical traded question or override its result.
-- Invites have hashed unguessable tokens, expiry, revocation, usage limits and atomic acceptance; retries cannot produce duplicate membership or grants.
-- Removed members cannot read new private content or trade. Legacy record visibility and support/deletion behavior follow the approved policy.
-- Implement D03 season/epoch/account/eligibility topology only after approval. Grant commands call A’s transactional initialization; multiple group joins cannot multiply subsidized spending or double-count a position in standings. Never credit balances independently.
-- Implement a transaction-compatible group authorization port for A. Test membership removal racing a command; do not pass a stale role snapshot as permanent authority.
+- Separate consumer package entry/build/deploy. Maintain isolated environment vars and dev/prod/test DBs; use managed familiar login, session refresh/reload, logout/recovery and stable user ID. Preserve invite and draft through login. Do not silently accept wallet or legacy World-verification state. No partner credentials required.
+- Group create/edit, visibility, discoverability, member roles/teams, hashed invites with expiry, revocation/use limits, join and removal. Explicit capability checks: owner/host, member, economic publisher/operator (as agreed), independent resolver/reviewer, contributor and commitment owner. No host power over another's account. Abuse/rate limits without pretending every account is unique human.
+- Rooms/rounds and social team roster, group empty state/templates. Group existence does not fund any market or duplicate account. Provide A group/market/draft/roster access and transaction locks. Removed members cannot read new private content or commit, but preserve their own financial entitlements and support access; no balance deletion.
+- Home/Explore responsive list and filters from A's native/external catalog fixtures, then real reads. Provider source/terms, status/freshness, loading/failure. Avoid generic global globe, seeded volume or test results presented as actual. Source identity separate from group visibility.
+- Wire shared API client, composition mounts of A's modules, database migration ordering and durable worker host. No global legacy dependency deletion. Use validated runtime types and same versions in both apps.
 
-Acceptance: two accounts join the same invited group, a third cannot enumerate/read it, expired/revoked links recover clearly, and no consumer account is labeled World-verified by bypass.
+**C1:** real login/invite/room/two accounts with test funding via A, real catalog reads with stale state, cross-group denial, no duplicate grants or partner requirements. Provide startup/repro commands and approved C2 fixtures, merge with A and branch again.
 
-## B2 — Single-event consumer screens
+## B2 — native pools and competitions UX; C2
 
-Use new consumer entry points and separate environment configuration; do not silently reinterpret the existing live/fixture mode as a consumer backend. Mount A's exported modules without asking it to edit app composition.
+1. **Create market wizard**: group/open access, template or question, exact Yes/No definition/source, dates/timezone, funding type, min participation, fees, chosen resolver/backup, objection/cancellation rules. Support preview/publish, precise limitations and immutable rules after entry. No arbitrary binary engine/chain deployment.
+2. **Native detail/ticket**: both side totals, close status, actual stake, estimated gross/net, estimate-as-of and fee, maximum loss. Clear that pot moves until close. Show pending/final stake receipt with authoritative A results; if conditions fail or stake changes, show refund/review state. Never use a fixed-odds chart for variable pooled returns. Do not use a progress overlay that hides transaction errors.
+3. **Competitions**: select shared approved question list, roster permission, entrant/team list, fixed buy-in/prepaid sponsor amount, minimums/score/prize rules/tie/void, deadline, answer workflow with team approval and immutable lock. Show score and actual gross/net prize separately. Joining group is not a financial entry. No custom payout generator or confusion with an all-correct parlay.
+4. **Results and support**: resolver proposal evidence, recusal/backup, provisional/disputed/final/credit labels; objection/reviewer and refund states. Host cannot change result/terms or confiscate money from a support button. Restrict evidence/proposals across groups; display original provider source for external questions. Notify only allowed participants.
+5. **My predictions/activity**: expandable native entry/contest receipts and actual results; show stake, net return, fees, available/locked/pending assets and cancellations. Clear empty/error/read states, no phantom records. Maintain historical receipt access and group filtering.
+6. **Recap/share**: group standings, reasons/reactions, next event/round, consented link preview. Optimize simple next round, not a full messenger. Use transactional outbox notifications and preference-aware delivery. Measure host effort and repeated member contribution.
 
-Build:
+**C2:** with A and actual PostgreSQL API, run both native sides through final result/credit and one-sided refund; team entry/score/tied prize and sponsor funding if selected; review disputes and removed-member entitlements. Ensure exact matching receipts and no identity/other-group leaks. Freeze C3 shared contract before building execution flow.
 
-1. Invitation preview, familiar login and explicit join.
-2. Group home and matchday room: relevant matches, picks needing attention, authorized friends’ predictions, closing times, provisional results and recap. One vocabulary distinguishes group (people), room (matchday interaction), market (economic state) and position (purchased claim). No global globe/seeded feed.
-3. Approved template selection/market request for hosts; restricted canonical publication UI for operators, with exact criteria/source/times/resolver and preview. Use A’s commands; no per-group cloned book or arbitrary question editor at launch.
-4. Ticket with side, spend, actual cost, possible return, net and expiry. A quote change requires a fresh review; no automatic worse fill.
-5. Expanded prediction detail with fixed purchased payouts, source/rules and proposed/final/credited status.
-6. Result and objection flows, support/reviewer UI and automatic settlement feedback. Do not call a credit “claimable” if the server has already credited it.
+## B3 — collaborative parlays and individual/external participation; C3
 
-Show recoverable pending and failed states throughout. Keep visible action notifications, loading/partial-read labels, clear empty states, keyboard controls and a usable narrow-screen layout. Do not convert service errors into fake positions or successful balances.
+- External single-event ticket and details: use A's supported provider order review/quote, show original question and side, cost/fees, estimated or fixed terms as applicable, account connection, actual fill and position. For read-only markets use an explicit source link, no fake Buy action. Confirm individually held receipt and external settlement in C3.
+- Own social draft authoring: invite contributors to a group or accessible draft, add suggestions from A catalog (multiple picks per contributor), attach author, validate basic UI shape, edit and review version. Support individual draft as one contributor. No picks accepted after lock; changed contents create new digest/revision. Draft is not transaction permission. Do not mutate an existing accepted financial intent.
+- Show unsupported combinations/mixed venues and duplicate/contradictory picks via A capability results; people can keep a draft or choose a separate compatible competition. Do not fabricate odds, all-correct payouts, or allow a competition to masquerade as a true parlay.
+- Financial consent UI uses A intent/quote endpoints. Distinguish contributor, financial participant and owner. Each participant chooses their own funded allocation/budget and explicitly approves exact terms or documented maximum cost/minimum return envelope. Show deadline and what happens if another member refuses, withdraws approval before lock, or quote changes. No group admin can approve for others. Show separate account/asset/fee information and safe cancel where possible.
+- Show joint-held position **only** for verified jointly held execution. For individual route, members separately confirm and see own quotes/fills/receipts, share progress by permission. One shared selection view can have separate monetary orders. Never claim group share of another account or reuse stale quote via share link.
+- Provider account connection UX: approved sign-in/auth/authorization method, account switching and revalidation, no browser key collection or storage of provider passwords. A handles execution and funding adapters. No real funds until authorized environment and gates; show labeled fixture/sandbox states distinct from live data.
+- Progress/recovery: approval incomplete, awaiting confirmation, reserved, submitted, execution unknown, no fill, partial, settled/refund; show exact actual receipts, polling/retry that cannot issue duplicate order. Unknown external order is not a failed order or free refund.
+- Track shared event progress vs authoritative external combo settlement. Actual gross/net and allocation receipt come from A. Quote expired/stale and gain/loss explanation clear on mobile. Notification preferences, opt-out and authorized share links.
 
-## B3 — Joint predictions and the social loop
+**C3:** two users independently contribute picks and review, approve, reject changed revision, handle no-fill/timeout, show provider-backed execution under approved mode. Prove the exact ownership distinction. If provider pooling unsupported, communicate and gate joint selection; keep individual route or labeled sandbox only as decided. No claim of a cross-venue combined position. Demonstrate unauthorized invitation and cross-group privacy/final result.
 
-- Use A’s approved two-/three-pick API, profile IDs and all-state fixtures. The launch product includes genuine joint exposure, not just an equal-quantity singles basket.
-- Related picks come from supported canonical sets. Do not let a UI multi-select imply any arbitrary cross-event combination can be priced. Unsupported/impossible picks explain the restriction and preserve valid work.
-- Recommend one partial format with a real all-correct bonus; exact values and whether a second all-correct-only format ships remain D02. No payout editor or client-side economic model.
-- Show spend, gross return and net result. All-wrong is zero under the approved profile; receiving a partial payout can still mean a net loss. Never market correlated picks as guaranteed higher returns.
-- Display A’s exact scenario vector. Correct-count summaries require identical returns within each bucket; otherwise show explicit rows, up to eight states for proposed launch sets. Explain why an impossible state is excluded without changing state indexing.
-- Show known/provisional/final component results while the joint position remains pending under A’s policy. No assumed per-leg refund, early credit or sell-back. Cancellation terms are visible before purchase and match the receipt.
-- Share/adapt links reference the market/selections/profile and approved public-safe context. Recipients authenticate, choose their own budget and obtain a fresh quote; no transfer of the original quote, balance or price. Treat a shared link as untrusted input.
-- Build reasons/reactions, season standings, recap and the next-round action. No shared group wallet or full messenger. Cross-group shared prices do not authorize access to another group’s members, positions or reasons.
-- Share previews, storage, metadata and cached pages obey D05; price changes may reflect aggregate activity, which must not be described as completely secret.
-- Own notification preferences, quiet hours and delivery adapters. A enqueues facts and runs jobs; you deliver authorized links idempotently.
-- Instrument committed singles/joint purchases separately from clicks, plus comprehension, profile use, adaptation, voluntary invitations and group retention. Exclude fixtures/developers/seeded wallets and do not equate points activity with paid demand.
+## B4 — quality, release and legacy; C4
 
-## B4 — Remove World and ENS from the consumer path
+- Thorough mobile/desktop and accessible QA: keyboard, focus, contrast/loading, empty states, session/draft persistence, recovery and duplicate submit. Test with unfamiliar users and three real hosts. Document policy and provider status in plain language.
+- Negative tests: open/private group/market, expired or revoked link, role escalations, former member, team membership race, draft tamper/consent mismatch, cross-group account/receipt requests, public share/metadata/cache and evidence leaks. Test support/abuse reports, moderation, account deletion/export/recovery and financial records preservation.
+- Product analytics: provenance, invitation→join→native entry/contest→draft/approval→actual settlement/next round; track independent vs joint mode, executable draft rate and actual receipt vs button clicks. Exclude fixture/developer/legacy seed activity. Keep pilot learning separate from monetary revenue.
+- Configure consumer-only CI/build/worker/env, data/backup restore and isolation. World ID, ENS, legacy wallet/voucher/name/NFT screens/API/helpers are not imported by consumer; remove consumer mandatory path without falsifying verification. A supplies venue manifest; you own shared lock/deploy config. Retain isolated legacy claim/vote path, evidence and licenses. No namespace or live credential changes by file cleanup; D08 before irreversible retirement.
+- Support screens use A's authorized commands, reason/audit trails; no unrestricted result override or arbitrary balance edit. Jointly rehearse failure/restore/reconciliation, operator duty and user communication.
+- Pilot release labels exactly reflect actual capabilities and funding mode. Require both founders' approval and real funding/ownership/provider evidence before monetized paths, secure configuration and user controls. No payout/withdrawal fiction for non-redeemable credits.
 
-1. Replace World-specific account/binding/humanId requirements with application account ID plus group/exposure policies. Preserve ordinary authentication and abuse checks.
-2. Remove IDKit requests, proofs, signing keys, staging/Sandbox styles and badges from consumer routes. The correct outcome is no provider requirement, not a universal “verified” badge.
-3. Replace ENS-based group routing with stable IDs/slugs and membership. Replace ENS outcome publication/import with A's proposal/evidence/review commands.
-4. Remove consumer delegation/name/resolver screens, normalizers and protocol imports after their replacements work. Retain historical records/schema/routing needed by actual legacy votes.
-5. Keep World/ENS bindings and evidence out of consumer signup migration. Do not match email to wallet or convert bypass identities into people. Preserve necessary private records only under the explicit legacy/retention plan.
-6. Coordinate global root/lock/CI/env removal with A's 1inch/Uniswap manifest. Do not delete shared signing or RPC settings from the legacy deployment while claims/votes still need them.
-7. Prove a clean consumer installation and main flow run without any World, ENS, chain or venue variables, packages or wallet extension. The legacy app has a separate build/operating path if it remains online.
+## Handoff to A at every checkpoint
 
-Do not revoke real ENS roles, change routing/ownership, let a needed name expire or rotate live credentials merely because an import is unused. D08 and the actual owners govern those external changes.
-
-## B5 — Quality, support and rollout
-
-- Negative access tests across groups, hosts/members/resolvers, removed users and share previews; treat caches and storage as part of the privacy boundary.
-- End-to-end invitation → room → single/joint pick → exact receipt → share/adapt/fresh quote → final result → credit → recap using real PostgreSQL. Integrate singles early; genuine combinations must pass before hybrid pilot.
-- Test two groups viewing the same canonical book while private data stays isolated; multi-group membership, removed users, late joins and economic epoch rollover follow approved fixtures.
-- Handle changed/expired quote, insufficient backing/points, duplicate submission, partial service outage, model/prior outage, unsupported combinations, pending joint settlement, resolver absence and disputed result without losing user work.
-- Account recovery/deletion/export and restricted support UI; no arbitrary hidden balance-edit or early-result override button.
-- Configure isolated consumer environments and provider secrets; preserve legacy startup/deploy paths until D08 retirement. Understand existing main-triggered deploy automation before changing it.
-- Prepare rollout, rollback, incident/support and backup instructions with A. Reverting a frontend must not reset settled ledger records.
-
-## Required handoff to A
-
-Provide the validated principal and group-access interface, migration dependencies, capability matrix, season eligibility commands, evidence access/storage boundary, notification adapter contract, app/client schema version and negative auth fixtures. A must be able to run authenticated service tests without launching your UI or importing an identity provider SDK into its pure math package.
-
-## Completion checklist
-
-- A real invited account reaches its first prediction without partner/wallet setup.
-- User-facing amounts/actions match A’s immutable joint vectors and state machine; no invented linear payout ladder.
-- Rooms, fresh-price adaptation and repeated matchday flow work; singles-only is not called hybrid complete.
-- Group privacy is enforced in backend access and sharing, not only hidden buttons.
-- World/ENS required paths are gone from the consumer graph, not merely hidden.
-- No mandatory host liquidity funding, manual claim or subscriptions in the free-points pilot.
-- Real group loop, mobile/keyboard QA, recovery, permissions and opted-out delivery tests pass.
-- Shared edits reviewed; legacy entitlements and local user work preserved.
+Provide principal/transaction-compatible auth ports; capability and privacy matrix; draft/room/roster snapshot and revision rules; migration dependencies; normalized schema/client version and fixtures; UI workflow and test repro; operator/evidence/notification interfaces; actual product and provider-access limits. B owns shared contract merge; A supplies expected outcomes, no incompatible alternate schemas. Demonstrate real joint integration before branching for next stage. The outcome is a community marketplace MVP, not an exchange clone or pricing research demo.
