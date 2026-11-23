@@ -16,6 +16,12 @@ Each fixture has explicit environment, provenance, schema/fixture version and ex
 - Immutable paid terms, actual execution/settlement receipts and rules; corrections use separately authorized, auditable events. Source mapping version preserves original resolution definitions and finality status.
 - Modes/examples: sandbox/test assets, real catalog observations, actual live venue execution. Environment is server-controlled and attached to every receipt; client cannot upgrade test status. Existing vTEST/sepolia identities are not migrated.
 
+### Chain portability (approved D06)
+
+Use opaque, network-qualified references: `ChainRef { namespace, network }`, `AccountRef { chain, address }`, `AssetRef { chain, tokenId, scale }`, `TransactionRef { chain, txId, status }`. These are proposed shape names for C0; EVM hex formats and Solana base58 validation are adapter-specific. User IDs and group IDs remain independent of wallet identifiers.
+
+Define chain-neutral ports for wallet ownership proof, prepare/submit or observe an authorized transaction, confirmation/status, native pot funding, settlement/refund, and versioned rule/receipt anchoring. Separate actual custody from evidence anchoring. Chain-specific signing payloads are tagged by adapter and consumed only by the wallet layer. A owns Base Sepolia adapter, contract/escrow/anchor design and event reconciliation; B owns wallet UI, composition and shared types. The pure domain owns economic invariants. External provider references remain separate from chain references. Failed, pending, confirmed and finalized transactions are distinct; retries/reorgs must not double-credit. Solana implementation is later, with the same behavioral contract but independent program and account model.
+
 ## 3. Domain/read models and ownership
 
 | Model | Owner | Required content |

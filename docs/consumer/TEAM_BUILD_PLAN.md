@@ -34,7 +34,7 @@ These paths are proposed; baseline contains only the existing hackathon packages
 
 | Owner | Owned paths / packages |
 |---|---|
-| A | `packages/prediction-core/**`; `packages/consumer-api/src/pools/**`, `contests/**`, `catalog/**`, `execution/**`, `funding/**`, `ledger/**`, `resolution/**`, `jobs/**`; `packages/consumer-api/src/db/market-migrations/**`; core/domain/adapter tests |
+| A | `packages/prediction-core/**`; `packages/consumer-chain/**` (Base adapter and chain-specific contracts/tests); `packages/consumer-api/src/pools/**`, `contests/**`, `catalog/**`, `execution/**`, `funding/**`, `ledger/**`, `resolution/**`, `jobs/**`; `packages/consumer-api/src/db/market-migrations/**`; core/domain/adapter tests |
 | B | `packages/consumer-web/**`; `packages/consumer-api/src/auth/**`, `groups/**`, `rooms/**`, `drafts/**`, `notifications/**`; `packages/consumer-api/src/db/social-migrations/**`; UI/auth/access tests |
 | B, jointly reviewed | `packages/consumer-contracts/**` (types, validators, fixtures, API client); common DB/authorization ports; composition/route registry; migration runner/manifest; root manifests, lockfile, CI, environment templates and deploy config |
 | A legacy inventory | Legacy protocol/client/venue code, tests and archived configuration analysis; no financial/public mutations |
@@ -45,6 +45,8 @@ A supplies economic migration dependencies and unique market migration prefix; B
 Consumer pure core must have no wallet/chain/venue, provider SDK, UI or DB imports. External venue clients live in A's catalog/execution/funding adapter modules. New consumer web talks to consumer API/shared types rather than importing domain internals. The consumer build/test entry cannot require Foundry or old partner credentials. Legacy deployed build remains separate.
 
 ## 4. Checkpoints and independent phases
+
+Base Sepolia first, with replaceable blockchain ports for a future Solana adapter. A leads escrow/anchoring and chain reconciliation; B owns wallet UX, shared types and provider composition. Use the current framework stack and lowest-cost suitable managed infrastructure; record costs at C0. Prioritize the complete requested MVP within the two-week window. Start venue feasibility and chain design concurrently on day 1, build interfaces against fixtures, and run integration checks continuously. Commit and reconcile daily as well as at milestone gates.
 
 Each phase is a two-track interval followed by a joint merge/reconciliation gate. Do not reserve the last week for integration. Each gate has a precise output and a contract version. C0 fixes minimum economic and technical assumptions; subsequent decisions must close before their relevant phase, not via silent code defaults. Start with `main` pulled at the current baseline.
 
@@ -73,15 +75,15 @@ flowchart TD
     C4 --> F[Separate funded release decision]
 ```
 
-### Phase 0 — validate and freeze (1–2 weeks provisional)
+### Phase 0 — validate and freeze (days 1–2, 23–24 Nov)
 
 **A independently:** read pulled A0 reports; preserve legacy and venue inventory. Produce independent payout vectors for native pools (two sides, ties/void/fees), contest prize allocation (teams/ties/roster/sponsor), ownership split and external failure scenarios; estimate funds needed and maximum obligations. Research one initial venue using official APIs (catalog, combo eligibility, quote/expiry/fills/settlement, permitted end-user and joint-account models). Read-only/sandbox only; do not assume builder APIs authorize pooled accounts. Compare a permitted individual-ticket fallback; write a capability matrix, proof artifacts, costs and open provider questions. Propose ledger, funding adapter and external state recovery ports. A's already merged algorithm benchmark is not the new deliverable.
 
-**B independently:** interview groups/hosts, prototype create/join native pool, competition and collaborative draft/consent including hypothetical tiers distinctly labeled. Test payout comprehension and host friction. Bring login/DB/worker/rail/access options, privacy model, provider-account UX, candidate denomination and cash/data cost. Inventory ENS and World and identify existing deploy triggers. Propose mobile flow and social draft/roster schema.
+**B independently:** prepare fixture groups and prototype native pools, competitions and collaborative drafts/consent with test data. Run internal walkthroughs; real host recruitment follows complete MVP. Bring login/DB/worker/rail/access options, privacy model, provider-account UX, candidate denomination and cash/data cost. Inventory ENS and World and identify existing deploy triggers. Propose mobile flow and social draft/roster schema.
 
-**C0 joint gate:** record D01 first cohort, D02 native/prize basics + venue capability decision, D03 funding/accounts/ownership and platform exposure, D04 resolver timing and people, D05 visibility, D06 stack/ports/DB/fixtures and D07 timing/support. Explicitly choose supported sandbox/live path and fallback; if joint ownership still uncertain, mark it conditional and schedule proof before C3. Resolve all minimum fields required for C1 schema (denomination, environment, IDs, role/consent boundaries, ownership modes, funding state, result states). Both approve initial units, contract `0.1`, golden fixtures, route mounts, migration ordering, lock order, error codes and test commands. B merges the shared foundation PR first. Only approved scope proceeds; no real funds or new public contracts.
+**C0 joint gate:** record D01 fixture cohort and post-MVP recruitment, D02 native/prize basics + venue capability decision, D03 funding/accounts/ownership and platform exposure, D04 resolver timing and people, D05 visibility, D06 stack/ports/DB/fixtures and D07 timing/support. Explicitly choose supported sandbox/live path and fallback; if joint ownership still uncertain, mark it conditional and schedule proof before C3. Resolve all minimum fields required for C1 schema (denomination, environment, IDs, role/consent boundaries, ownership modes, funding state, result states). Both approve initial units, contract `0.1`, golden fixtures, route mounts, migration ordering, lock order, error codes and test commands. B merges the shared foundation PR first. Only approved scope proceeds; no real funds or new public contracts.
 
-### Phase 1 — foundation and discovery catalog (1–2 weeks)
+### Phase 1 — foundation and catalog (days 3–4, 25–26 Nov)
 
 **A independently:**
 - Shipped pure allocation/scoring library with independent golden tests, account/ledger and test funding/reservation, authoritative financial command skeleton, canonical event/source model and normalized real catalog ingestion.
@@ -95,10 +97,11 @@ flowchart TD
 
 **C1 reconcile:**
 - Merge A and B isolated changes on same shared contract. Clean consumer build/test with legacy credentials/submodules absent. Run real PostgreSQL two-user flow: create, invite, accept, grant/confirmed test funding, group sees authorized native/external catalog, outsider denied, reserve/release retries reconcile.
+- Base adapter smoke test and alternate mock adapter conformance; verify normalized wallet/asset/receipt references and no imports of EVM SDKs from the pure product domain.
 - Verify external catalog real data/read error and stale flags, B's principal and A's authorization callback in same transaction. Document local startup, migration/seed/recovery.
 - Freeze C2 native/competition rules and UI fixtures (D02, D03, D04); no provider execution assumption needed. Version contract `0.2` if interfaces change; branch from reconciled main.
 
-### Phase 2 — native markets and competitions (2–3 weeks)
+### Phase 2 — native markets and competitions (days 5–8, 27–30 Nov)
 
 **A independently:** native publication, confirmed stakes, close/minimum checks, weighted pot returns/refund, contest configuration/entry/roster/answer lock, uniform scoring/prize distribution, result source/approval/dispute/void, worker and transactional settlement/outbox. Implement deterministic remainder, sponsor accounting if included, idempotency, reconciliation. Avoid full live odds engine, native sells and opposite-parlay pools.
 
@@ -110,7 +113,7 @@ flowchart TD
 - Invitee / outsider permissions and all monetary values verified against ledger. Each member sees their own receipt and correct group visibility.
 - Freeze C3 draft-revision/approval, quote/capability/status, ownership and reconciliation interfaces after provider evidence. If access not established, select and record supported individual-ticket test path or keep execution disabled while developing sandbox; do not define an executable joint feature from a fake response. Branch from merged C2.
 
-### Phase 3 — external execution and collaborative parlays (2–3 weeks)
+### Phase 3 — external execution and collaborative parlays (days 9–12, 1–4 Dec)
 
 **A independently:**
 - Finalize one chosen provider adapter: source IDs, rules, eligibility, actual quote/expiry, supported single/combo execution, verified account ownership/funding, acceptance, fill/status, cancel/no-fill/partial handling, settlement and reconciliation. Provider sandbox or permitted integration; no live custody without approval.
@@ -128,7 +131,7 @@ flowchart TD
 - Unsupported custom/mixed-venue combo shows a reason rather than a price; eligible custom questions still work in competition. Verify result/settlement sourced from actual execution.
 - Record remaining live prerequisites, freeze release feature flags/config and C4 QA scenarios. Merge contract changes before both code merges.
 
-### Phase 4 — MVP quality, rollout and funded gate (1–2 weeks)
+### Phase 4 — MVP quality and rollout (days 13–14, 5–6 Dec)
 
 **A independently:** economic/ledger and provider reconciliation reports, load/race tests, recovery after worker/DB/provider interruption, real source/dispute monitoring, backup restore, idempotent payout/refund tests, review funding/withdrawal strategy, new isolated consumer dependency audit; legacy claim inventory refresh and narrow preservation guide.
 
@@ -140,7 +143,7 @@ flowchart TD
 - D08 only before any irreversible legacy deletion. Confirm operators and viable legacy claim/access; refresh the dated A inventory. Do not resolve/revoke/upgrade solely to clean source.
 - **Funded release separately:** approve current provider/rail/account ownership, permissions, security and launch requirements; reconciled deposit → commit/order → settle → withdraw/refund in actual supported environment; funding caps, limits, support and rollback. If incomplete, deploy sandbox/closed pilot with real financial capability disabled. No claim that a jointly funded parlay is live unless proven.
 
-Estimated total 8–12 weeks for closed-pilot MVP (re-estimate after C0; stage ranges may spill). Each cohort observed for 4–6 weeks, not compressed into code release. Hold joint review at each C gate; if invariant/contract fails, resolve before starting the next dependent slice. Independent work on the unaffected side can continue against approved fixtures.
+Founder-approved target: full MVP by 6 December 2026 (14 days), with scope intact. Both engineers work in parallel and reconcile daily, using shared fixtures and staged merges at C0–C4. Report actual external dependencies immediately rather than silently cutting scope. Cohort observation of 4–6 weeks begins after the complete MVP. Keep real-value release evidence separate from software delivery.
 
 ## 5. Shared interface coordination
 

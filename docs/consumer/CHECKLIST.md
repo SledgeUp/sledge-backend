@@ -6,15 +6,17 @@ Updated 23 November 2026. Track delivered work against the [team plan](TEAM_BUIL
 
 - [x] A: [venue dependency inventory](engineer-a/VENUE_DEPENDENCY_INVENTORY.md) and [legacy snapshot](engineer-a/LEGACY_INVENTORY_2026-11-16.md).
 - [x] Both: community marketplace direction approved; cricket and football recruitment focus.
-- [ ] B: identify first three hosts, test pool, contest and collaborative draft prototypes.
+- [x] Founder: cricket/football initial tests, all categories roadmap, crypto-first, creator fee share, Base-first replaceable chain architecture, two-week target and low-cost infrastructure.
+- [ ] B: prepare pool, contest and collaborative draft prototypes and fixture rounds; recruit first three hosts after complete MVP.
 - [ ] A: exact pooled stake/refund, competition scoring/tie/prize and owner-share fixtures.
 - [ ] A: verify one venue's catalog, quotes, execution, settlement and joint versus individual ownership.
-- [ ] Both: approve funding/ownership, resolution, privacy, provider, infrastructure and delivery decisions D01–D07 as applicable.
+- [ ] Both: finalize engineering details for funding/ownership, resolution, privacy, provider, infrastructure and shared contract under approved D01–D07.
 - [ ] Both: freeze [shared contract](SHARED_CONTRACT.md), runtime schemas, ledger/access ports, fixtures, migration and test strategy.
 
 ## C1 — foundation
 
 - [ ] A: ledger, test funding, canonical events, catalog, allocation/scoring core.
+- [ ] A: Base Sepolia chain adapter and normalized funding/settlement receipt contract, with chain-specific implementation isolated from the core.
 - [ ] B: consumer app shell, accounts, groups, rooms, invites, shared composition and migration runner.
 - [ ] Both: two accounts, real database, catalog freshness, authorization, funding/reservation and isolated build.
 

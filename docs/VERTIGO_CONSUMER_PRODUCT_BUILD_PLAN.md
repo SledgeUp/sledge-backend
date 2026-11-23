@@ -1,6 +1,6 @@
 # Vertigo — consumer marketplace build plan
 
-**Revision:** 22 November 2026 · **Repository baseline:** `main` at `2536c89` (pulled before this revision)
+**Revision:** 23 November 2026 · **Repository baseline:** `main` at `2536c89` (pulled before this revision)
 
 **Team:** Engineer A (market/economic core) and Engineer B (founder, app/platform).
 
@@ -64,7 +64,7 @@ Three loops:
 2. **Collaborate:** member starts a Parlay draft → friends add picks → review exact version → obtain supported venue quote → each person explicitly approves their own commitment → execute → shared tracking → automatic allocation of actual received returns.
 3. **Compete:** host defines common questions/scoring and entry/reward terms → participants form teams or enter individually → submit predictions → source results → rank → distribute funded prize → repeat.
 
-Prior to feature freeze, B recruits at least three reachable hosts and interviews 12–15 participants across groups. Test all three prototypes and ask about current behavior, group payment coordination, understanding of variable vs fixed payouts, willingness to contribute/fund, and whether a host voluntarily organizes a second round. Do not describe synthetic participation as traction.
+B prepares representative cricket, football and non-sports fixtures and conducts internal walkthroughs during development. The founder recruits at least three groups once the complete consumer MVP is ready; interview and observe them after release. All categories are supported by the domain model and generic creation flow.
 
 ## 4. Domain boundaries
 
@@ -139,7 +139,7 @@ For Y=60, N=40, no fees and Yes wins, a stake of 12 on Yes receives 20 gross, 8 
 | Platform | Holds/records only through selected and approved rail; no house underwriting |
 | Liquidity provider | Not an MVP dependency; maker capital and fixed odds require a later separate product review |
 
-No hidden creator skim, fee on cancelled entry or invented balance. Recommended pilot fees zero; the actual fee base, cap, rounding and creator share must close at C0/C2 before usage. Fees may only be charged from confirmed funds under disclosed terms; optional creator payment is an explicit allocation, not an automatic right to seize pool assets.
+Public-market creators can earn a disclosed percentage of collected transaction fees. Pilot fees default to zero; A proposes the fee rate, creator share, integer allocation and caps for the funded product. Fees and creator payments are recorded separately from prizes, charged only under accepted terms and refunded under the cancellation policy.
 
 ### Lifecycle and close rules
 
@@ -245,6 +245,9 @@ flowchart TD
     API --> Domain[Native pools, contests, intents, settlement]
     Domain --> Core[Pure allocation and scoring rules]
     Domain --> Rails[Funding / venue interfaces]
+    Domain --> Anchor[Chain anchor / settlement interface]
+    Anchor --> Base[Base EVM adapter]
+    Anchor -. future .-> Solana[Solana adapter]
     Domain --> DB[(PostgreSQL ledger and domain state)]
     Social --> DB
     DB --> Jobs[Durable jobs / outbox]
@@ -261,9 +264,22 @@ flowchart TD
 | `packages/consumer-api/src/auth`, `groups`, `rooms`, `drafts`, `notifications` | B — accounts, ACL, social commands, draft edits, sharing, delivery |
 | `packages/consumer-api/src/pools`, `contests`, `catalog`, `execution`, `funding`, `ledger`, `resolution`, `jobs` | A — economics, canonical event/venue model, external execution and funding adapters, financial intent, jobs/reconciliation |
 | `packages/prediction-core` | A — pure payout allocation, competition scoring, share ownership arithmetic; no venue credentials, chain or DB |
+| `packages/consumer-chain` (proposed) | A — chain-neutral anchor/funding/settlement ports and Base implementation; B integrates wallet UI and environment config |
 | `packages/consumer-contracts` and composition/root | B integrates; both review types, runtime validation, fixtures, ports, migration and deploy ordering |
 
-Existing packages stay buildable for the legacy deployment. B owns shared root/CI/lock/config changes. A provides domain route factories, adapters and migrations; B provides group/account access and draft-version ports used inside A's transactions. The exact modules are proposed until C0. Choose provider/region, DB connection strategy, recovery and worker scheduling based on actual access; Redis only for cache/rate limit if needed, not authoritative ledger. Avoid microservices and chain deployment requirements for MVP. Do not reuse legacy async document storage for financial transactions.
+Existing packages stay buildable for the legacy deployment. B owns shared root/CI/lock/config changes. A provides domain route factories, adapters and migrations; B provides group/account access and draft-version ports used inside A's transactions. The exact modules are proposed until C0. Choose provider/region, DB connection strategy, recovery and worker scheduling based on actual access; Redis only for cache/rate limit if needed, not authoritative ledger. Keep the modular monolith and implement the Base testnet anchoring adapter within MVP. Production chain deployment and real-value custody require their own validated release configuration. Do not reuse legacy async document storage for financial transactions.
+
+### Replaceable blockchain anchoring
+
+Crypto-native starts on Base EVM. Build and test on Base Sepolia (chain ID 84532); Base mainnet (8453) is the production target after the funded release gate. USDC is the preferred denomination; use explicitly identified non-redeemable test assets during development. Verify configured asset identifiers against the actual deployment. [Base chain IDs](https://docs.base.org/base-chain/api-reference/ethereum-json-rpc-api/eth_chainId) · [Circle supported networks](https://developers.circle.com/circle-mint/supported-chains-and-currencies).
+
+The product uses a chain-neutral reference for accounts, assets, commands and receipts. A implements the Base adapter and proposes the actual native pot custody/escrow and anchoring design at C0. B implements wallet linking, consent and transaction UX against normalized capabilities. The adapter owns chain-specific RPC, addresses, calldata, signatures, gas, transaction submission/status, confirmation/finality and event decoding; the business core owns pool/contest math, rules, allocation and authorization. External venues retain their own execution and custody adapters independently of Base.
+
+- Anchor immutable market rules, accepted commitments and finalized settlement evidence using versioned canonical digests; keep private group data and evidence off-chain. A decides which operations need actual on-chain escrow/settlement versus commitments at C0; a hash alone does not hold or transfer funds.
+- Use a normalized chain reference (namespace + network + opaque address), asset reference (network + token/mint + decimals), and transaction reference (network + transaction ID + confirmation status). Do not shape shared types around `0x`, Solidity ABI or EIP-712. Provider-specific signing requests can be discriminated payloads.
+- Persist command IDs and pending transaction references; reconcile finalized chain events before crediting funds. Handle reverted, dropped, replaced and reorged transactions without duplicate effects. Define authoritative custody state and mirror ledger separately so an asset cannot be spent twice.
+- Solana is a later adapter using programs/accounts, SPL assets and its own signing/finality semantics. Reuse product domain, UI functionality, API contracts, persistence and economic conformance fixtures. A Solana release requires an equivalent independently implemented and tested settlement mechanism, not just a new RPC URL. No cross-chain bridge or simultaneous multi-chain balances are required for this MVP. [Solana core concepts](https://solana.com/docs/core).
+- Test Base adapter against the shared behavioral suite plus a mock/alternate adapter to demonstrate the dependency boundary. Future Solana grant applications can describe actual implemented work accurately; no grant availability or funding is assumed.
 
 ### Data and transactional boundaries
 
@@ -298,7 +314,7 @@ Isolate consumer environment, storage, domains, worker, secrets and build checks
 
 ## 13. Friction points and decisions
 
-The [decision log](consumer/DECISION_LOG.md) is the active record. Old D01–D07 details must be re-evaluated against the revised direction; retain IDs to avoid coordination drift. D01 sports preference remains; no final mechanisms/rails selected.
+The [decision log](consumer/DECISION_LOG.md) records founder-approved D01–D07 decisions dated 23 November and outstanding engineering details. D08 remains open.
 
 | Friction | Resolution and owner |
 |---|---|
@@ -322,13 +338,13 @@ See [team plan](consumer/TEAM_BUILD_PLAN.md) for exact checkpoint evidence and f
 
 | Checkpoint | A deliverable | B deliverable | Integration outcome |
 |---|---|---|---|
-| C0 discovery/freeze | Native payout and contest reference cases, provider feasibility, ledger/funding strategy, venue inventory review | Host research, product prototypes, auth/rail/visibility options, initial consumer scaffolding design, World/ENS inventory | Agree product modes, two ownership choices, schema/ports and test fixtures; no live funding |
+| C0 discovery/freeze | Native payout and contest reference cases, provider feasibility, Base anchor design, ledger/funding strategy | Fixture prototypes, auth/crypto wallet/visibility, replaceable chain interface, World/ENS inventory | Agree product modes, ownership choices, schema/ports and test fixtures; recruit real hosts after complete MVP |
 | C1 foundation | Canonical event/catalog ingest, ledger, test funding, economic authorization ports | Shared package/composition, login, groups/invites/rooms, schema/migration runner, app shell | Two accounts join group and view native/external data; authorized grant & reserve; no partner dependencies |
 | C2 native/competition | Native pools, competition, scoring, payout/refund, resolution/worker | Creation/invite/entry/portfolio/standings/appeal/recap UI | Real DB end-to-end native and team competition flows, disputed/void/minimum cases |
 | C3 collaborative/external | Eligibility/quote/order/settlement adapter, financial intent/approvals, reconciliation; proof of supported funding/ownership path | Draft collaboration & review, contributor invites, funding/quote/approval UI, shared tracking | A single external combo workflow (or explicitly labeled individual-ticket fallback) plus unsupported mixed-source cases |
 | C4 release | Ledger/reconciliation, worker/provider failures, migration rollback, legacy readiness | Mobile QA, privacy/security, support, onboarding, isolated release and analytics | Closed-pilot MVP; real-funded gate separate; no hide-and-seek with missing features |
 
-Provisional estimate for two focused engineers: C0 1–2 weeks; C1 1–2; C2 2–3; C3 2–3; C4 1–2. Target roughly **8–12 build weeks** including checkpoint integration, re-estimate after the provider spike; external access or custody can extend or narrow scope. Cohort observation runs 4–6 weeks per recruited group and may extend beyond delivery. No promise that a provider is available by a given date. Avoid building the entire venue stack before proving the native loop or waiting until final week to merge.
+**Founder-approved deadline: 6 December 2026 (14 calendar days from 23 November).** Keep the full agreed MVP scope. C0 days 1–2, C1 days 3–4, C2 days 5–8, C3 days 9–12, C4 days 13–14. Parallelize independent tasks and start external-provider feasibility on day 1. This is an aggressive delivery target; provider access and verified funding/settlement remain genuine dependencies. Cohort observation follows the delivered MVP. See the team plan for daily gates.
 
 ## 15. Pilot validation and release
 
@@ -368,7 +384,7 @@ Estimate costs at C0/D07 from actual provider contracts and projected traffic ra
 See [decision log](consumer/DECISION_LOG.md) for owners, evidence and timing. The priority blocker is **external combo execution and joint ownership feasibility**, not correlation math. Do not freeze a schema that assumes unlimited arbitrary combos or pooled venue balances.
 
 1. A reviews the fresh baseline and reuses inventories; prepare native pool/contest golden vectors, payment/ledger strategy and one-venue capability matrix. A's joint-pricing report is historical.
-2. B recruits/validates sports and custom-market hosts; prototype create pool/competition, Group Parlay, contributions and honest individual-vs-joint execution labels. Evaluate auth/rail/custody and private/public access.
+2. B prepares category-neutral fixtures and mobile product flows, evaluates auth/rail/custody and access; recruit cricket/football groups after the MVP.
 3. At C0 jointly approve minimum rules, product mode, candidate venue, account/approval model, interfaces, tests and milestone capacity. Decide which external path is enabled rather than invent credentials or fake support.
 4. Merge shared types/fixtures and proceed with separate A/B workstreams through C1–C4. Record every open decision's deadline and owner; no silent economic changes later.
 5. Revisit D08 only for legacy retirement; preserve public rights/evidence throughout.
