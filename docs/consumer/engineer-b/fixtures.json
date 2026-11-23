@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "c0-b-proposal-1",
+  "environment": "sandbox",
+  "provenance": "Fictional internal UX fixture; numbers illustrative, not A's accepted economic contract or provider quotes.",
+  "asset": { "assetId": "fixture-credit", "scale": 0, "railId": "fixture", "kind": "credits", "environment": "sandbox" },
+  "actors": [{ "id": "maya", "name": "Maya" }, { "id": "rohan", "name": "Rohan" }, { "id": "outsider", "name": "Uninvited viewer" }],
+  "pool": {
+    "groupId": "pavilion", "name": "The Pavilion", "visibility": "invite-only", "category": "Cricket",
+    "question": "Will the home team score at least 180 runs in Saturday's T20?",
+    "criteria": "Official final scorecard: YES if the home team's innings total is at least 180; NO otherwise; void if abandoned before a completed innings.",
+    "closeAt": "2026-12-05T12:00:00Z", "resolution": "Official final scorecard; independent reviewer on objection",
+    "before": { "yes": "48", "no": "40" }, "entry": { "userId": "maya", "side": "yes", "stake": "12" },
+    "fee": "0", "after": { "yes": "60", "no": "40", "pot": "100" }, "settlement": { "outcome": "yes", "gross": "20", "net": "8" },
+    "voidExample": { "refund": "12", "net": "0" }
+  },
+  "contest": {
+    "groupId": "weekend-xi", "name": "Weekend XI", "category": "Football", "visibility": "public",
+    "prizePot": "400", "fee": "0", "entryPerTeam": "100",
+    "separateSponsorExample": { "sponsorConfirmed": "100", "entryPerUser": "0", "entrantCount": 4, "winnerCount": 2, "prizeEach": "50", "fee": "0" },
+    "questions": ["Will the home side win?", "Will both sides score?", "Will there be at least three goals?"],
+    "officialResults": ["yes", "yes", "no"],
+    "teams": [
+      { "id": "blue", "name": "Blue XI", "answers": ["yes", "yes", "no"], "score": 3, "prize": "200", "owners": [{"userId":"maya","stake":"60","gross":"120"},{"userId":"rohan","stake":"40","gross":"80"}] },
+      { "id": "red", "name": "Red XI", "answers": ["yes", "yes", "no"], "score": 3, "prize": "200" },
+      { "id": "green", "name": "Green XI", "answers": ["yes", "no", "no"], "score": 2, "prize": "0" },
+      { "id": "gold", "name": "Gold XI", "answers": ["no", "no", "no"], "score": 1, "prize": "0" }
+    ]
+  },
+  "draft": {
+    "groupId": "screen-room", "name": "Screen Room", "visibility": "invite-only", "revision": 1,
+    "picks": [
+      { "id": "p1", "userId": "maya", "question": "Will Film A win best picture?", "outcome": "yes" },
+      { "id": "p2", "userId": "maya", "question": "Will Film A win best director?", "outcome": "yes" },
+      { "id": "p3", "userId": "rohan", "question": "Will Film B win best editing?", "outcome": "yes" },
+      { "id": "p4", "userId": "rohan", "question": "Will Film C win best soundtrack?", "outcome": "no" }
+    ],
+    "capabilityCases": ["unsupported-mixed-source", "fixture-compatible-joint", "fixture-individual-tickets"],
+    "hypotheticalJointQuote": { "cost": "50", "fee": "0", "ifAllCorrectGross": "200", "owners": [{ "userId": "maya", "cost": "30", "gross": "120" }, { "userId": "rohan", "cost": "20", "gross": "80" }] },
+    "acceptance": ["both approve current revision", "edit invalidates prior approvals", "unsupported never submits", "unknown order stays pending", "individual tickets are not joint ownership"]
+  }
+}

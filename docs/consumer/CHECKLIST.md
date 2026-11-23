@@ -7,7 +7,8 @@ Updated 23 November 2026. Track delivered work against the [team plan](TEAM_BUIL
 - [x] A: [venue dependency inventory](engineer-a/VENUE_DEPENDENCY_INVENTORY.md) and [legacy snapshot](engineer-a/LEGACY_INVENTORY_2026-11-16.md).
 - [x] Both: community marketplace direction approved; cricket and football recruitment focus.
 - [x] Founder: cricket/football initial tests, all categories roadmap, crypto-first, creator fee share, Base-first replaceable chain architecture, two-week target and low-cost infrastructure.
-- [ ] B: prepare pool, contest and collaborative draft prototypes and fixture rounds; recruit first three hosts after complete MVP.
+- [x] B: [C0 handoff](engineer-b/README.md): platform proposal, access/roles and data boundary, three synthetic scenarios, clickable prototype and World/ENS inventory. Fixture/state checks completed; browser/user research and executable schema freeze pending.
+- [ ] B: recruit first three hosts after complete MVP.
 - [ ] A: exact pooled stake/refund, competition scoring/tie/prize and owner-share fixtures.
 - [ ] A: verify one venue's catalog, quotes, execution, settlement and joint versus individual ownership.
 - [ ] Both: finalize engineering details for funding/ownership, resolution, privacy, provider, infrastructure and shared contract under approved D01–D07.

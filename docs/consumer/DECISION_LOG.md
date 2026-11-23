@@ -24,6 +24,12 @@
 
 Founder product choices D01–D07 are approved. The following table tracks remaining engineering work and evidence; no further founder preference is necessary for routine implementation choices. C0 remains open until both engineers freeze the minimum executable contracts. Recruitment and cohort observation occur after the complete MVP; they do not delay implementation.
 
+## B0 follow-up — 23 November 2026
+
+Founder confirmed the existing Vercel team is Hobby/free and the consumer app will offer **wallet and Google sign-in**, with a wallet proof required for crypto commitments rather than joining or social actions. These inputs are settled; no paid resource approved or provisioned.
+
+B has completed the [C0 research and design handoff](engineer-b/README.md). Proposed Supabase (PostgreSQL, Auth, private Storage, Cron) and a single same-origin Next/Hono app, local development first, Railway Pro for hosted team testing subject to spend approval. Estimate $0 local, $20–30/month small hosted test MVP, $45–60+/month initial funded hosting, excluding chain/venue/data and security costs. See the platform doc for assumptions and primary sources. Chain-neutral asset/accounts/transaction ports, identity and group/draft/roster access, resolution-role proposal, migration/worker design and legacy isolation are submitted for joint review. A's economics, provider evidence, chain custody, final locks/state schemas and joint C0 approval are still outstanding.
+
 ## Remaining engineering decisions
 
 | ID / status | Required decision and recommendation to evaluate | Closure evidence / owner | Due |

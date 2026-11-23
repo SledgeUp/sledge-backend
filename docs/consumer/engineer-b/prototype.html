@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vertigo — C0 concept</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1114;--card:#151c20;--border:#29353b;--text:#edf3ef;--muted:#a2b1b4;--accent:#a1f0bc;--warn:#ffcb90}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;background:#202d30;color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px 14px;text-align:left}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{cursor:not-allowed;opacity:.48}button.primary{background:var(--accent);color:#103326;border-color:var(--accent);font-weight:700}button.active{color:var(--accent);border-color:#61aa7c}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input,select,textarea{width:100%;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:10px}textarea{min-height:85px;resize:vertical}label{display:block;color:var(--muted);margin:12px 0 4px}
+header{max-width:1160px;margin:auto;padding:20px 24px;display:flex;align-items:center;gap:16px;justify-content:space-between}header strong{font-size:24px;letter-spacing:-1px}.mark{color:var(--accent)}.badge{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--warn)}main{max-width:1160px;margin:auto;padding:30px 24px 70px}.intro{margin-bottom:25px}h1{font-size:clamp(30px,5vw,50px);letter-spacing:-2px;line-height:1.1;margin:12px 0}h2{font-size:25px;letter-spacing:-.7px;margin:0 0 10px}h3{font-size:16px;margin:0 0 10px}p{margin:8px 0 14px}.muted,small{color:var(--muted)}.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px}nav,.stack{display:grid;gap:10px;align-content:start}nav button{display:block;width:100%}.panel,.section{padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--card)}.section{background:#11181b;margin-top:14px}.row,.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.spread{justify-content:space-between}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:15px 0}.stat{padding:12px;background:var(--bg);border-radius:10px}.stat strong{display:block;font-size:23px;color:var(--accent)}.line{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);padding:10px 0}.line:last-child{border-bottom:none}.notice{color:var(--warn);border-left:3px solid var(--warn);padding:8px 12px;background:#271f18;border-radius:4px}.success{color:var(--accent)}.pill{border:1px solid var(--border);padding:2px 8px;border-radius:20px;font-size:12px;color:var(--muted)}.steps{font-size:12px;color:var(--muted);margin-bottom:15px}.steps b{color:var(--accent)}.hidden{display:none}.footer{font-size:12px;margin-top:25px;color:var(--muted)}#status{padding:8px 0;min-height:24px;color:var(--accent)}
+@media(max-width:720px){header,main{padding-left:16px;padding-right:16px}.layout{grid-template-columns:1fr}nav{grid-template-columns:1fr 1fr}nav button{font-size:13px}.panel{padding:16px}.badge{font-size:10px}}
+</style>
+</head>
+<body>
+<header><div><strong><span class="mark">◉</span> Vertigo</strong> <span class="badge">C0 · interactive concept</span></div><div id="identity" class="muted">Guest</div></header>
+<main>
+<div class="intro"><h1>Make the call.<br>Play it together.</h1><p class="muted">Three ways to predict with friends. Fictional test data only; no wallet, account, venue order or real funds.</p></div>
+<div class="layout">
+<nav aria-label="Prototype sections">
+<button data-page="pool" class="active">01 · Create a pool</button>
+<button data-page="contest">02 · Team competition</button>
+<button data-page="draft">03 · Shared parlay</button>
+<button data-page="account">Account &amp; wallet</button>
+<button id="reset">Reset walkthrough</button>
+</nav>
+<div><div id="view" class="panel" aria-live="polite"></div><div id="status" role="status"></div></div>
+</div>
+<p class="footer">Concept for engineering review · Financial figures are illustrative and subject to A's agreed fixture and rules. A group is not a wallet. Sharing picks is not permission to spend.</p>
+</main>
+<script>
+// Standalone UX concept; deliberately no network calls or dependencies.
+const questions=["Will the home side win?","Will both sides score?","Will there be at least three goals?"];
+const picks=[
+  ["Maya","Will Film A win best picture?","Yes"],["Maya","Will Film A win best director?","Yes"],
+  ["Rohan","Will Film B win best editing?","Yes"],["Rohan","Will Film C win best soundtrack?","No"]
+];
+const defaultQuestion="Will the home team score at least 180 runs in Saturday's T20?";
+const defaultCriteria="Official final scorecard: Yes if the home team's innings total is at least 180; No otherwise; void if abandoned before a completed innings.";
+const fresh=()=>({page:"pool",login:null,actor:"Maya",wallet:false,joined:false,poolForm:false,poolPublished:false,poolReviewed:false,poolEntered:false,poolResult:null,contestJoined:false,contestApproved:{Maya:false,Rohan:false},contestLocked:false,contestResult:false,draftCount:0,revision:1,mode:"unsupported",draftReviewed:false,approvals:{Maya:false,Rohan:false},execution:null});
+let s=fresh();
+const view=document.getElementById("view"), status=document.getElementById("status");
+const esc=(v)=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const btn=(action,label,primary=false,disabled=false)=>`<button data-action="${action}" ${primary?'class="primary"':""} ${disabled?"disabled":""}>${label}</button>`;
+const stat=(n,label)=>`<div class="stat"><strong>${n}</strong><small>${label}</small></div>`;
+const line=(one,two)=>`<div class="line"><span>${one}</span><strong>${two}</strong></div>`;
+const actor=()=>`<div class="row spread"><small>Acting as <b>${s.actor}</b> in this fixture</small>${btn("switch","Switch to "+(s.actor==="Maya"?"Rohan":"Maya"))}</div>`;
+function loginGate(heading,description){
+  return `<h2>${heading}</h2><p>${description}</p><div class="section"><h3>Continue to Vertigo</h3><p class="muted">Join with a single account, then connect a wallet when a crypto action needs one.</p><div class="actions">${btn("google","Continue with Google",true)}${btn("wallet-login","Continue with wallet")}</div></div>`;
+}
+function pool(){
+  if(!s.login)return loginGate("You're invited to The Pavilion","A private cricket group. Accept the invite after signing in.");
+  let h=`<div class="steps"><b>Group</b> → Create → Enter → Result</div><div class="row spread"><h2>The Pavilion</h2><span class="pill">Invite-only · Cricket</span></div>`;
+  if(!s.joined)return h+`<p>Private questions and members are visible after you join.</p>${btn("join","Accept invite",true)}`;
+  if(!s.poolForm)return h+`<p>Start a question for your friends. Everyone chooses a side; the final pool is shared by winning entries under the published rules.</p>${btn("create","Create a prediction pool",true)}`;
+  if(!s.poolPublished)return h+`<div class="section"><h3>New prediction pool</h3><p class="muted">Review the preset question, close, evidence and funding before publishing.</p><label for="question">Question</label><input id="question" value="${esc(defaultQuestion)}" readonly/><label for="criteria">Resolution criteria</label><textarea id="criteria" readonly>${esc(defaultCriteria)}</textarea><label for="close">Entries close</label><input id="close" value="5 Dec 2026 · 12:00 UTC" readonly/><label for="method">Resolution</label><input id="method" value="Official final scorecard; independent review on objection" readonly/><div class="section"><h3>Funding &amp; rules</h3><p>Participant-funded, variable payout · zero fee in this example. One-sided or void pool refunds entries.</p><p class="muted">Fixture terms are immutable after publishing.</p></div>${btn("publish","Review & publish fixture",true)}</div>`;
+  h+=`<div class="section"><span class="pill">${s.poolResult?"Final result":s.poolEntered?"Entry confirmed":"Open"}</span><h3>${esc(defaultQuestion)}</h3><p class="muted">${esc(defaultCriteria)}</p><div class="stats">${stat(s.poolEntered?"60":"48","Yes stake")}${stat("40","No stake")}${stat(s.poolEntered?"100":"88","Total credits")}</div></div>`;
+  if(!s.poolReviewed)return h+`<div class="section"><h3>Make your prediction</h3><p>Example ticket: join the Yes side with 12 test credits.</p>${btn("review-pool","Review Yes · 12 credits",true)}</div>`;
+  if(!s.poolEntered)return h+`<div class="section"><h3>Review your entry</h3><div class="stats">${stat("12","Your stake")}${stat("20","Estimated gross if Yes")}${stat("+8","Estimated net if Yes")}</div><p class="notice">The pot can change before entries close. Your estimate is not fixed. If No wins, you may lose all 12.</p>${btn("enter-pool","Confirm fixture entry",true)}</div>`;
+  h+=`<div class="section"><h3>Your entry <span class="pill">Receipt P-001</span></h3>${line("Yes stake","12 credits")}${line("Funding","Confirmed test credits")}`;
+  if(!s.poolResult)return h+`<p>Awaiting final result.</p><div class="actions">${btn("resolve-pool","Simulate final Yes",true)}${btn("void-pool","Simulate void / refund")}</div></div>`;
+  return h+`${line("Gross credited",s.poolResult==="yes"?"20 credits":"12 credits")}${line("Net result",s.poolResult==="yes"?"+8 credits":"0 credits")}<p class="success">${s.poolResult==="yes"?"Official result: Yes. Credit confirmed.":"Event void. Original stake returned."}</p></div>`;
+}
+function contest(){
+  if(!s.login)return loginGate("Weekend XI","Join a group competition.");
+  let h=`<div class="steps"><b>Competition</b> → Roster → Picks → Results</div><h2>Weekend XI</h2><p class="muted">Football · Shared questions, team score and a funded prize pot.</p><div class="stats">${stat("4","Teams")}${stat("100","Entry per team")}${stat("400","Fixture prize pot")}</div>`;
+  if(!s.contestJoined)return h+`<div class="section"><h3>Competition rules</h3><p>Four teams each enter 100 credits. One point per correct answer. Highest scores split the pot equally on a tie.</p>${btn("join-contest","Review Blue XI entry",true)}</div><div class="section"><h3>Another way to fund a round</h3><p>A creator can prepay a prize. For example, four friends enter free for a 100-credit sponsored reward; two tied winners would get 50 each. This is a separate fixture, not part of the Blue XI pot.</p></div>`;
+  h+=`<div class="section">${actor()}<h3>Blue XI · roster &amp; entries</h3>${line("Maya · contribution","60 credits")}${line("Rohan · contribution","40 credits")}${questions.map((q,i)=>line(esc(q),["Yes","Yes","No"][i])).join("")}<p class="muted">Fixed example picks and allocations. Both teammates must approve their own entry.</p>${line("Maya",s.contestApproved.Maya?"Approved":"Awaiting approval")}${line("Rohan",s.contestApproved.Rohan?"Approved":"Awaiting approval")}`;
+  if(!s.contestLocked)return h+`<div class="actions">${btn("approve-contest","Approve as "+s.actor,true,s.contestApproved[s.actor])}${btn("lock-contest","Lock team entry",false,!Object.values(s.contestApproved).every(Boolean))}</div></div>`;
+  h+="<p class='success'>Roster and answers locked.</p></div>";
+  if(!s.contestResult)return h+`<div class="section">${btn("score-contest","Simulate verified scores",true)}</div>`;
+  return h+`<div class="section"><h3>Final standings · tied winners</h3>${line("Blue XI · 3/3","200 credits")}${line("Red XI · 3/3","200 credits")}${line("Green XI · 2/3","0")}${line("Gold XI · 1/3","0")}<h3>Your team allocation</h3>${line("Maya · 60%","120 gross · +60 net")}${line("Rohan · 40%","80 gross · +40 net")}<p class="success">All 400 fixture credits allocated; 0 fee.</p></div>`;
+}
+function draft(){
+  if(!s.login)return loginGate("Screen Room","Two friends can suggest selections for one shared draft.");
+  let h=`<div class="steps"><b>Draft</b> → Review → Individual consent → Receipt</div><div class="row spread"><h2>Screen Room</h2><span class="pill">Revision ${s.revision}</span></div>${actor()}<p>Each person contributes two picks. Adding a pick does not commit money.</p><div class="section"><h3>Selections · ${s.draftCount}/4</h3>${picks.slice(0,s.draftCount).map(p=>line(esc(p[1])+" <small>· "+p[0]+"</small>",p[2])).join("")||'<p class="muted">No picks yet.</p>'}`;
+  if(s.draftCount<4){const next=picks[s.draftCount];return h+`<p>Add the next selection as ${next[0]}.</p>${btn("add-pick","Add "+next[0]+"'s pick",true,s.actor!==next[0])}</div>`;}
+  h+=`</div><div class="section"><h3>Execution eligibility</h3><p class="muted">Compare three distinct outcomes of the provider check. Compatible paths here are hypothetical, not confirmed provider features.</p><label for="mode">Fixture capability</label><select id="mode" ${s.execution?"disabled":""}><option value="unsupported" ${s.mode==="unsupported"?"selected":""}>Mixed sources · not supported</option><option value="joint" ${s.mode==="joint"?"selected":""}>Hypothetical eligible joint position</option><option value="individual" ${s.mode==="individual"?"selected":""}>Hypothetical separate individual tickets</option></select>`;
+  if(s.mode==="unsupported")return h+`<p class="notice">This combination cannot be executed. Save the selections, change the source or start a separate competition. No quote, approval or debit.</p>${btn("saved","Save draft")}</div>`;
+  if(!s.draftReviewed)return h+`<p>${s.mode==="joint"?"One jointly owned position requires a provider that supports joint ownership and allocation.":"Same predictions, separate orders. No shared financial ownership."}</p>${btn("review-draft","Review hypothetical terms",true)}</div>`;
+  h+=`<h3>${s.mode==="joint"?"Joint position — hypothetical":"Separate tickets — hypothetical"}</h3>${s.mode==="joint"?`<div class="stats">${stat("50","Total cost")}${stat("200","Gross if all correct")}</div>${line("Maya · own payment 30","60% · 120 gross")}${line("Rohan · own payment 20","40% · 80 gross")}`:`${line("Maya · individual cost","30; 120 possible gross")}${line("Rohan · individual cost","20; 80 possible gross")}<p class="muted">Each owns and settles only their own ticket.</p>`}<p class="notice">Illustrative fixed quote, not actual odds. Any miss in this hypothetical all-correct product can lose the full amount. Each person approves only their own commitment.</p>${line("Maya",s.approvals.Maya?"Approved current revision":"Awaiting consent")}${line("Rohan",s.approvals.Rohan?"Approved current revision":"Awaiting consent")}`;
+  if(!s.execution)return h+`<div class="actions">${btn("approve-draft","Approve as "+s.actor,true,s.approvals[s.actor])}${btn("revise","Edit terms / invalidate approvals")}${btn("simulate-draft","Simulate submission",false,!Object.values(s.approvals).every(Boolean))}</div></div>`;
+  if(s.execution==="unknown")return h+`<p class="notice">Execution unknown · Reconcile before any retry or refund; no position is reported yet.</p>${btn("fill","Simulate confirmed fill",true)}${btn("no-fill","Simulate confirmed no-fill")}</div>`;
+  return h+`<p class="success">${s.execution==="filled"?(s.mode==="joint"?"Fixture J-001 · one joint position confirmed.":"Fixture I-001 / I-002 · two independent confirmed tickets."):"Confirmed no fill; no exposure."}</p></div>`;
+}
+function account(){
+  if(!s.login)return loginGate("One account, your choice of sign-in","Explore without a wallet; prove ownership before proceeding with crypto.");
+  return `<h2>Your account</h2><p class="muted">Simulated signed in with ${s.login}.</p><div class="section"><h3>Wallet</h3><p>${s.wallet?"Base test wallet linked (fixture only).":"No linked funding wallet. Create and join groups without one."}</p>${btn("link-wallet","Simulate wallet connection + proof",true,s.wallet)}</div><p>Switching a connected wallet must not silently switch accounts.</p>${btn("signout","Sign out")}`;
+}
+function render(message=""){
+  document.getElementById("identity").textContent=s.login?s.actor+" · "+s.login:"Guest";
+  document.querySelectorAll("[data-page]").forEach(b=>{b.classList.toggle("active",b.dataset.page===s.page);b.setAttribute("aria-current",b.dataset.page===s.page?"page":"false");});
+  view.innerHTML=({pool,contest,draft,account})[s.page]();
+  status.textContent=message;
+}
+function action(a){
+  let msg="";
+  switch(a){
+    case "google":s.login="Google";break;
+    case "wallet-login":s.login="Wallet";s.wallet=true;break;
+    case "signout":{const page=s.page;s=fresh();s.page=page;break;}
+    case "link-wallet":if(s.login)s.wallet=true;break;
+    case "switch":s.actor=s.actor==="Maya"?"Rohan":"Maya";break;
+    case "join":s.joined=true;break;
+    case "create":s.poolForm=true;break;
+    case "publish":s.poolPublished=true;msg="Fixture pool published.";break;
+    case "review-pool":s.poolReviewed=true;break;
+    case "enter-pool":s.poolEntered=true;msg="Fixture entry confirmed.";break;
+    case "resolve-pool":if(s.poolEntered&&!s.poolResult)s.poolResult="yes";break;
+    case "void-pool":if(s.poolEntered&&!s.poolResult)s.poolResult="void";break;
+    case "join-contest":s.contestJoined=true;break;
+    case "approve-contest":if(!s.contestLocked)s.contestApproved[s.actor]=true;break;
+    case "lock-contest":if(Object.values(s.contestApproved).every(Boolean))s.contestLocked=true;break;
+    case "score-contest":if(s.contestLocked)s.contestResult=true;break;
+    case "add-pick":if(s.draftCount<4&&picks[s.draftCount][0]===s.actor){s.draftCount++;s.revision++;}break;
+    case "saved":msg="Draft saved. No financial order placed.";break;
+    case "review-draft":if(s.mode!=="unsupported")s.draftReviewed=true;break;
+    case "approve-draft":if(s.draftReviewed&&!s.execution&&s.mode!=="unsupported")s.approvals[s.actor]=true;break;
+    case "revise":if(!s.execution){s.revision++;s.approvals={Maya:false,Rohan:false};s.draftReviewed=false;msg="New revision. Both previous approvals have been cleared.";}break;
+    case "simulate-draft":if(s.mode!=="unsupported"&&s.draftReviewed&&Object.values(s.approvals).every(Boolean)&&!s.execution)s.execution="unknown";break;
+    case "fill":if(s.execution==="unknown")s.execution="filled";break;
+    case "no-fill":if(s.execution==="unknown")s.execution="no-fill";break;
+  }
+  render(msg);
+}
+document.addEventListener("click",event=>{
+  const el=event.target.closest("button");if(!el||el.disabled)return;
+  if(el.id==="reset"){s=fresh();render("Walkthrough reset.");return;}
+  if(el.dataset.page){s.page=el.dataset.page;render();return;}
+  if(el.dataset.action)action(el.dataset.action);
+});
+document.addEventListener("change",event=>{
+  if(event.target.id==="mode"&&!s.execution){s.mode=event.target.value;s.revision++;s.draftReviewed=false;s.approvals={Maya:false,Rohan:false};render("Capability changed; previous review cleared.");}
+});
+render();
+</script>
+</body>
+</html>

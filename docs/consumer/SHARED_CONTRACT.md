@@ -2,6 +2,8 @@
 
 **Updated: 22 November 2026. Status: PROPOSED, NOT FROZEN/IMPLEMENTED.** Replaces the 17 November joint-book interface. Exact TypeScript names/URLs and economic values require C0 review. A owns economics/venue/ledger; B owns social/platform and merges `@vertigo/consumer-contracts`. Both approve contract changes before independent feature work. See [team checkpoints](TEAM_BUILD_PLAN.md), [product plan](../VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md) and [decision log](DECISION_LOG.md).
 
+23 November C0 input: [B's platform, privacy/access, persistence, API and chain-neutral candidate shapes](engineer-b/README.md). These are review materials, not a second executable contract; merge the accepted shapes and A's economic evidence here at the shared freeze.
+
 ## 1. Package and schema rules
 
 One executable shared package for request/response types, runtime validators, stable error codes, units, status enums, consumer API client and deterministic fixtures. Pure types/validators must not import DB, server, browser, legacy partner SDK or provider secrets. `@vertigo/prediction-core` is A's pure allocation/scoring package; UI consumes authoritative read models, not core internals for quoting.
