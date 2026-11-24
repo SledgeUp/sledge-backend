@@ -18,7 +18,7 @@ Updated 23 November 2026. Track delivered work against the [team plan](TEAM_BUIL
 
 - [ ] A: ledger, test funding, canonical events, catalog, allocation/scoring core.
 - [ ] A: Base Sepolia chain adapter and normalized funding/settlement receipt contract, with chain-specific implementation isolated from the core.
-- [ ] B: consumer app shell, accounts, groups, rooms, invites, shared composition and migration runner.
+- [x] B: independent consumer app shell, accounts, groups, rooms, teams, invites, drafts, provisional access ports, API composition and PostgreSQL migration runner ([B1 guide](engineer-b/B1_IMPLEMENTATION.md)); remote two-account authentication and A's integration still pending.
 - [ ] Both: two accounts, real database, catalog freshness, authorization, funding/reservation and isolated build.
 
 ## C2 — native pools and competitions

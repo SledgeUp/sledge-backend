@@ -1,0 +1,23 @@
+{
+  "name": "@vertigo/consumer-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run src",
+    "migrate": "tsx src/migrate.ts"
+  },
+  "dependencies": {
+    "@vertigo/consumer-contracts": "workspace:*",
+    "hono": "4.13.16",
+    "pg": "8.23.1",
+    "viem": "2.57.16",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "@electric-sql/pglite": "0.5.17"
+  }
+}

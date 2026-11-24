@@ -1,0 +1,34 @@
+import { createHash } from "node:crypto";
+import type { Database } from "./db";
+import { socialMigrations } from "./db/social-migrations";
+export const migrationManifest: readonly { id: string; sql: string }[] = [
+  ...socialMigrations,
+];
+export async function migrate(db: Database) {
+  await db.transaction(async (tx) => {
+    await tx.query("SELECT pg_advisory_xact_lock(7120031)");
+    await tx.query("CREATE SCHEMA IF NOT EXISTS consumer");
+    await tx.query(
+      "CREATE TABLE IF NOT EXISTS consumer.migrations (id text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())",
+    );
+    for (const m of migrationManifest) {
+      const checksum = createHash("sha256").update(m.sql).digest("hex");
+      const existing = (
+        await tx.query<{ checksum: string }>(
+          "SELECT checksum FROM consumer.migrations WHERE id=$1",
+          [m.id],
+        )
+      ).rows[0];
+      if (existing) {
+        if (existing.checksum !== checksum)
+          throw new Error("Migration checksum mismatch: " + m.id);
+        continue;
+      }
+      await tx.query(m.sql);
+      await tx.query(
+        "INSERT INTO consumer.migrations(id,checksum) VALUES($1,$2)",
+        [m.id, checksum],
+      );
+    }
+  });
+}

@@ -11,6 +11,7 @@ We are building the new consumer marketplace, not extending the hackathon pricin
 | [Clickable C0 prototype](prototype.html) | Open directly in a browser; Google/wallet login, native pool, competition, two-person collaborative draft, approvals and receipt states |
 | [Fixture data](fixtures.json) | Three synthetic group scenarios plus separate sponsor example; illustrative inputs to reconcile with A |
 | [World/ENS inventory](WORLD_ENS_INVENTORY.md) | Existing integration surfaces to exclude from the new app, preserved legacy access and D08 obligations |
+| [B1 implementation](B1_IMPLEMENTATION.md) | Branch foundation, isolated setup, local commands, verification and integration checklist |
 
 ## Founder-confirmed inputs
 

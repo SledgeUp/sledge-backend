@@ -9,6 +9,9 @@
     "pnpm": ">=11 <12"
   },
   "scripts": {
+    "consumer:dev": "pnpm --filter @vertigo/consumer-web dev",
+    "consumer:build": "pnpm --filter @vertigo/consumer-web build",
+    "consumer:check": "pnpm --filter @vertigo/consumer-contracts typecheck && pnpm --filter @vertigo/consumer-api typecheck && pnpm --filter @vertigo/consumer-api test && pnpm --filter @vertigo/consumer-web typecheck && pnpm consumer:build",
     "dev": "pnpm --parallel --filter @vertigo/api --filter @vertigo/web dev",
     "dev:api": "pnpm --filter @vertigo/api dev",
     "dev:web": "pnpm --filter @vertigo/web dev",
