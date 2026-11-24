@@ -1,0 +1,479 @@
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { timingSafeEqual } from "node:crypto";
+import { z } from "zod";
+import {
+  ConsumerError,
+  id,
+  profileInput,
+  groupInput,
+  groupEdit,
+  inviteInput,
+  inviteToken,
+  roleInput,
+  roomInput,
+  teamInput,
+  teamMemberInput,
+  walletChallengeInput,
+  walletVerifyInput,
+  draftInput,
+  draftRevisionInput,
+  catalogSchema,
+  type Catalog,
+  type Principal,
+  type ApiErrorCode,
+} from "@vertigo/consumer-contracts";
+import type { Database } from "./db";
+import { resolvePrincipal, social, type VerifiedIdentity } from "./social";
+import { fixtureCatalog } from "./catalog";
+import type { WalletProofAdapter } from "./wallet-proof";
+
+type Env = { Variables: { actor: Principal | null } };
+const statuses: Record<
+  ApiErrorCode,
+  400 | 401 | 403 | 404 | 409 | 410 | 429 | 500 | 503
+> = {
+  AUTH_REQUIRED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  INVALID_INPUT: 400,
+  CONFLICT: 409,
+  EXPIRED: 410,
+  RATE_LIMIT: 429,
+  UNAVAILABLE: 503,
+  INTERNAL: 500,
+};
+export type ApiOptions = {
+  db?: Database;
+  origin: string;
+  authenticate: () => Promise<VerifiedIdentity | null>;
+  jobSecret?: string;
+  drainJobs?: () => Promise<unknown>;
+  readPublicCatalog?: () => Promise<Catalog>;
+  walletProof?: WalletProofAdapter;
+  mountEconomics?: (app: Hono<Env>, db: Database) => void;
+};
+export function createConsumerApi(options: ApiOptions) {
+  const app = new Hono<Env>().basePath("/api/v1");
+  const db = () => {
+    if (!options.db)
+      throw new ConsumerError(
+        "UNAVAILABLE",
+        "The consumer database is not configured.",
+      );
+    return options.db;
+  };
+  const s = () => social(db(), options.origin, options.walletProof);
+  const actor = (c: { get: (key: "actor") => Principal | null }) => {
+    const a = c.get("actor");
+    if (!a) throw new ConsumerError("AUTH_REQUIRED", "Sign in to continue.");
+    return a;
+  };
+  const body = async <S extends z.ZodTypeAny>(
+    c: { req: { text(): Promise<string> } },
+    schema: S,
+  ): Promise<z.output<S>> => {
+    let raw: unknown;
+    const text = await c.req.text();
+    if (Buffer.byteLength(text) > 65536)
+      throw new ConsumerError("INVALID_INPUT", "Request is too large.");
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      throw new ConsumerError("INVALID_INPUT", "Invalid JSON.");
+    }
+    return schema.parse(raw);
+  };
+  app.use(
+    "*",
+    bodyLimit({
+      maxSize: 65536,
+      onError: (c) =>
+        c.json(
+          {
+            ok: false,
+            error: { code: "INVALID_INPUT", message: "Request is too large." },
+          },
+          413,
+        ),
+    }),
+  );
+  app.use("*", async (c, next) => {
+    c.header("Cache-Control", "private, no-store");
+    c.header("Referrer-Policy", "no-referrer");
+    const method = c.req.method;
+    const worker = c.req.path === "/api/v1/internal/jobs/drain";
+    if (!["GET", "HEAD", "OPTIONS"].includes(method) && !worker) {
+      if (c.req.header("origin") !== options.origin)
+        throw new ConsumerError(
+          "FORBIDDEN",
+          "Request origin is not permitted.",
+        );
+      if (!c.req.header("content-type")?.startsWith("application/json"))
+        throw new ConsumerError("INVALID_INPUT", "Expected JSON request.");
+      const len = Number(c.req.header("content-length") ?? 0);
+      if (len > 65536)
+        throw new ConsumerError("INVALID_INPUT", "Request is too large.");
+    }
+    if (
+      worker ||
+      c.req.path === "/api/v1/health" ||
+      c.req.path === "/api/v1/catalog" ||
+      /^\/api\/v1\/invites\/[^/]+\/preview$/.test(c.req.path)
+    ) {
+      c.set("actor", null);
+      await next();
+      return;
+    }
+    const identity = await options.authenticate();
+    if (
+      !identity &&
+      !(
+        method === "GET" &&
+        (c.req.path === "/api/v1/groups" ||
+          /^\/api\/v1\/groups\/[^/]+$/.test(c.req.path))
+      )
+    )
+      throw new ConsumerError("AUTH_REQUIRED", "Sign in to continue.");
+    c.set("actor", identity ? await resolvePrincipal(db(), identity) : null);
+    await next();
+  });
+  app.onError((e, c) => {
+    if (e instanceof z.ZodError)
+      return c.json(
+        {
+          ok: false,
+          error: {
+            code: "INVALID_INPUT",
+            message: e.issues[0]?.message ?? "Invalid input.",
+          },
+        },
+        400,
+      );
+    if (e instanceof ConsumerError)
+      return c.json(
+        { ok: false, error: { code: e.code, message: e.message } },
+        statuses[e.code],
+      );
+    console.error(
+      "Consumer API request failed",
+      e instanceof Error ? e.name : "Unknown",
+    );
+    return c.json(
+      {
+        ok: false,
+        error: {
+          code: "INTERNAL",
+          message: "The request could not be completed. Try again.",
+        },
+      },
+      500,
+    );
+  });
+  app.notFound((c) =>
+    c.json(
+      { ok: false, error: { code: "NOT_FOUND", message: "Not found." } },
+      404,
+    ),
+  );
+  app.get("/health", async (c) => {
+    const ready =
+      !!options.db &&
+      !!(
+        await db().query(
+          "SELECT 1 FROM consumer.migrations WHERE id='social_0001'",
+        )
+      ).rows.length;
+    if (!ready)
+      throw new ConsumerError("UNAVAILABLE", "Consumer database is not ready.");
+    return c.json({
+      ok: true,
+      data: { ready: true, version: "b1-social-0.1" },
+    });
+  });
+  app.get("/catalog", async (c) => {
+    const provider = options.readPublicCatalog;
+    try {
+      const data = catalogSchema.parse(
+        provider ? await provider() : fixtureCatalog(),
+      );
+      return c.json({ ok: true, data });
+    } catch {
+      // A failing real source must remain unavailable, never silently turn into sample markets.
+      throw new ConsumerError(
+        "UNAVAILABLE",
+        "The catalog could not be refreshed.",
+      );
+    }
+  });
+  app.get("/me", async (c) =>
+    c.json({ ok: true, data: await s().profile(actor(c)) }),
+  );
+  app.patch("/me", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().updateProfile(
+        actor(c),
+        (await body(c, profileInput)).displayName,
+      ),
+    }),
+  );
+  app.get("/groups", async (c) =>
+    c.json({ ok: true, data: await s().groups(c.get("actor")) }),
+  );
+  app.post("/groups", async (c) =>
+    c.json(
+      {
+        ok: true,
+        data: await s().createGroup(actor(c), await body(c, groupInput)),
+      },
+      201,
+    ),
+  );
+  app.get("/groups/:id", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().group(id.parse(c.req.param("id")), c.get("actor")),
+    }),
+  );
+  app.patch("/groups/:id", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().editGroup(
+        actor(c),
+        id.parse(c.req.param("id")),
+        await body(c, groupEdit),
+      ),
+    }),
+  );
+  app.post("/groups/:id/join", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().joinPublic(actor(c), id.parse(c.req.param("id"))),
+    }),
+  );
+  app.post("/groups/:id/members/:userId/role", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().changeRole(
+        actor(c),
+        id.parse(c.req.param("id")),
+        id.parse(c.req.param("userId")),
+        (await body(c, roleInput)).role,
+      ),
+    }),
+  );
+  app.post("/groups/:id/members/:userId/remove", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().removeMember(
+        actor(c),
+        id.parse(c.req.param("id")),
+        id.parse(c.req.param("userId")),
+      ),
+    }),
+  );
+  app.get("/groups/:id/invites", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().invites(actor(c), id.parse(c.req.param("id"))),
+    }),
+  );
+  app.post("/groups/:id/invites", async (c) =>
+    c.json(
+      {
+        ok: true,
+        data: await s().createInvite(
+          actor(c),
+          id.parse(c.req.param("id")),
+          await body(c, inviteInput),
+        ),
+      },
+      201,
+    ),
+  );
+  app.post("/invites/:id/revoke", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().revokeInvite(actor(c), id.parse(c.req.param("id"))),
+    }),
+  );
+  app.get("/invites/:token/preview", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().previewInvite(inviteToken.parse(c.req.param("token"))),
+    }),
+  );
+  app.post("/invites/:token/accept", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().acceptInvite(
+        actor(c),
+        inviteToken.parse(c.req.param("token")),
+      ),
+    }),
+  );
+  app.post("/groups/:id/rooms", async (c) =>
+    c.json(
+      {
+        ok: true,
+        data: await s().createRoom(
+          actor(c),
+          id.parse(c.req.param("id")),
+          await body(c, roomInput),
+        ),
+      },
+      201,
+    ),
+  );
+  app.patch("/rooms/:id", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().editRoom(
+        actor(c),
+        id.parse(c.req.param("id")),
+        await body(
+          c,
+          roomInput.extend({ version: z.number().int().positive() }),
+        ),
+      ),
+    }),
+  );
+  app.post("/groups/:id/teams", async (c) =>
+    c.json(
+      {
+        ok: true,
+        data: await s().createTeam(
+          actor(c),
+          id.parse(c.req.param("id")),
+          (await body(c, teamInput)).name,
+        ),
+      },
+      201,
+    ),
+  );
+  app.post("/teams/:id/members", async (c) => {
+    const b = await body(c, teamMemberInput);
+    return c.json({
+      ok: true,
+      data: await s().changeTeam(
+        actor(c),
+        id.parse(c.req.param("id")),
+        b.userId,
+        b.version,
+        true,
+      ),
+    });
+  });
+  app.post("/teams/:id/members/remove", async (c) => {
+    const b = await body(c, teamMemberInput);
+    return c.json({
+      ok: true,
+      data: await s().changeTeam(
+        actor(c),
+        id.parse(c.req.param("id")),
+        b.userId,
+        b.version,
+        false,
+      ),
+    });
+  });
+  app.get("/wallets", async (c) =>
+    c.json({ ok: true, data: await s().wallets(actor(c)) }),
+  );
+  app.post("/wallets/challenge", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().challenge(actor(c), await body(c, walletChallengeInput)),
+    }),
+  );
+  app.post("/wallets/verify", async (c) => {
+    const b = await body(c, walletVerifyInput);
+    return c.json({
+      ok: true,
+      data: await s().linkWallet(actor(c), b.challengeId, b.signature),
+    });
+  });
+  app.post("/wallets/:id/revoke", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().revokeWallet(actor(c), id.parse(c.req.param("id"))),
+    }),
+  );
+  app.get("/groups/:id/drafts", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().drafts(actor(c), id.parse(c.req.param("id"))),
+    }),
+  );
+  app.post("/drafts", async (c) => {
+    const b = await body(c, draftInput);
+    return c.json(
+      { ok: true, data: await s().createDraft(actor(c), b.groupId, b.name) },
+      201,
+    );
+  });
+  app.get("/drafts/:id", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().draft(actor(c), id.parse(c.req.param("id"))),
+    }),
+  );
+  app.post("/drafts/:id/collaborators", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().addCollaborator(
+        actor(c),
+        id.parse(c.req.param("id")),
+        (await body(c, z.object({ userId: id }).strict())).userId,
+      ),
+    }),
+  );
+  app.post("/drafts/:id/collaborators/remove", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().removeCollaborator(
+        actor(c),
+        id.parse(c.req.param("id")),
+        (await body(c, z.object({ userId: id }).strict())).userId,
+      ),
+    }),
+  );
+  app.post("/drafts/:id/revisions", async (c) => {
+    const b = await body(c, draftRevisionInput);
+    return c.json({
+      ok: true,
+      data: await s().reviseDraft(
+        actor(c),
+        id.parse(c.req.param("id")),
+        b.revision,
+        b.picks,
+      ),
+    });
+  });
+  app.get("/inbox", async (c) =>
+    c.json({ ok: true, data: await s().inbox(actor(c)) }),
+  );
+  app.post("/inbox/:id/read", async (c) =>
+    c.json({
+      ok: true,
+      data: await s().readInbox(actor(c), id.parse(c.req.param("id"))),
+    }),
+  );
+  app.post("/internal/jobs/drain", async (c) => {
+    const secret = options.jobSecret,
+      actual = c.req.header("authorization") ?? "";
+    const expected = secret ? "Bearer " + secret : "";
+    if (
+      !secret ||
+      Buffer.byteLength(actual) !== Buffer.byteLength(expected) ||
+      !timingSafeEqual(Buffer.from(actual), Buffer.from(expected))
+    )
+      throw new ConsumerError("FORBIDDEN", "Not authorized.");
+    if (!options.drainJobs)
+      throw new ConsumerError("UNAVAILABLE", "Domain job adapter not mounted.");
+    return c.json({ ok: true, data: await options.drainJobs() });
+  });
+  if (options.db) options.mountEconomics?.(app, options.db);
+  return app;
+}
