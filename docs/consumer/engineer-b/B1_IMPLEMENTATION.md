@@ -8,7 +8,7 @@ The consumer application is separate from the hackathon application, runs on por
 
 1. Create a free **separate** Supabase project (Singapore recommended). Confirm that both engineers have appropriate project access. Never use a legacy project or production ledger.
 2. In Supabase Auth settings enable Google and Ethereum Web3. For Google, create an OAuth Web application in Google Cloud Console, add Supabase's displayed callback URL as an authorized redirect URI, configure client ID and secret in Supabase, and add both engineers as permitted test users if the app is in testing mode. See [Google provider](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [Web3](https://supabase.com/docs/guides/auth/auth-web3).
-3. Set the Supabase Site URL to `http://127.0.0.1:3200` and explicitly allow `http://127.0.0.1:3200/auth/callback`. Do not add a wildcard production redirect.
+3. Set the Supabase Site URL to `http://localhost:3200`. Add `http://localhost:3200/` and `http://localhost:3200/auth/callback` to Redirect URLs. Use `http://localhost:3200` as the Google client's local Authorized JavaScript origin. Supabase accepts `localhost` in the signed Ethereum message.
 4. Copy `packages/consumer-web/.env.example` to `packages/consumer-web/.env.local`. Fill the project URL, publishable key, and consumer app origin. Optionally create a Reown project for mobile-wallet connectivity and configure the public WalletConnect project identifier with approved origins.
 5. As migration owner, create a separate login role via the Supabase SQL editor before applying migrations. Set a strong unique password directly in the dashboard, never paste it in chat or commit it. The below placeholder must be replaced by the owner:
 
@@ -26,7 +26,7 @@ The consumer application is separate from the hackathon application, runs on por
    pnpm consumer:dev
    ```
 
-   Open [http://127.0.0.1:3200](http://127.0.0.1:3200). The migration creates the private consumer schema, explicitly grants its social tables to the runtime role, and keeps the migration manifest read-only for that role. If the role is created **after** applying the migration, the owner must apply reviewed grants equivalent to the role-grant clause in `social_0001`; do not change an already applied migration. The runtime account needs no DDL privilege. `GET /api/v1/health` reports schema readiness.
+   Open [http://localhost:3200](http://localhost:3200). The migration creates the private consumer schema, explicitly grants its social tables to the runtime role, and keeps the migration manifest read-only for that role. If the role is created **after** applying the migration, the owner must apply reviewed grants equivalent to the role-grant clause in `social_0001`; do not change an already applied migration. The runtime account needs no DDL privilege. `GET /api/v1/health` reports schema readiness.
 
 7. User QA: sign in with Google, choose a display name, create a private group, generate an invite. Open the link in a second browser profile and authenticate a second account with Google or Web3, accept, and create a team/draft. Verify roles, invitation expiry/revocation, removal and wallet ownership linking on Base Sepolia. Refresh and sign out to verify account isolation. An invite is carried in the URL fragment, removed from the URL and retained locally through OAuth; no invite token is sent to Google.
 
@@ -52,4 +52,8 @@ pnpm consumer:check
 
 The automated integration suite uses embedded PostgreSQL (PGlite) and test-only verified principals. It executes actual migrations and Hono request handlers, including two-account membership, access controls, role updates, invite lifecycle, wallet signatures, roster/draft snapshots and permission changes. It does not simulate provider credentials, claim Google/WalletConnect end-to-end production verification, or act as a substitute for remote PostgreSQL concurrency and real authentication checks.
 
-24 November verification: consumer contracts, API and web type checks; eight integration scenarios (including competing invite accepts, stale catalog and provider-unavailable behavior); optimized Next production build; workspace structure and dependency pin checks; desktop and 390px mobile browser walkthrough for public catalog, filtering, detail, sign-in configuration and navigation. Workspace regression suite covers 20 files / 125 tests including B1. Remote Supabase authentication and the A/B integrated funding/catalog/worker gate remain distinct pending checks. No deployment or legacy data changes.
+24 November verification included consumer type checks, eight integration scenarios, optimized Next production build, workspace and dependency checks, and desktop and mobile browser walkthroughs. The regression suite passed 125 tests across 20 files. The Supabase migration and runtime health check passed.
+
+**Two-account smoke test passed.** The founder confirmed Google and MetaMask sign-in through hosted Supabase at localhost. The second account accepted a one-use invitation and could see the private room. After the group owner removed the second account, it lost group access and could not reuse the original invite.
+
+The integrated funding, catalog and worker checks are pending.
