@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
 import type { Database } from "./db";
 import { socialMigrations } from "./db/social-migrations";
+import { practiceMigrations } from "./db/practice-migrations";
 export const migrationManifest: readonly { id: string; sql: string }[] = [
   ...socialMigrations,
+  ...practiceMigrations,
 ];
 export async function migrate(db: Database) {
   await db.transaction(async (tx) => {

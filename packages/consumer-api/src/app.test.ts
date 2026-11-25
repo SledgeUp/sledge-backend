@@ -5,7 +5,14 @@ import { createConsumerApi } from "./app";
 import { migrate, migrationManifest } from "./migrations";
 import { socialAccess } from "./social";
 import type { Database, Tx } from "./db";
-import type { Principal } from "@vertigo/consumer-contracts";
+import type {
+  Principal,
+  PracticeTerms,
+  PracticeAction,
+  PracticeRound,
+  PracticeQuote,
+  PracticeReceipt,
+} from "@vertigo/consumer-contracts";
 
 // Auth is injected only by the test process; the deployed route always verifies Supabase.
 const origin = "http://127.0.0.1:3200";
@@ -25,6 +32,562 @@ const txAdapter = (p: {
     return { rows: (await p.query(sql, params)).rows as T[] };
   },
 });
+
+const sampleQuestion = {
+  title: "Will the home team score 180 or more?",
+  yesCriteria: "Official total is at least 180.",
+  noCriteria: "Official total is below 180.",
+  source: "Official sample scorecard",
+};
+function practiceTerms(overrides: Partial<PracticeTerms> = {}): PracticeTerms {
+  return {
+    title: "Saturday round",
+    kind: "pool",
+    category: "Cricket",
+    visibility: "members",
+    roomId: null,
+    questions: [sampleQuestion],
+    closeAt: new Date(Date.now() + 86400000).toISOString(),
+    determinationAt: new Date(Date.now() + 172800000).toISOString(),
+    minimum: 2,
+    funding: "participant",
+    format: "individual",
+    feeBps: 0,
+    resolver: "source",
+    resolverId: null,
+    backupId: null,
+    reviewerId: null,
+    objectionHours: 24,
+    reviewHours: 48,
+    voidPolicy: "refund",
+    shareConsent: true,
+    ...overrides,
+  };
+}
+async function practiceGroup(
+  host: string,
+  members: string[],
+  visibility: "public" | "private" = "private",
+) {
+  const group = await success(host, "/groups", "POST", {
+    name: "Practice group",
+    visibility,
+  });
+  for (const subject of members) {
+    const invite = await success(
+      host,
+      "/groups/" + group.id + "/invites",
+      "POST",
+      { maxUses: 1, hours: 24 },
+    );
+    await success(subject, "/invites/" + invite.token + "/accept", "POST");
+  }
+  return group.id as string;
+}
+const createRound = (
+  host: string,
+  groupId: string,
+  terms: PracticeTerms,
+): Promise<PracticeRound> =>
+  success(host, "/practice/groups/" + groupId + "/rounds", "POST", terms);
+const perform = (
+  who: string,
+  id: string,
+  action: PracticeAction,
+): Promise<PracticeRound> =>
+  success(who, "/practice/rounds/" + id + "/actions", "POST", action);
+const getQuote = (
+  who: string,
+  id: string,
+  side: "yes" | "no",
+  stake: 6 | 12 = 12,
+): Promise<PracticeQuote> =>
+  success(who, "/practice/rounds/" + id + "/quote", "POST", { side, stake });
+async function enter(who: string, id: string, side: "yes" | "no") {
+  const q = await getQuote(who, id, side);
+  const pending = await perform(who, id, {
+    type: "commit-pool",
+    quoteId: q.id,
+  });
+  const ent = pending.myEntries[0];
+  expect(ent?.status).toBe("pending");
+  return perform(who, id, { type: "confirm-pool", entryId: ent!.id });
+}
+const receipt = (who: string, roundId: string): Promise<PracticeReceipt> =>
+  success(who, "/practice/receipts").then(
+    (rs: PracticeReceipt[]) => rs.find((r) => r.roundId === roundId)!,
+  );
+const contestQuestions = [
+  sampleQuestion,
+  { ...sampleQuestion, title: "Will both sides score?" },
+  { ...sampleQuestion, title: "Will there be three goals?" },
+];
+
+describe("B2 isolated practice end-to-end", () => {
+  it("publishes immutable private pool, reviews a fixed estimate, rejects stale reviews and credits own receipt after removal", async () => {
+    const gid = await practiceGroup("pool-host", ["pool-friend"]);
+    const path = "/practice/groups/" + gid + "/rounds";
+    expect((await api("outsider", path)).status).toBe(404);
+    expect(
+      (await api("pool-friend", path, "POST", practiceTerms())).status,
+    ).toBe(403);
+    expect(
+      (
+        await api(
+          "pool-host",
+          path,
+          "POST",
+          practiceTerms({ determinationAt: new Date(0).toISOString() }),
+        )
+      ).status,
+    ).toBe(400);
+    const r = await createRound("pool-host", gid, practiceTerms());
+    expect(r.provenance).toBe("fixture");
+    expect(
+      (await success(null, "/practice/discover")).map(
+        (x: { id: string }) => x.id,
+      ),
+    ).not.toContain(r.id);
+    expect(
+      (await success("outsider", "/practice/discover")).map(
+        (x: { id: string }) => x.id,
+      ),
+    ).not.toContain(r.id);
+    expect(
+      (await success("pool-friend", "/practice/discover")).map(
+        (x: { id: string }) => x.id,
+      ),
+    ).toContain(r.id);
+    expect((await api("outsider", "/practice/rounds/" + r.id)).status).toBe(
+      404,
+    );
+    const q = await getQuote("pool-host", r.id, "yes");
+    expect(q).toMatchObject({
+      stake: 12,
+      estimatedGross: 20,
+      estimatedNet: 8,
+      fee: 0,
+      sampleYes: 60,
+      sampleNo: 40,
+    });
+    const old = await getQuote("pool-friend", r.id, "no");
+    const pending = await perform("pool-host", r.id, {
+      type: "commit-pool",
+      quoteId: q.id,
+    });
+    expect(
+      (await perform("pool-host", r.id, { type: "commit-pool", quoteId: q.id }))
+        .myEntries[0]?.id,
+    ).toBe(pending.myEntries[0]?.id);
+    expect((await receipt("pool-host", r.id)).status).toBe("pending");
+    expect(
+      (
+        await api(
+          "pool-friend",
+          "/practice/rounds/" + r.id + "/actions",
+          "POST",
+          { type: "commit-pool", quoteId: old.id },
+        )
+      ).status,
+    ).toBe(409);
+    await perform("pool-host", r.id, {
+      type: "confirm-pool",
+      entryId: pending.myEntries[0]!.id,
+    });
+    const confirmed = await enter("pool-friend", r.id, "no");
+    expect(confirmed.sideTotals).toEqual({ yes: 12, no: 12 });
+    expect(confirmed.myEntries).toHaveLength(1);
+    expect(confirmed.myEntries[0]?.answers).toEqual(["no"]);
+    await perform("pool-host", r.id, { type: "close" });
+    expect(
+      (
+        await api(
+          "pool-friend",
+          "/practice/rounds/" + r.id + "/quote",
+          "POST",
+          { side: "yes", stake: 12 },
+        )
+      ).status,
+    ).toBe(410);
+    expect(
+      (
+        await perform("pool-host", r.id, {
+          type: "propose",
+          outcomes: ["yes"],
+          evidence: "Practice scorecard recorded 184",
+        })
+      ).status,
+    ).toBe("provisional");
+    expect(
+      (
+        await perform("pool-friend", r.id, {
+          type: "object",
+          reason: "Please review scorecard",
+        })
+      ).status,
+    ).toBe("disputed");
+    expect(
+      (
+        await api(
+          "pool-friend",
+          "/practice/rounds/" + r.id + "/actions",
+          "POST",
+          { type: "review", decision: "uphold", evidence: "Test" },
+        )
+      ).status,
+    ).toBe(403);
+    const friend = (await success("pool-friend", "/me")).id;
+    await success(
+      "pool-host",
+      "/groups/" + gid + "/members/" + friend + "/remove",
+      "POST",
+    );
+    expect((await api("pool-friend", "/practice/rounds/" + r.id)).status).toBe(
+      404,
+    );
+    const reviewed = await perform("pool-host", r.id, {
+      type: "review",
+      decision: "uphold",
+      evidence: "Fixture reviewer independently checked the evidence",
+    });
+    expect(reviewed.status).toBe("final");
+    expect((await receipt("pool-host", r.id)).status).toBe("final");
+    await perform("pool-host", r.id, { type: "credit" });
+    await perform("pool-host", r.id, { type: "credit" });
+    expect(await receipt("pool-host", r.id)).toMatchObject({
+      status: "credited",
+      stake: 12,
+      gross: 20,
+      net: 8,
+    });
+    expect(await receipt("pool-friend", r.id)).toMatchObject({
+      status: "lost",
+      gross: 0,
+      net: -12,
+    });
+    expect(
+      (await success("pool-friend", "/inbox")).some((i: { message: string }) =>
+        i.message.includes("Practice"),
+      ),
+    ).toBe(false);
+  });
+  it("returns a one-sided example stake, cancels pending entries and preserves fixture opt-out", async () => {
+    const gid = await practiceGroup("void-host", ["void-friend"]);
+    const r = await createRound("void-host", gid, practiceTerms());
+    await success("void-host", "/practice/preferences", "PATCH", {
+      notifications: false,
+    });
+    await enter("void-host", r.id, "yes");
+    const q = await getQuote("void-friend", r.id, "no");
+    await perform("void-friend", r.id, { type: "commit-pool", quoteId: q.id });
+    expect((await perform("void-host", r.id, { type: "close" })).status).toBe(
+      "void",
+    );
+    await perform("void-host", r.id, { type: "credit" });
+    expect(await receipt("void-host", r.id)).toMatchObject({
+      status: "refunded",
+      gross: 12,
+      net: 0,
+    });
+    expect(await receipt("void-friend", r.id)).toMatchObject({
+      status: "cancelled",
+      stake: 0,
+    });
+    expect(
+      (await success("void-host", "/inbox")).some((i: { message: string }) =>
+        i.message.includes("Practice"),
+      ),
+    ).toBe(false);
+  });
+  it("locks team snapshots and per-member approvals, invalidates approvals on edits, scores and distributes a tied example", async () => {
+    const gid = await practiceGroup("contest-host", [
+      "teammate",
+      "other-contestant",
+    ]);
+    const id = (await success("teammate", "/me")).id;
+    const team = await success(
+      "contest-host",
+      "/groups/" + gid + "/teams",
+      "POST",
+      { name: "Blue XI" },
+    );
+    await success("teammate", "/teams/" + team.id + "/members", "POST", {
+      userId: id,
+      version: 1,
+    });
+    const other = await success(
+      "other-contestant",
+      "/groups/" + gid + "/teams",
+      "POST",
+      { name: "Red XI" },
+    );
+    const r = await createRound(
+      "contest-host",
+      gid,
+      practiceTerms({
+        kind: "competition",
+        title: "Football contest",
+        format: "team",
+        questions: contestQuestions,
+      }),
+    );
+    let v = await perform("contest-host", r.id, {
+      type: "join-contest",
+      teamId: team.id,
+      teamVersion: 2,
+    });
+    let e = v.myEntries[0]!;
+    v = await perform("contest-host", r.id, {
+      type: "answers",
+      entryId: e.id,
+      revision: e.revision,
+      answers: ["yes", "yes", "no"],
+    });
+    e = v.myEntries[0]!;
+    await perform("contest-host", r.id, {
+      type: "approve",
+      entryId: e.id,
+      revision: e.revision,
+    });
+    expect(
+      (
+        await api(
+          "contest-host",
+          "/practice/rounds/" + r.id + "/actions",
+          "POST",
+          { type: "lock", entryId: e.id, revision: e.revision },
+        )
+      ).status,
+    ).toBe(409);
+    v = await perform("teammate", r.id, {
+      type: "answers",
+      entryId: e.id,
+      revision: e.revision,
+      answers: ["yes", "yes", "no"],
+    });
+    e = v.myEntries[0]!;
+    expect(e.approvals).toEqual([]);
+    await perform("contest-host", r.id, {
+      type: "approve",
+      entryId: e.id,
+      revision: e.revision,
+    });
+    await perform("teammate", r.id, {
+      type: "approve",
+      entryId: e.id,
+      revision: e.revision,
+    });
+    v = await perform("contest-host", r.id, {
+      type: "lock",
+      entryId: e.id,
+      revision: e.revision,
+    });
+    expect(v.myEntries[0]?.status).toBe("locked");
+    expect(
+      (
+        await api("teammate", "/practice/rounds/" + r.id + "/actions", "POST", {
+          type: "answers",
+          entryId: e.id,
+          revision: e.revision,
+          answers: ["no", "no", "yes"],
+        })
+      ).status,
+    ).toBe(409);
+    let otherView = await perform("other-contestant", r.id, {
+        type: "join-contest",
+        teamId: other.id,
+        teamVersion: 1,
+      }),
+      oe = otherView.myEntries[0]!;
+    otherView = await perform("other-contestant", r.id, {
+      type: "answers",
+      entryId: oe.id,
+      revision: oe.revision,
+      answers: ["yes", "yes", "no"],
+    });
+    oe = otherView.myEntries[0]!;
+    await perform("other-contestant", r.id, {
+      type: "approve",
+      entryId: oe.id,
+      revision: oe.revision,
+    });
+    await perform("other-contestant", r.id, {
+      type: "lock",
+      entryId: oe.id,
+      revision: oe.revision,
+    });
+    await perform("contest-host", r.id, { type: "close" });
+    await perform("contest-host", r.id, {
+      type: "propose",
+      outcomes: ["yes", "yes", "no"],
+      evidence: "Example verified source",
+    });
+    const final = await perform("contest-host", r.id, { type: "finalize" });
+    expect(final.standings.map((x) => x.score)).toEqual([3, 3]);
+    await perform("contest-host", r.id, { type: "credit" });
+    const receipts = await Promise.all([
+      receipt("contest-host", r.id),
+      receipt("teammate", r.id),
+      receipt("other-contestant", r.id),
+    ]);
+    expect(receipts.reduce((sum, r) => sum + (r.gross ?? 0), 0)).toBe(200);
+    expect(
+      receipts
+        .slice(0, 2)
+        .map((r) => r.gross)
+        .sort(),
+    ).toEqual([40, 60]);
+    const recapped = await perform("teammate", r.id, {
+      type: "reason",
+      reason: "We agreed on common picks.",
+    });
+    expect(
+      (
+        await perform("contest-host", r.id, {
+          type: "react",
+          recapId: recapped.recap[0]!.id,
+        })
+      ).recap[0]?.reactionCount,
+    ).toBe(1);
+  });
+  it("supports prepaid prize fixture, source role recusal, independent review and public-safe discovery", async () => {
+    const gid = await practiceGroup(
+      "ind-host",
+      ["primary", "backup", "reviewer", "entrant"],
+      "public",
+    );
+    const primary = (await success("primary", "/me")).id,
+      backup = (await success("backup", "/me")).id,
+      reviewer = (await success("reviewer", "/me")).id;
+    const r = await createRound(
+      "ind-host",
+      gid,
+      practiceTerms({
+        kind: "competition",
+        funding: "sponsor",
+        minimum: 1,
+        questions: contestQuestions,
+        visibility: "open",
+        resolver: "member",
+        resolverId: primary,
+        backupId: backup,
+        reviewerId: reviewer,
+      }),
+    );
+    expect(
+      (await success("outsider", "/practice/groups/" + gid + "/rounds")).map(
+        (x: { id: string }) => x.id,
+      ),
+    ).toContain(r.id);
+    expect(
+      (await success(null, "/practice/discover")).map(
+        (x: { id: string }) => x.id,
+      ),
+    ).toContain(r.id);
+    expect((await api("outsider", "/practice/rounds/" + r.id)).status).toBe(
+      403,
+    );
+    expect(
+      (
+        await api("reviewer", "/practice/rounds/" + r.id + "/actions", "POST", {
+          type: "join-contest",
+          teamId: null,
+          teamVersion: null,
+        })
+      ).status,
+    ).toBe(403);
+    let e = (
+      await perform("entrant", r.id, {
+        type: "join-contest",
+        teamId: null,
+        teamVersion: null,
+      })
+    ).myEntries[0]!;
+    e = (
+      await perform("entrant", r.id, {
+        type: "answers",
+        entryId: e.id,
+        revision: e.revision,
+        answers: ["yes", "no", "no"],
+      })
+    ).myEntries[0]!;
+    await perform("entrant", r.id, {
+      type: "approve",
+      entryId: e.id,
+      revision: e.revision,
+    });
+    await perform("entrant", r.id, {
+      type: "lock",
+      entryId: e.id,
+      revision: e.revision,
+    });
+    await perform("ind-host", r.id, { type: "close" });
+    expect(
+      (
+        await api("ind-host", "/practice/rounds/" + r.id + "/actions", "POST", {
+          type: "propose",
+          outcomes: ["yes", "no", "no"],
+          evidence: "Evidence",
+        })
+      ).status,
+    ).toBe(403);
+    await perform("primary", r.id, { type: "recuse" });
+    expect(
+      (
+        await api("primary", "/practice/rounds/" + r.id + "/actions", "POST", {
+          type: "propose",
+          outcomes: ["yes", "no", "no"],
+          evidence: "Evidence",
+        })
+      ).status,
+    ).toBe(403);
+    await perform("backup", r.id, {
+      type: "propose",
+      outcomes: ["yes", "no", "no"],
+      evidence: "Backup reviewed evidence",
+    });
+    await perform("entrant", r.id, {
+      type: "object",
+      reason: "Verify the second question",
+    });
+    const reviewerView = await success("reviewer", "/practice/rounds/" + r.id);
+    expect(reviewerView.reviewObjections).toEqual([
+      "Verify the second question",
+    ]);
+    expect(
+      (
+        await api("ind-host", "/practice/rounds/" + r.id + "/actions", "POST", {
+          type: "review",
+          decision: "uphold",
+          evidence: "Evidence",
+        })
+      ).status,
+    ).toBe(403);
+    await perform("reviewer", r.id, {
+      type: "review",
+      decision: "uphold",
+      evidence: "Source independently checked",
+    });
+    await perform("ind-host", r.id, { type: "credit" });
+    expect(await receipt("entrant", r.id)).toMatchObject({
+      stake: 0,
+      gross: 100,
+      net: 100,
+      score: 3,
+      status: "credited",
+    });
+  });
+  it("disables practice commands when the environment is not enabled", async () => {
+    const inactive = createConsumerApi({
+      db,
+      origin,
+      authenticate: async () => ({ subject: "maya", sessionId: "session" }),
+    });
+    expect((await inactive.request("/api/v1/practice/receipts")).status).toBe(
+      503,
+    );
+  });
+});
 const db: Database = {
   ...txAdapter(pg),
   transaction: (fn) => pg.transaction((p) => fn(txAdapter(p))),
@@ -33,6 +596,7 @@ const as = (subject: string | null, sessionId = "session") =>
   createConsumerApi({
     db,
     origin,
+    practiceEnabled: true,
     authenticate: async () => (subject ? { subject, sessionId } : null),
     jobSecret: "test-scheduler-secret",
     drainJobs: async () => ({ processed: 0 }),
@@ -91,7 +655,7 @@ describe("B1 consumer integration against embedded PostgreSQL", () => {
   it("migration repeatability, runtime privilege boundary, stable verified identity and private responses", async () => {
     expect(
       (await db.query("SELECT id FROM consumer.migrations")).rows,
-    ).toHaveLength(1);
+    ).toHaveLength(migrationManifest.length);
     expect(
       (
         await db.query(

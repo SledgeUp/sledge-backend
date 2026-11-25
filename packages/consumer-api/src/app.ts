@@ -22,11 +22,16 @@ import {
   type Catalog,
   type Principal,
   type ApiErrorCode,
+  practiceRoundInput,
+  practiceQuoteInput,
+  practiceAction,
+  practicePreferenceInput,
 } from "@vertigo/consumer-contracts";
 import type { Database } from "./db";
 import { resolvePrincipal, social, type VerifiedIdentity } from "./social";
 import { fixtureCatalog } from "./catalog";
 import type { WalletProofAdapter } from "./wallet-proof";
+import { practice } from "./practice";
 
 type Env = { Variables: { actor: Principal | null } };
 const statuses: Record<
@@ -45,6 +50,7 @@ const statuses: Record<
 };
 export type ApiOptions = {
   db?: Database;
+  practiceEnabled?: boolean;
   origin: string;
   authenticate: () => Promise<VerifiedIdentity | null>;
   jobSecret?: string;
@@ -64,6 +70,14 @@ export function createConsumerApi(options: ApiOptions) {
     return options.db;
   };
   const s = () => social(db(), options.origin, options.walletProof);
+  const p = () => {
+    if (!options.practiceEnabled)
+      throw new ConsumerError(
+        "UNAVAILABLE",
+        "Practice rounds are available in the sandbox environment.",
+      );
+    return practice(db());
+  };
   const actor = (c: { get: (key: "actor") => Principal | null }) => {
     const a = c.get("actor");
     if (!a) throw new ConsumerError("AUTH_REQUIRED", "Sign in to continue.");
@@ -131,6 +145,7 @@ export function createConsumerApi(options: ApiOptions) {
       !(
         method === "GET" &&
         (c.req.path === "/api/v1/groups" ||
+          c.req.path === "/api/v1/practice/discover" ||
           /^\/api\/v1\/groups\/[^/]+$/.test(c.req.path))
       )
     )
@@ -181,14 +196,18 @@ export function createConsumerApi(options: ApiOptions) {
       !!options.db &&
       !!(
         await db().query(
-          "SELECT 1 FROM consumer.migrations WHERE id='social_0001'",
+          "SELECT 1 FROM consumer.migrations WHERE id='social_0001' AND (NOT $1::boolean OR EXISTS (SELECT 1 FROM consumer.migrations WHERE id='social_0002_practice'))",
+          [!!options.practiceEnabled],
         )
       ).rows.length;
     if (!ready)
       throw new ConsumerError("UNAVAILABLE", "Consumer database is not ready.");
     return c.json({
       ok: true,
-      data: { ready: true, version: "b1-social-0.1" },
+      data: {
+        ready: true,
+        version: options.practiceEnabled ? "b2-practice-0.1" : "b1-social-0.1",
+      },
     });
   });
   app.get("/catalog", async (c) => {
@@ -474,6 +493,71 @@ export function createConsumerApi(options: ApiOptions) {
       throw new ConsumerError("UNAVAILABLE", "Domain job adapter not mounted.");
     return c.json({ ok: true, data: await options.drainJobs() });
   });
+  app.get("/practice/discover", async (c) =>
+    c.json({ ok: true, data: await p().discover(c.get("actor")) }),
+  );
+  app.get("/practice/groups/:id/rounds", async (c) =>
+    c.json({
+      ok: true,
+      data: await p().list(actor(c), id.parse(c.req.param("id"))),
+    }),
+  );
+  app.post("/practice/groups/:id/rounds", async (c) =>
+    c.json(
+      {
+        ok: true,
+        data: await p().create(
+          actor(c),
+          id.parse(c.req.param("id")),
+          await body(c, practiceRoundInput),
+        ),
+      },
+      201,
+    ),
+  );
+  app.get("/practice/rounds/:id", async (c) =>
+    c.json({
+      ok: true,
+      data: await p().get(actor(c), id.parse(c.req.param("id"))),
+    }),
+  );
+  app.post("/practice/rounds/:id/quote", async (c) => {
+    const q = await body(c, practiceQuoteInput);
+    return c.json({
+      ok: true,
+      data: await p().quote(
+        actor(c),
+        id.parse(c.req.param("id")),
+        q.side,
+        q.stake,
+      ),
+    });
+  });
+  app.post("/practice/rounds/:id/actions", async (c) =>
+    c.json({
+      ok: true,
+      data: await p().action(
+        actor(c),
+        id.parse(c.req.param("id")),
+        await body(c, practiceAction),
+      ),
+    }),
+  );
+  app.get("/practice/receipts", async (c) =>
+    c.json({ ok: true, data: await p().receipts(actor(c)) }),
+  );
+  app.get("/practice/preferences", async (c) =>
+    c.json({ ok: true, data: await p().preferences(actor(c)) }),
+  );
+  app.patch("/practice/preferences", async (c) =>
+    c.json({
+      ok: true,
+      data: await p().setPreferences(
+        actor(c),
+        (await body(c, practicePreferenceInput)).notifications,
+      ),
+    }),
+  );
   if (options.db) options.mountEconomics?.(app, options.db);
   return app;
 }

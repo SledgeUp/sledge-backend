@@ -1,6 +1,6 @@
 # Consumer MVP checklist
 
-Updated 23 November 2026. Track delivered work against the [team plan](TEAM_BUILD_PLAN.md) and [decision log](DECISION_LOG.md). Record evidence and joint approval at each checkpoint.
+Updated 25 November 2026. Track delivered work against the [team plan](TEAM_BUILD_PLAN.md) and [decision log](DECISION_LOG.md). Record evidence and joint approval at each checkpoint.
 
 ## C0 — decisions and interface freeze
 
@@ -25,7 +25,8 @@ Updated 23 November 2026. Track delivered work against the [team plan](TEAM_BUIL
 ## C2 — native pools and competitions
 
 - [ ] A: publication, participant-funded pools, competition entries/scoring, resolution, settlement and refunds.
-- [ ] B: creation and entry screens, team roster/answers, results, receipts, sharing and support.
+- [x] B: independent sandbox creation and entry screens, team roster/answers, results, receipts, sharing and support. PostgreSQL and authenticated browser walkthroughs passed ([B2 implementation and verification](engineer-b/B2_IMPLEMENTATION.md)).
+- [ ] B: replace practice adapter with A's approved economic read models, prepared actions, asset balances, authoritative receipts and jobs at integration.
 - [ ] Both: end-to-end pool and contest, one-sided/void/tie cases, conservation and dispute/access tests; freeze C3 execution contract.
 
 ## C3 — collaborative and external execution

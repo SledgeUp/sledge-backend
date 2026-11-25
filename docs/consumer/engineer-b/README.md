@@ -12,6 +12,7 @@ We are building the new consumer marketplace, not extending the hackathon pricin
 | [Fixture data](fixtures.json) | Three synthetic group scenarios plus separate sponsor example; illustrative inputs to reconcile with A |
 | [World/ENS inventory](WORLD_ENS_INVENTORY.md) | Existing integration surfaces to exclude from the new app, preserved legacy access and D08 obligations |
 | [B1 implementation](B1_IMPLEMENTATION.md) | Branch foundation, isolated setup, local commands, verification and integration checklist |
+| [B2 implementation](B2_IMPLEMENTATION.md) | Native pool and contest practice journeys, SQL migration, fixtures, tests and A2 reconciliation boundary |
 
 ## Founder-confirmed inputs
 
