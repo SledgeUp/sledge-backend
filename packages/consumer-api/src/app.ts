@@ -26,12 +26,15 @@ import {
   practiceQuoteInput,
   practiceAction,
   practicePreferenceInput,
+  parlayAction,
+  parlayReceiptAction,
 } from "@vertigo/consumer-contracts";
 import type { Database } from "./db";
 import { resolvePrincipal, social, type VerifiedIdentity } from "./social";
 import { fixtureCatalog } from "./catalog";
 import type { WalletProofAdapter } from "./wallet-proof";
 import { practice } from "./practice";
+import { parlayPractice } from "./parlay";
 
 type Env = { Variables: { actor: Principal | null } };
 const statuses: Record<
@@ -77,6 +80,28 @@ export function createConsumerApi(options: ApiOptions) {
         "Practice rounds are available in the sandbox environment.",
       );
     return practice(db());
+  };
+  const parlay = () => {
+    if (!options.practiceEnabled)
+      throw new ConsumerError(
+        "UNAVAILABLE",
+        "Parlay practice is available only in the sandbox.",
+      );
+    return parlayPractice(db());
+  };
+  const readCatalog = async () => {
+    try {
+      return catalogSchema.parse(
+        options.readPublicCatalog
+          ? await options.readPublicCatalog()
+          : fixtureCatalog(),
+      );
+    } catch {
+      throw new ConsumerError(
+        "UNAVAILABLE",
+        "The catalog could not be refreshed.",
+      );
+    }
   };
   const actor = (c: { get: (key: "actor") => Principal | null }) => {
     const a = c.get("actor");
@@ -196,7 +221,7 @@ export function createConsumerApi(options: ApiOptions) {
       !!options.db &&
       !!(
         await db().query(
-          "SELECT 1 FROM consumer.migrations WHERE id='social_0001' AND (NOT $1::boolean OR EXISTS (SELECT 1 FROM consumer.migrations WHERE id='social_0002_practice'))",
+          "SELECT 1 FROM consumer.migrations WHERE id='social_0001' AND EXISTS (SELECT 1 FROM consumer.migrations WHERE id='social_0003_parlay_practice') AND (NOT $1::boolean OR EXISTS (SELECT 1 FROM consumer.migrations WHERE id='social_0002_practice'))",
           [!!options.practiceEnabled],
         )
       ).rows.length;
@@ -206,7 +231,7 @@ export function createConsumerApi(options: ApiOptions) {
       ok: true,
       data: {
         ready: true,
-        version: options.practiceEnabled ? "b2-practice-0.1" : "b1-social-0.1",
+        version: options.practiceEnabled ? "b3-practice-0.1" : "b1-social-0.1",
       },
     });
   });
@@ -472,6 +497,38 @@ export function createConsumerApi(options: ApiOptions) {
   });
   app.get("/inbox", async (c) =>
     c.json({ ok: true, data: await s().inbox(actor(c)) }),
+  );
+  app.get("/parlay/drafts/:id", async (c) => {
+    const service = parlay(),
+      principal = actor(c),
+      draftId = id.parse(c.req.param("id"));
+    return c.json({
+      ok: true,
+      data: await service.read(principal, draftId, await readCatalog()),
+    });
+  });
+  app.post("/parlay/drafts/:id/actions", async (c) => {
+    const service = parlay(),
+      principal = actor(c),
+      draftId = id.parse(c.req.param("id"));
+    const action = await body(c, parlayAction);
+    return c.json({
+      ok: true,
+      data: await service.act(principal, draftId, action, await readCatalog()),
+    });
+  });
+  app.get("/parlay/receipts", async (c) =>
+    c.json({ ok: true, data: await parlay().listReceipts(actor(c)) }),
+  );
+  app.post("/parlay/receipts/:id/actions", async (c) =>
+    c.json({
+      ok: true,
+      data: await parlay().receiptAction(
+        actor(c),
+        id.parse(c.req.param("id")),
+        await body(c, parlayReceiptAction),
+      ),
+    }),
   );
   app.post("/inbox/:id/read", async (c) =>
     c.json({

@@ -12,7 +12,12 @@ import type {
   PracticeRound,
   PracticeQuote,
   PracticeReceipt,
+  ParlayAction,
+  ParlayWorkspace,
+  ParlayReceipt,
+  Draft,
 } from "@vertigo/consumer-contracts";
+import { fixtureCatalog } from "./catalog";
 
 // Auth is injected only by the test process; the deployed route always verifies Supabase.
 const origin = "http://127.0.0.1:3200";
@@ -592,6 +597,529 @@ const db: Database = {
   ...txAdapter(pg),
   transaction: (fn) => pg.transaction((p) => fn(txAdapter(p))),
 };
+describe("B3 collaborative slip practice", () => {
+  const draftPath = (id: string) => "/drafts/" + id;
+  const reviewPath = (id: string) => "/parlay/drafts/" + id;
+  const pick = (marketId: string, outcomeId: "yes" | "no" = "yes") => ({
+    sourceId: "vertigo-fixture",
+    marketId,
+    criteriaVersion: "1",
+    outcomeId,
+  });
+  const makeDraft = async (
+    host: string,
+    gid: string,
+    picks: ReturnType<typeof pick>[],
+  ) => {
+    const { id } = await success(host, "/drafts", "POST", {
+      groupId: gid,
+      name: "Shared cricket and football slip",
+    });
+    return (await success(host, draftPath(id) + "/revisions", "POST", {
+      revision: 1,
+      picks,
+    })) as Draft;
+  };
+  const invite = async (host: string, other: string, d: Draft) =>
+    success(host, draftPath(d.id) + "/collaborators", "POST", {
+      userId: (await success(other, "/me")).id,
+    });
+  const action = async (who: string, id: string, a: ParlayAction) =>
+    (await success(
+      who,
+      reviewPath(id) + "/actions",
+      "POST",
+      a,
+    )) as ParlayWorkspace;
+  const read = async (who: string, id: string) =>
+    (await success(who, reviewPath(id))) as ParlayWorkspace;
+  const binding = (w: ParlayWorkspace) => ({
+    reviewId: w.review!.id,
+    version: w.review!.version,
+  });
+  const choose = async (
+    who: string,
+    d: Draft,
+    w: ParlayWorkspace,
+    budget: 10 | 20 | null,
+    allowPartial = false,
+    shareProgress = false,
+  ) =>
+    action(who, d.id, {
+      ...binding(w),
+      type: "choose",
+      choice: budget === null ? "observer" : "participant",
+      budget,
+      allowPartial,
+      shareProgress,
+    });
+  const approve = async (who: string, d: Draft) => {
+    const w = await read(who, d.id);
+    return action(who, d.id, {
+      ...binding(w),
+      type: "approve",
+      quoteDigest: w.review!.myQuote!.digest,
+    });
+  };
+  const receiptAction = async (who: string, r: ParlayReceipt, a: unknown) =>
+    (await success(
+      who,
+      "/parlay/receipts/" + r.id + "/actions",
+      "POST",
+      a,
+    )) as ParlayReceipt;
+  it("collaborative revision, independently chosen budgets and exact consent, immutable lock, separate full and partial receipts", async () => {
+    const gid = await practiceGroup("b3-host", ["b3-friend"]);
+    let d = await makeDraft("b3-host", gid, [pick("cricket-180")]);
+    await invite("b3-host", "b3-friend", d);
+    d = await success("b3-friend", draftPath(d.id) + "/revisions", "POST", {
+      revision: d.revision,
+      picks: [pick("cricket-180"), pick("football-score")],
+    });
+    expect(d.picks.map((p) => p.contributorId)).toEqual([
+      (await success("b3-host", "/me")).id,
+      (await success("b3-friend", "/me")).id,
+    ]);
+    expect((await api("outsider", reviewPath(d.id))).status).toBe(404);
+    let w = await action("b3-host", d.id, {
+      type: "start",
+      revision: d.revision,
+    });
+    expect(w.capability.mode).toBe("individual-fixture");
+    w = await choose("b3-host", d, w, 10, false, false);
+    expect(
+      (
+        await api("b3-host", reviewPath(d.id) + "/actions", "POST", {
+          ...binding(w),
+          type: "approve",
+          quoteDigest: w.review!.myQuote!.digest,
+        })
+      ).status,
+    ).toBe(409);
+    const prior = w;
+    w = await choose("b3-friend", d, w, 20, true, true);
+    expect(
+      (
+        await api("b3-host", reviewPath(d.id) + "/actions", "POST", {
+          ...binding(prior),
+          type: "lock",
+        })
+      ).status,
+    ).toBe(409);
+    expect(w.review!.myQuote).toMatchObject({
+      budget: 20,
+      partialCost: 10,
+      partialGrossIfCorrect: 20,
+    });
+    expect(w.review!.participants.every((p) => !("budget" in p))).toBe(true);
+    expect(
+      (
+        await api("b3-friend", reviewPath(d.id) + "/actions", "POST", {
+          ...binding(w),
+          type: "approve",
+          quoteDigest: "0".repeat(64),
+        })
+      ).status,
+    ).toBe(409);
+    w = await approve("b3-host", d);
+    w = await action("b3-friend", d.id, { ...binding(w), type: "reject" });
+    expect(
+      (
+        await api("b3-host", reviewPath(d.id) + "/actions", "POST", {
+          ...binding(w),
+          type: "lock",
+        })
+      ).status,
+    ).toBe(409);
+    w = await choose("b3-friend", d, w, 20, true, true);
+    expect(w.review!.participants.every((p) => p.approval === "pending")).toBe(
+      true,
+    );
+    await approve("b3-host", d);
+    w = await approve("b3-friend", d);
+    w = await action("b3-host", d.id, { ...binding(w), type: "lock" });
+    expect(w.review!.status).toBe("locked");
+    expect(
+      (
+        await api("b3-host", draftPath(d.id) + "/revisions", "POST", {
+          revision: d.revision,
+          picks: [pick("football-score")],
+        })
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await api(
+          "b3-host",
+          draftPath(d.id) + "/collaborators/remove",
+          "POST",
+          { userId: (await success("b3-friend", "/me")).id },
+        )
+      ).status,
+    ).toBe(409);
+    w = await action("b3-host", d.id, { ...binding(w), type: "prepare" });
+    const h = w.review!.myReceipt!;
+    expect(h.status).toBe("reserved");
+    const repeated = await action("b3-host", d.id, {
+      ...binding(w),
+      type: "prepare",
+    });
+    expect(repeated.review!.myReceipt!.id).toBe(h.id);
+    w = await action("b3-friend", d.id, { ...binding(w), type: "prepare" });
+    const f = w.review!.myReceipt!;
+    expect(h.id).not.toBe(f.id);
+    expect(
+      (
+        await api("b3-host", "/parlay/receipts/" + f.id + "/actions", "POST", {
+          type: "recheck",
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await api("b3-host", "/parlay/receipts/" + h.id + "/actions", "POST", {
+          type: "submit",
+          scenario: "partial",
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await receiptAction("b3-host", h, {
+          type: "submit",
+          scenario: "filled",
+        })
+      ).status,
+    ).toBe("submitted");
+    expect(
+      (
+        await receiptAction("b3-host", h, {
+          type: "submit",
+          scenario: "no-fill",
+        })
+      ).scenario,
+    ).toBe("filled");
+    expect(
+      (
+        await receiptAction("b3-friend", f, {
+          type: "submit",
+          scenario: "partial",
+        })
+      ).status,
+    ).toBe("submitted");
+    expect(
+      (await receiptAction("b3-host", h, { type: "recheck" })).status,
+    ).toBe("filled");
+    expect(
+      (await receiptAction("b3-friend", f, { type: "recheck" })).status,
+    ).toBe("partial");
+    const fView = await read("b3-friend", d.id);
+    expect(
+      fView.review!.participants.find((p) => p.userId === d.ownerId)?.progress,
+    ).toBeNull();
+    w = await read("b3-host", d.id);
+    expect(
+      w.review!.participants.find((p) => p.userId !== d.ownerId)?.progress,
+    ).toBe("partial");
+    const privateAgain = await action("b3-friend", d.id, {
+      ...binding(w),
+      type: "share",
+      shareProgress: false,
+    });
+    w = await read("b3-host", d.id);
+    expect(
+      w.review!.participants.find((p) => p.userId !== d.ownerId)?.progress,
+    ).toBeNull();
+    expect(privateAgain.review!.myShareProgress).toBe(false);
+    w = await action("b3-host", d.id, { ...binding(w), type: "results" });
+    expect(w.review!.myReceipt).toMatchObject({
+      ownership: "individual",
+      actualCost: 10,
+      gross: 20,
+      net: 10,
+      status: "settled",
+    });
+    const friendReceipts = (await success(
+      "b3-friend",
+      "/parlay/receipts",
+    )) as ParlayReceipt[];
+    expect(friendReceipts).toHaveLength(1);
+    expect(friendReceipts[0]).toMatchObject({
+      actualCost: 10,
+      gross: 20,
+      net: 10,
+      status: "settled",
+    });
+    expect(
+      (await receiptAction("b3-friend", f, { type: "recheck" })).status,
+    ).toBe("settled");
+  });
+  it("unknown execution cannot be cancelled, owner can recover their own receipt after group removal", async () => {
+    const gid = await practiceGroup("b3-recovery-host", ["b3-recovery-friend"]);
+    const d = await makeDraft("b3-recovery-host", gid, [
+      pick("football-score", "no"),
+    ]);
+    await invite("b3-recovery-host", "b3-recovery-friend", d);
+    let w = await action("b3-recovery-host", d.id, {
+      type: "start",
+      revision: d.revision,
+    });
+    w = await choose("b3-recovery-host", d, w, null);
+    w = await choose("b3-recovery-friend", d, w, 10);
+    w = await approve("b3-recovery-friend", d);
+    w = await action("b3-recovery-host", d.id, { ...binding(w), type: "lock" });
+    expect(
+      (
+        await api("b3-recovery-host", reviewPath(d.id) + "/actions", "POST", {
+          ...binding(w),
+          type: "prepare",
+        })
+      ).status,
+    ).toBe(403);
+    w = await action("b3-recovery-friend", d.id, {
+      ...binding(w),
+      type: "prepare",
+    });
+    const r = w.review!.myReceipt!;
+    expect(
+      (
+        await receiptAction("b3-recovery-friend", r, {
+          type: "submit",
+          scenario: "unknown",
+        })
+      ).status,
+    ).toBe("unknown");
+    expect(
+      (
+        await api(
+          "b3-recovery-friend",
+          "/parlay/receipts/" + r.id + "/actions",
+          "POST",
+          { type: "cancel" },
+        )
+      ).status,
+    ).toBe(409);
+    await success(
+      "b3-recovery-host",
+      "/groups/" +
+        gid +
+        "/members/" +
+        (await success("b3-recovery-friend", "/me")).id +
+        "/remove",
+      "POST",
+    );
+    expect((await api("b3-recovery-friend", reviewPath(d.id))).status).toBe(
+      404,
+    );
+    w = await read("b3-recovery-host", d.id);
+    await action("b3-recovery-host", d.id, { ...binding(w), type: "results" });
+    const mine = (await success(
+      "b3-recovery-friend",
+      "/parlay/receipts",
+    )) as ParlayReceipt[];
+    expect(mine[0]).toMatchObject({
+      status: "unknown",
+      gross: null,
+      actualCost: null,
+    });
+    expect(
+      await receiptAction("b3-recovery-friend", r, { type: "recheck" }),
+    ).toMatchObject({ status: "lost", gross: 0, actualCost: 10, net: -10 });
+    expect(await success("b3-recovery-host", "/parlay/receipts")).toEqual([]);
+  });
+  it("invalidates reviewed revision and roster changes, rejects mixed/stale or unsupported catalog", async () => {
+    const gid = await practiceGroup("b3-stale", ["b3-stale-friend"]);
+    let d = await makeDraft("b3-stale", gid, [pick("cricket-180")]);
+    let w = await action("b3-stale", d.id, {
+      type: "start",
+      revision: d.revision,
+    });
+    w = await choose("b3-stale", d, w, 10);
+    w = await approve("b3-stale", d);
+    await invite("b3-stale", "b3-stale-friend", d);
+    expect((await read("b3-stale", d.id)).review!.status).toBe("cancelled");
+    expect((await read("b3-stale-friend", d.id)).review).toBeNull();
+    expect(
+      (
+        await api("b3-stale", reviewPath(d.id) + "/actions", "POST", {
+          ...binding(w),
+          type: "lock",
+        })
+      ).status,
+    ).toBe(409);
+    w = await action("b3-stale", d.id, { type: "start", revision: d.revision });
+    d = await success("b3-stale", draftPath(d.id) + "/revisions", "POST", {
+      revision: d.revision,
+      picks: [pick("football-score")],
+    });
+    expect((await read("b3-stale", d.id)).review!.status).toBe("stale");
+    expect(
+      (
+        await api("b3-stale", reviewPath(d.id) + "/actions", "POST", {
+          ...binding(w),
+          type: "lock",
+        })
+      ).status,
+    ).toBe(410);
+    d = await success("b3-stale", draftPath(d.id) + "/revisions", "POST", {
+      revision: d.revision,
+      picks: [
+        pick("football-score"),
+        { ...pick("external"), sourceId: "other-provider" },
+      ],
+    });
+    expect((await read("b3-stale", d.id)).capability.supported).toBe(false);
+    expect(
+      (
+        await api("b3-stale", reviewPath(d.id) + "/actions", "POST", {
+          type: "start",
+          revision: d.revision,
+        })
+      ).status,
+    ).toBe(400);
+    d = await success("b3-stale", draftPath(d.id) + "/revisions", "POST", {
+      revision: d.revision,
+      picks: [pick("football-score")],
+    });
+    w = await action("b3-stale", d.id, { type: "start", revision: d.revision });
+    await db.query(
+      "UPDATE consumer.parlay_reviews SET state=jsonb_set(state,'{expiresAt}',to_jsonb($2::text)) WHERE id=$1",
+      [w.review!.id, new Date(0).toISOString()],
+    );
+    expect((await read("b3-stale", d.id)).review!.status).toBe("expired");
+    expect(
+      (
+        await api("b3-stale", reviewPath(d.id) + "/actions", "POST", {
+          ...binding(w),
+          type: "choose",
+          choice: "participant",
+          budget: 10,
+          allowPartial: false,
+          shareProgress: false,
+        })
+      ).status,
+    ).toBe(410);
+    const live = fixtureCatalog();
+    const provider = createConsumerApi({
+      db,
+      origin,
+      practiceEnabled: true,
+      authenticate: async () => ({ subject: "b3-stale", sessionId: "session" }),
+      readPublicCatalog: async () => ({
+        ...live,
+        provenance: "live",
+        freshness: "fresh",
+        items: live.items.map((m) => ({ ...m, provenance: "provider" })),
+      }),
+    });
+    expect(
+      (
+        (await (
+          await provider.request("/api/v1" + reviewPath(d.id))
+        ).json()) as { data: ParlayWorkspace }
+      ).data.capability.supported,
+    ).toBe(false);
+  });
+  it("single prediction supports cancellation, no-fill, and void refund without a second ticket", async () => {
+    const gid = await practiceGroup("b3-single", []);
+    async function prepared(marketId: string) {
+      const d = await makeDraft("b3-single", gid, [pick(marketId)]);
+      let w = await action("b3-single", d.id, {
+        type: "start",
+        revision: d.revision,
+      });
+      w = await choose("b3-single", d, w, 20, true);
+      w = await approve("b3-single", d);
+      w = await action("b3-single", d.id, { ...binding(w), type: "lock" });
+      w = await action("b3-single", d.id, { ...binding(w), type: "prepare" });
+      return { d, w, r: w.review!.myReceipt! };
+    }
+    const a = await prepared("football-score");
+    expect(
+      await receiptAction("b3-single", a.r, { type: "cancel" }),
+    ).toMatchObject({ status: "cancelled", gross: 0, actualCost: 0 });
+    const b = await prepared("cricket-180");
+    await receiptAction("b3-single", b.r, {
+      type: "submit",
+      scenario: "no-fill",
+    });
+    expect(
+      await receiptAction("b3-single", b.r, { type: "recheck" }),
+    ).toMatchObject({ status: "no-fill", gross: 0, actualCost: 0, net: 0 });
+    const c = await prepared("tech-launch");
+    await receiptAction("b3-single", c.r, {
+      type: "submit",
+      scenario: "partial",
+    });
+    await receiptAction("b3-single", c.r, { type: "recheck" });
+    const w = await action("b3-single", c.d.id, {
+      ...binding(c.w),
+      type: "results",
+    });
+    expect(w.review!.myReceipt).toMatchObject({
+      status: "refunded",
+      actualCost: 10,
+      gross: 10,
+      net: 0,
+    });
+    expect(await success("b3-single", "/parlay/receipts")).toHaveLength(3);
+    const disabled = createConsumerApi({
+      db,
+      origin,
+      authenticate: async () => ({
+        subject: "b3-single",
+        sessionId: "session",
+      }),
+    });
+    expect((await disabled.request("/api/v1/parlay/receipts")).status).toBe(
+      503,
+    );
+  });
+  it("provides only authorized custom group pool questions for social combinations", async () => {
+    const gid = await practiceGroup("b3-native", ["b3-native-friend"]);
+    const hiddenGid = await practiceGroup("b3-hidden", []);
+    const pool = await createRound("b3-native", gid, practiceTerms());
+    const hidden = await createRound("b3-hidden", hiddenGid, practiceTerms());
+    let d = await makeDraft("b3-native", gid, [pick("cricket-180")]);
+    await invite("b3-native", "b3-native-friend", d);
+    const w = await read("b3-native-friend", d.id);
+    expect(w.nativeMarkets.map((m) => m.id)).toContain(pool.id);
+    expect(w.nativeMarkets.map((m) => m.id)).not.toContain(hidden.id);
+    const custom = w.nativeMarkets.find((m) => m.id === pool.id)!;
+    d = await success(
+      "b3-native-friend",
+      draftPath(d.id) + "/revisions",
+      "POST",
+      {
+        revision: d.revision,
+        picks: [
+          pick("cricket-180"),
+          {
+            sourceId: custom.sourceId,
+            marketId: custom.id,
+            criteriaVersion: custom.criteriaVersion,
+            outcomeId: "yes",
+          },
+        ],
+      },
+    );
+    expect(d.picks).toHaveLength(2);
+    const mixed = await read("b3-native", d.id);
+    expect(mixed.capability).toMatchObject({
+      supported: false,
+      mode: "read-only",
+    });
+    expect(mixed.capability.reason).toContain("Mixed sources");
+    expect(
+      (
+        await api("b3-native", reviewPath(d.id) + "/actions", "POST", {
+          type: "start",
+          revision: d.revision,
+        })
+      ).status,
+    ).toBe(400);
+  });
+});
 const as = (subject: string | null, sessionId = "session") =>
   createConsumerApi({
     db,

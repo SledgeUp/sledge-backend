@@ -290,6 +290,12 @@ export function social(
           [id, userId],
         );
         await tx.query(
+          `UPDATE consumer.parlay_reviews r SET version=version+1,state=jsonb_set(state,'{status}','"cancelled"')
+            WHERE state->>'status'='collecting' AND draft_id IN
+            (SELECT d.id FROM consumer.drafts d LEFT JOIN consumer.draft_collaborators dc ON dc.draft_id=d.id WHERE d.group_id=$1 AND (d.created_by=$2 OR dc.user_id=$2))`,
+          [id, userId],
+        );
+        await tx.query(
           "DELETE FROM consumer.draft_collaborators WHERE user_id=$2 AND draft_id IN (SELECT id FROM consumer.drafts WHERE group_id=$1)",
           [id, userId],
         );
@@ -636,6 +642,7 @@ export function social(
         const d = await draftContext(tx, actor, id);
         if (d.created_by !== actor.userId)
           fail("FORBIDDEN", "Only the draft creator can add collaborators.");
+        await assertDraftEditable(tx, id);
         await activeMember(tx, d.group_id, userId);
         if (userId === actor.userId)
           fail("INVALID_INPUT", "You already own this draft.");
@@ -643,13 +650,15 @@ export function social(
           "INSERT INTO consumer.draft_collaborators(draft_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING user_id",
           [id, userId],
         );
-        if (r.rows.length)
+        if (r.rows.length) {
+          await invalidateParlayReview(tx, id);
           await notifyMember(tx, {
             userId,
             groupId: d.group_id,
             factId: "draft:" + id,
             message: "You were invited to a shared draft.",
           });
+        }
         return { id };
       });
     },
@@ -658,10 +667,12 @@ export function social(
         const d = await draftContext(tx, actor, id);
         if (d.created_by !== actor.userId)
           fail("FORBIDDEN", "Only the draft creator can remove collaborators.");
-        await tx.query(
-          "DELETE FROM consumer.draft_collaborators WHERE draft_id=$1 AND user_id=$2",
+        await assertDraftEditable(tx, id);
+        const removed = await tx.query(
+          "DELETE FROM consumer.draft_collaborators WHERE draft_id=$1 AND user_id=$2 RETURNING user_id",
           [id, userId],
         );
+        if (removed.rows.length) await invalidateParlayReview(tx, id);
         return { id };
       });
     },
@@ -673,6 +684,7 @@ export function social(
     ) {
       return db.transaction(async (tx) => {
         const d = await readDraft(tx, actor, id);
+        await assertDraftEditable(tx, id);
         if (d.revision !== revision)
           fail("CONFLICT", "This draft changed. Reload before editing.");
         // Retain authorship for unchanged picks. Users may edit/remove only their own picks.
@@ -745,6 +757,25 @@ function draftDigest(picks: DraftPick[]) {
         p.contributorId,
       ]),
     ]),
+  );
+}
+async function assertDraftEditable(tx: Tx, id: string) {
+  if (
+    await first(
+      tx,
+      "SELECT 1 FROM consumer.parlay_reviews WHERE draft_id=$1 AND state->>'status'='locked'",
+      [id],
+    )
+  )
+    fail(
+      "CONFLICT",
+      "This practice slip is locked. Create a new draft for different selections.",
+    );
+}
+async function invalidateParlayReview(tx: Tx, id: string) {
+  await tx.query(
+    "UPDATE consumer.parlay_reviews SET version=version+1,state=jsonb_set(state,'{status}','\"cancelled\"') WHERE draft_id=$1 AND state->>'status'='collecting'",
+    [id],
   );
 }
 async function draftContext(tx: Tx, actor: Actor, id: string) {

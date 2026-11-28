@@ -1,7 +1,11 @@
 import type { Catalog } from "@vertigo/consumer-contracts";
 // Explicit design fixtures, not sourced live markets; no financial execution path.
 export function fixtureCatalog(): Catalog {
-  const closeAt = "2026-12-05T12:00:00Z";
+  // Rolling fictional catalog; the practice review freezes its displayed close and expiry.
+  const today = new Date();
+  const closeAt = new Date(
+    Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 15, 12),
+  ).toISOString();
   const rows = [
     [
       "cricket-180",
@@ -43,7 +47,7 @@ export function fixtureCatalog(): Catalog {
   return {
     provenance: "fixture",
     freshness: "fixture",
-    asOf: "2026-11-23T00:00:00Z",
+    asOf: today.toISOString(),
     executionEnabled: false,
     items: rows.map(([id, category, title, description]) => ({
       id,
