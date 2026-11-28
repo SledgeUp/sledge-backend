@@ -1,5 +1,6 @@
 import { z } from "zod";
 export * from "./practice";
+export * from "./parlay";
 
 // Candidate B-owned social boundary; the joint financial contract is not frozen.
 export const socialVersion = "b1-social-0.1" as const;
@@ -108,6 +109,11 @@ export const catalogItem = z
     id: z.string().min(1).max(100),
     sourceId: z.string().min(1).max(100),
     sourceLabel: z.string().min(1).max(100),
+    sourceUrl: z
+      .string()
+      .url()
+      .refine((v) => v.startsWith("https://"))
+      .optional(),
     criteriaVersion: z.string().min(1).max(100),
     title: z.string().min(1).max(300),
     category: z.string().min(1).max(80),

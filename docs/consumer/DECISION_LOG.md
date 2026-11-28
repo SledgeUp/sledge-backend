@@ -67,7 +67,7 @@ Record D02/D03 product rules and ownership together. No temporary assumption in 
 | C0 | FOUNDER INPUTS RECORDED / NOT FROZEN | D01–D07 minimum decisions, provider capability/ownership alternatives, stack, approved schema/fixtures v0.1, migration/lock order, owners and budget |
 | C1 | B1 AUTH/GROUP VERIFIED; JOINT OPEN | Merged SHA, two-user auth/group/catalog/ledger proof with real PostgreSQL, isolated build, native/contest rules freeze |
 | C2 | B2 PRACTICE VERIFIED; JOINT OPEN | Merged SHA, native and competition result/conservation proof, permissions/void, approved C3 provider/draft/consent/ownership contract |
-| C3 | NOT STARTED | Merged SHA, actual supported provider evidence and ownership mode, recovery/settlement tests, explicit limitations, C4 release config |
+| C3 | B3 PRACTICE VERIFIED; JOINT OPEN | Merged SHA, actual supported provider evidence and ownership mode, recovery/settlement tests, explicit limitations, C4 release config |
 | C4 | NOT STARTED | Merged SHA, release/QA/restore/reconciliation, user walkthroughs, operational roles, pilot label, outstanding funded prerequisites |
 | Funded release | NOT AUTHORIZED | Selected and demonstrated custody/funding/provider permissions, real authorized lifecycle and reconciliation, limits/support/security and release approval |
 

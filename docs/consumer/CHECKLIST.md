@@ -1,6 +1,6 @@
 # Consumer MVP checklist
 
-Updated 25 November 2026. Track delivered work against the [team plan](TEAM_BUILD_PLAN.md) and [decision log](DECISION_LOG.md). Record evidence and joint approval at each checkpoint.
+Updated 28 November 2026. Track delivered work against the [team plan](TEAM_BUILD_PLAN.md) and [decision log](DECISION_LOG.md). Record evidence and joint approval at each checkpoint.
 
 ## C0 — decisions and interface freeze
 
@@ -32,7 +32,8 @@ Updated 25 November 2026. Track delivered work against the [team plan](TEAM_BUIL
 ## C3 — collaborative and external execution
 
 - [ ] A: supported venue eligibility, quotes/orders, financial intent, consent, allocation, actual receipts and reconciliation.
-- [ ] B: collaborative drafts, revisions, invitations, individual approval, funding screens, tracking and recovery.
+- [x] B: independent sandbox collaborative slips, individual/social participation, exact review and approval, lock, individual ticket preparation, tracking, outcome/receipt and recovery; [B3 evidence](engineer-b/B3_IMPLEMENTATION.md).
+- [ ] B: integrate A's provider account authorization, eligibility, authoritative quotes, funding and execution/receipt interfaces. Jointly owned execution only if proven supported.
 - [ ] Both: provider-backed execution evidence, distinct joint or individual ownership labels, stale quotes, no fill/partial fill, ambiguous submission, unsupported combos and actual settlement. Record unavailable capabilities explicitly.
 
 ## C4 — closed-pilot release
