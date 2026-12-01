@@ -1,0 +1,165 @@
+{
+ "_meta": {
+  "url": "https://api.elections.kalshi.com/trade-api/v2/markets?event_ticker=KXWTESTMATCH-26DEC090300INDRSA",
+  "ts_utc": "2026-12-01T09:01:59Z",
+  "auth": "none"
+ },
+ "response": {
+  "cursor": "",
+  "markets": [
+   {
+    "can_close_early": true,
+    "close_time": "2026-12-16T08:00:00Z",
+    "created_time": "2026-11-25T01:01:06.14405Z",
+    "custom_strike": {
+     "cricket_team": "896aab5c-4866-463b-a5fb-7c2977c2dbb7"
+    },
+    "early_close_condition": "This market will close and expire after a winner is declared.",
+    "event_ticker": "KXWTESTMATCH-26DEC090300INDRSA",
+    "exchange_index": 0,
+    "expected_expiration_time": "2026-12-14T08:00:00Z",
+    "expiration_value": "",
+    "last_price_dollars": "0.0000",
+    "latest_expiration_time": "2026-12-16T08:00:00Z",
+    "market_type": "binary",
+    "no_ask_dollars": "0.9500",
+    "no_bid_dollars": "0.1000",
+    "no_sub_title": "South Africa",
+    "notional_value_dollars": "1.0000",
+    "occurrence_datetime": "2026-12-14T08:00:00Z",
+    "open_interest_fp": "0.00",
+    "open_time": "2026-11-25T01:10:00Z",
+    "previous_price_dollars": "0.0000",
+    "previous_yes_ask_dollars": "0.9100",
+    "previous_yes_bid_dollars": "0.0600",
+    "price_level_structure": "linear_cent",
+    "price_ranges": [
+     {
+      "end": "1.0000",
+      "start": "0.0000",
+      "step": "0.0100"
+     }
+    ],
+    "result": "",
+    "rules_primary": "If South Africa wins the South Africa vs India women's professional Test series cricket match originally scheduled for Dec 9, 2026 at 3:00 AM EST, then the market resolves to Yes.",
+    "rules_secondary": "If the match ends in a draw or tie, the market titled \"Draw/Tie\" will resolve Yes.\nIf the match is cancelled prior to scheduled commencement, or is abandoned prior to the toss (i.e. the toss does not occur) and no\nofficial result is declared by the governing body, then all markets will resolve to a fair market price.\nIf the match is delayed for more than 5 days from its original scheduled start time before commencement, then all markets will resolve to a fair market price.\nIf the match is abandoned after the toss has occurred, markets will resolve based on the official result recorded by the governing body of the relevant competition.\n\nKalshi is not affiliated, associated, authorized, endorsed by, or in any way officially connected with the Governing League. All trademarks, logos, and brand names are the property of their respective owners.",
+    "settlement_bounds_type": "default",
+    "settlement_timer_seconds": 240,
+    "status": "active",
+    "strike_type": "structured",
+    "ticker": "KXWTESTMATCH-26DEC090300INDRSA-RSA",
+    "title": "South Africa wins",
+    "updated_time": "2026-11-30T23:35:30.255861Z",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "0.00",
+    "yes_ask_dollars": "0.9000",
+    "yes_ask_size_fp": "1.00",
+    "yes_bid_dollars": "0.0500",
+    "yes_bid_size_fp": "12.00",
+    "yes_sub_title": "South Africa"
+   },
+   {
+    "can_close_early": true,
+    "close_time": "2026-12-16T08:00:00Z",
+    "created_time": "2026-11-25T01:01:06.14405Z",
+    "custom_strike": {
+     "cricket_team": "b3a189ad-67df-4fa6-925a-b42280974701"
+    },
+    "early_close_condition": "This market will close and expire after a winner is declared.",
+    "event_ticker": "KXWTESTMATCH-26DEC090300INDRSA",
+    "exchange_index": 0,
+    "expected_expiration_time": "2026-12-14T08:00:00Z",
+    "expiration_value": "",
+    "last_price_dollars": "0.0000",
+    "latest_expiration_time": "2026-12-16T08:00:00Z",
+    "market_type": "binary",
+    "no_ask_dollars": "0.9500",
+    "no_bid_dollars": "0.1000",
+    "no_sub_title": "India",
+    "notional_value_dollars": "1.0000",
+    "occurrence_datetime": "2026-12-14T08:00:00Z",
+    "open_interest_fp": "0.00",
+    "open_time": "2026-11-25T01:10:00Z",
+    "previous_price_dollars": "0.0000",
+    "previous_yes_ask_dollars": "0.9100",
+    "previous_yes_bid_dollars": "0.0600",
+    "price_level_structure": "linear_cent",
+    "price_ranges": [
+     {
+      "end": "1.0000",
+      "start": "0.0000",
+      "step": "0.0100"
+     }
+    ],
+    "result": "",
+    "rules_primary": "If India wins the South Africa vs India women's professional Test series cricket match originally scheduled for Dec 9, 2026 at 3:00 AM EST, then the market resolves to Yes.",
+    "rules_secondary": "If the match ends in a draw or tie, the market titled \"Draw/Tie\" will resolve Yes.\nIf the match is cancelled prior to scheduled commencement, or is abandoned prior to the toss (i.e. the toss does not occur) and no\nofficial result is declared by the governing body, then all markets will resolve to a fair market price.\nIf the match is delayed for more than 5 days from its original scheduled start time before commencement, then all markets will resolve to a fair market price.\nIf the match is abandoned after the toss has occurred, markets will resolve based on the official result recorded by the governing body of the relevant competition.\n\nKalshi is not affiliated, associated, authorized, endorsed by, or in any way officially connected with the Governing League. All trademarks, logos, and brand names are the property of their respective owners.",
+    "settlement_bounds_type": "default",
+    "settlement_timer_seconds": 240,
+    "status": "active",
+    "strike_type": "structured",
+    "ticker": "KXWTESTMATCH-26DEC090300INDRSA-IND",
+    "title": "India wins",
+    "updated_time": "2026-11-30T23:35:30.255861Z",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "0.00",
+    "yes_ask_dollars": "0.9000",
+    "yes_ask_size_fp": "1.00",
+    "yes_bid_dollars": "0.0500",
+    "yes_bid_size_fp": "3.00",
+    "yes_sub_title": "India"
+   },
+   {
+    "can_close_early": true,
+    "close_time": "2026-12-16T08:00:00Z",
+    "created_time": "2026-11-25T01:01:06.14405Z",
+    "custom_strike": {
+     "cricket_team": "149921a6-2dfe-4955-bf3d-f1abf9dd64ac"
+    },
+    "early_close_condition": "This market will close and expire after a winner is declared.",
+    "event_ticker": "KXWTESTMATCH-26DEC090300INDRSA",
+    "exchange_index": 0,
+    "expected_expiration_time": "2026-12-14T08:00:00Z",
+    "expiration_value": "",
+    "last_price_dollars": "0.0000",
+    "latest_expiration_time": "2026-12-16T08:00:00Z",
+    "market_type": "binary",
+    "no_ask_dollars": "0.9500",
+    "no_bid_dollars": "0.1000",
+    "no_sub_title": "Draw/Tie",
+    "notional_value_dollars": "1.0000",
+    "occurrence_datetime": "2026-12-14T08:00:00Z",
+    "open_interest_fp": "0.00",
+    "open_time": "2026-11-25T01:10:00Z",
+    "previous_price_dollars": "0.0000",
+    "previous_yes_ask_dollars": "0.9400",
+    "previous_yes_bid_dollars": "0.0600",
+    "price_level_structure": "linear_cent",
+    "price_ranges": [
+     {
+      "end": "1.0000",
+      "start": "0.0000",
+      "step": "0.0100"
+     }
+    ],
+    "result": "",
+    "rules_primary": "If South Africa and India draw or tie in the South Africa vs India women's professional Test series cricket match originally scheduled for Dec 9, 2026 at 3:00 AM EST, then the market resolves to Yes.",
+    "rules_secondary": "If the match ends in a draw or tie, the market titled \"Draw/Tie\" will resolve Yes.\nIf the match is cancelled prior to scheduled commencement, or is abandoned prior to the toss (i.e. the toss does not occur) and no\nofficial result is declared by the governing body, then all markets will resolve to a fair market price.\nIf the match is delayed for more than 5 days from its original scheduled start time before commencement, then all markets will resolve to a fair market price.\nIf the match is abandoned after the toss has occurred, markets will resolve based on the official result recorded by the governing body of the relevant competition.\n\nKalshi is not affiliated, associated, authorized, endorsed by, or in any way officially connected with the Governing League. All trademarks, logos, and brand names are the property of their respective owners.",
+    "settlement_bounds_type": "default",
+    "settlement_timer_seconds": 240,
+    "status": "active",
+    "strike_type": "structured",
+    "ticker": "KXWTESTMATCH-26DEC090300INDRSA-TIE",
+    "title": "Draw/Tie wins",
+    "updated_time": "2026-11-30T23:35:30.255861Z",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "0.00",
+    "yes_ask_dollars": "0.9000",
+    "yes_ask_size_fp": "2.00",
+    "yes_bid_dollars": "0.0500",
+    "yes_bid_size_fp": "1.00",
+    "yes_sub_title": "Draw/Tie"
+   }
+  ]
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "_meta": {
+  "note": "Response headers from unauthenticated Kalshi GETs on 2026-12-01 ~08:59-09:02Z; file name encodes path"
+ },
+ "headers": {
+  "k_hdr_events_multivariate_limit_20.txt": [
+   "HTTP/2 200",
+   "x-ratelimit-cost: 10",
+   "x-ratelimit-limit: 600"
+  ],
+  "k_hdr_exchange_status.txt": [
+   "HTTP/2 200",
+   "cache-control: public, max-age=1"
+  ],
+  "k_hdr_markets_event_ticker_KXT20MATCH-26DEC020315ENGAUS.txt": [
+   "HTTP/2 200",
+   "cache-control: public, max-age=15"
+  ],
+  "k_hdr_markets_event_ticker_KXWTESTMATCH-26DEC090300INDRSA.txt": [
+   "HTTP/2 200",
+   "cache-control: public, max-age=15"
+  ],
+  "k_hdr_multivariate_event_collections_limit_50.txt": [
+   "HTTP/2 200",
+   "x-ratelimit-cost: 10",
+   "x-ratelimit-limit: 600"
+  ],
+  "k_hdr_search_filters_by_sport.txt": [
+   "HTTP/2 200",
+   "cache-control: public, max-age=5"
+  ],
+  "k_hdr_search_tags_by_categories.txt": [
+   "HTTP/2 200",
+   "x-ratelimit-cost: 10",
+   "x-ratelimit-limit: 600"
+  ],
+  "k_hdr_series_category_Sports.txt": [
+   "HTTP/2 200",
+   "cache-control: public, max-age=15"
+  ]
+ }
+}

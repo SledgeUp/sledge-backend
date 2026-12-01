@@ -9,8 +9,8 @@ Updated 28 November 2026. Track delivered work against the [team plan](TEAM_BUIL
 - [x] Founder: cricket/football initial tests, all categories roadmap, crypto-first, creator fee share, Base-first replaceable chain architecture, two-week target and low-cost infrastructure.
 - [x] B: [C0 handoff](engineer-b/README.md): platform proposal, access/roles and data boundary, three synthetic scenarios, clickable prototype and World/ENS inventory. Fixture/state checks completed; browser/user research and executable schema freeze pending.
 - [ ] B: recruit first three hosts after complete MVP.
-- [ ] A: exact pooled stake/refund, competition scoring/tie/prize and owner-share fixtures.
-- [ ] A: verify one venue's catalog, quotes, execution, settlement and joint versus individual ownership.
+- [x] A: exact pooled stake/refund, competition scoring/tie/prize and owner-share fixtures. ([C0 economics](engineer-a/c0/C0_ECONOMICS.md), [fixtures](engineer-a/c0/economics/c0-fixtures.json); proposal pending joint freeze)
+- [ ] A: verify one venue's catalog, quotes, execution, settlement and joint versus individual ownership. (Research done: [Overtime V2 on Base](engineer-a/c0/C0_VENUES.md) proposed, vault-held joint ticket verified in source. Live quotes and execution need Overtime's approved API key.)
 - [ ] Both: finalize engineering details for funding/ownership, resolution, privacy, provider, infrastructure and shared contract under approved D01–D07.
 - [ ] Both: freeze [shared contract](SHARED_CONTRACT.md), runtime schemas, ledger/access ports, fixtures, migration and test strategy.
 
@@ -45,7 +45,7 @@ Updated 28 November 2026. Track delivered work against the [team plan](TEAM_BUIL
 
 ## Legacy isolation
 
-- [ ] A: exclude 1inch and Uniswap from consumer dependencies.
+- [x] A: exclude 1inch and Uniswap from consumer dependencies. (Verified by [check-consumer-isolation.mjs](engineer-a/c0/check-consumer-isolation.mjs); B to wire into consumer CI)
 - [ ] B: exclude World and ENS from consumer dependencies; integrate shared root configuration.
 - [ ] Both: D08, refresh outstanding positions/votes and verify claim/resolution access before irreversible cleanup.
 - [ ] Both: retain required legacy operational paths until retirement is agreed.

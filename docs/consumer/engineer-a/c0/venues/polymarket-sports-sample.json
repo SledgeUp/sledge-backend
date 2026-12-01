@@ -1,0 +1,337 @@
+{
+ "_meta": {
+  "source": "Wayback Machine archived copy (NOT a live probe)",
+  "archived_url": "https://web.archive.org/web/20261121204221id_/https://gamma-api.polymarket.com/sports",
+  "original_url": "https://gamma-api.polymarket.com/sports",
+  "archive_capture_utc": "2026-11-21T20:42:21Z",
+  "fetched_from_archive_utc": "2026-12-01T09:1xZ",
+  "why_not_live": "All *.polymarket.com hostnames returned DNS REFUSED from this research network on 2026-12-01 (nslookup via 8.8.8.8); no circumvention attempted.",
+  "note": "/sports lists configured sport/league metadata, not open markets. Tag 517 appears on cricket leagues; it does not prove markets are currently open."
+ },
+ "total_entries": 496,
+ "cricket_like_sport_codes": [
+  "cricadt10",
+  "cricpakt20cup",
+  "cricps",
+  "cricpsl",
+  "cricsa20",
+  "cricsm",
+  "cricss",
+  "cricdhakadpl",
+  "crict20blast",
+  "crictopend",
+  "cricilt20",
+  "cricipl",
+  "cricmlc",
+  "crict20lpl",
+  "cricthunderbolt",
+  "crickcct20",
+  "cricdpl",
+  "cricassam",
+  "crickcl",
+  "cricetpl",
+  "crictnpl",
+  "cricupt20",
+  "crict20max",
+  "cricodcw",
+  "cricshield",
+  "cricsherepunjab",
+  "cricdplw",
+  "cricnrwt10",
+  "cricecspt",
+  "cricmajort20",
+  "cricomand50",
+  "cricwncl",
+  "crint",
+  "cricmcat20",
+  "cricwbbl",
+  "crichksixes",
+  "cricwcl",
+  "cricnpl",
+  "cricranji",
+  "crichundred",
+  "crichundredw",
+  "cricecsch",
+  "cricecseng",
+  "cricmaharani",
+  "cricmukono",
+  "crickerala",
+  "cricjclt10",
+  "cricppl",
+  "cricfalcons",
+  "cricinterprov",
+  "cricbpl",
+  "crichkt20w",
+  "criclcl",
+  "cricnt20c",
+  "cricbbl",
+  "cricodc",
+  "criccsat20w",
+  "criccpl",
+  "cricjcl",
+  "cricshpageeza",
+  "cricmaharaja",
+  "criccoppat10",
+  "cricecsbg",
+  "cricnsk",
+  "cricapl",
+  "crickpl",
+  "cricgsl",
+  "cricodcl2w",
+  "cricgermant10",
+  "crictelangana",
+  "creng",
+  "crict20blastl2w",
+  "crict20blastw",
+  "crict20plw",
+  "crafgwi20",
+  "craus",
+  "crban",
+  "crbtnmlyhkg20",
+  "crictbcl",
+  "crind",
+  "crpak",
+  "crsou",
+  "crnew",
+  "cru19wc",
+  "cruae",
+  "crwncl",
+  "crwpl20",
+  "crwt20wcgq",
+  "odi",
+  "t20",
+  "test",
+  "ipl"
+ ],
+ "cricket_count": 92,
+ "sample_cricket_entries": [
+  {
+   "id": 134,
+   "sport": "cricipl",
+   "name": "Indian Premier League",
+   "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/league-icons/cricipl-a905c278.png",
+   "resolution": "https://www.espncricinfo.com/",
+   "ordering": "home",
+   "tags": "1,100639,517,101988",
+   "primaryTagId": 101988,
+   "series": "11213",
+   "createdAt": "2026-02-23T16:28:33.246972Z"
+  },
+  {
+   "id": 135,
+   "sport": "cricbbl",
+   "name": "Big Bash League",
+   "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/league-icons/cricbbl.png",
+   "resolution": "https://www.espncricinfo.com/",
+   "ordering": "home",
+   "tags": "1,100639,517,102813",
+   "primaryTagId": 102813,
+   "series": "10449",
+   "createdAt": "2026-02-23T16:28:33.769301Z"
+  },
+  {
+   "id": 41,
+   "sport": "odi",
+   "name": "ODI",
+   "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/league-icons/odi.png",
+   "resolution": "https://www.icc-cricket.com/fixtures-results",
+   "ordering": "home",
+   "tags": "1,517,100639,102815",
+   "primaryTagId": 102815,
+   "series": "10451",
+   "createdAt": "2025-11-07T21:07:07.519361Z"
+  },
+  {
+   "id": 42,
+   "sport": "t20",
+   "name": "T20 Internationals",
+   "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/league-icons/t20.png",
+   "resolution": "https://www.icc-cricket.com/fixtures-results",
+   "ordering": "home",
+   "tags": "1,517,100639,102810",
+   "primaryTagId": 102810,
+   "series": "10445",
+   "createdAt": "2025-11-07T21:07:34.756933Z"
+  },
+  {
+   "id": 75,
+   "sport": "test",
+   "name": "Test Cricket",
+   "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/league-icons/test.png",
+   "resolution": "https://www.icc-cricket.com/fixtures-results",
+   "ordering": "home",
+   "tags": "1,517,100639,102842",
+   "primaryTagId": 102842,
+   "series": "10661",
+   "createdAt": "2025-11-21T15:51:37.766398Z"
+  },
+  {
+   "id": 5,
+   "sport": "ipl",
+   "name": "IPL",
+   "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/league-icons/ipl.png",
+   "resolution": "https://www.iplt20.com/",
+   "ordering": "home",
+   "tags": "1,101977,100639,517,518",
+   "primaryTagId": 101977,
+   "series": "44",
+   "createdAt": "2025-11-05T19:27:45.399303Z"
+  }
+ ],
+ "football_entries_found": [
+  {
+   "sport": "lal",
+   "name": "LaLiga",
+   "series": "10193",
+   "tags": "1,780,100639,100350",
+   "resolution": "https://www.laliga.com/en-GB"
+  },
+  {
+   "sport": "elc",
+   "name": "EFL Championship",
+   "series": "10355",
+   "tags": "1,100639,100350,102643",
+   "resolution": "https://www.efl.com/"
+  },
+  {
+   "sport": "ere",
+   "name": "Eredivisie",
+   "series": "10286",
+   "tags": "1,100639,100350,101735",
+   "resolution": "https://eredivisie.eu/competition/"
+  },
+  {
+   "sport": "isl1",
+   "name": "Besta deild karla",
+   "series": "11865",
+   "tags": "1,100639,100350,105244",
+   "resolution": "https://www.ksi.is/"
+  },
+  {
+   "sport": "efl",
+   "name": "EFL CUP",
+   "series": "10329",
+   "tags": "1,100639,100350,102525",
+   "resolution": "https://www.efl.com/"
+  },
+  {
+   "sport": "dfb",
+   "name": "DFB-Pokal",
+   "series": "10317",
+   "tags": "1,100639,100350,102154",
+   "resolution": "https://www.dfb.de/dfb-pokal/"
+  },
+  {
+   "sport": "fifwc",
+   "name": "World Cup",
+   "series": "11433",
+   "tags": "1,100639,100350,102232",
+   "resolution": "https://www.fifa.com/fifaplus/en/tournaments/mens/worldcup"
+  },
+  {
+   "sport": "fl1",
+   "name": "Ligue 1",
+   "series": "10195",
+   "tags": "1,100639,102070,100350",
+   "resolution": "https://ligue1.com/en"
+  },
+  {
+   "sport": "bun",
+   "name": "Bundesliga",
+   "series": "10194",
+   "tags": "1,1494,100639,100350",
+   "resolution": "https://www.bundesliga.com/en/bundesliga"
+  },
+  {
+   "sport": "cdr",
+   "name": "Copa del Rey",
+   "series": "10316",
+   "tags": "1,100639,100350,101783",
+   "resolution": "https://www.laliga.com/en-GB/copa-del-rey"
+  },
+  {
+   "sport": "wsl",
+   "name": "Women's Super League",
+   "series": "12596",
+   "tags": "1,100639,100350,105959",
+   "resolution": "https://www.wslfootball.com/"
+  },
+  {
+   "sport": "acle",
+   "name": "AFC Champions League Elite",
+   "series": "11644",
+   "tags": "1,100639,100350,104937",
+   "resolution": "https://www.the-afc.com/"
+  },
+  {
+   "sport": "por",
+   "name": "Primeira Liga",
+   "series": "10330",
+   "tags": "1,100639,100350,101772",
+   "resolution": "https://www.ligaportugal.pt/"
+  },
+  {
+   "sport": "afcl",
+   "name": "AFC Champions League Elite",
+   "series": "11644",
+   "tags": "1,100639,100350,104937",
+   "resolution": "https://www.the-afc.com/"
+  },
+  {
+   "sport": "fifa",
+   "name": "EA Sports FC",
+   "series": "10428",
+   "tags": "1,64,102751,100639",
+   "resolution": "https://liquipedia.net/easportsfc/Main_Page"
+  },
+  {
+   "sport": "fifaw",
+   "name": "FIFA Women's World Cup",
+   "series": "11448",
+   "tags": "1,100639,100350,104329",
+   "resolution": "https://www.fifa.com/fifaplus/en/tournaments/womens/womensworldcup"
+  },
+  {
+   "sport": "mls",
+   "name": "MLS",
+   "series": "10189",
+   "tags": "1,100639,100350,100100",
+   "resolution": "https://www.mls.com/"
+  },
+  {
+   "sport": "sea",
+   "name": "Serie A",
+   "series": "10203",
+   "tags": "1,100639,101962,100350,100618",
+   "resolution": "https://www.legaseriea.it/en"
+  },
+  {
+   "sport": "uel",
+   "name": "UEFA Europa League",
+   "series": "10209",
+   "tags": "1,100639,101787,100350",
+   "resolution": "https://www.uefa.com/uefaeuropaleague/"
+  },
+  {
+   "sport": "uwcl",
+   "name": "UEFA Women's Champions League",
+   "series": "11240",
+   "tags": "1,100639,100350,103885",
+   "resolution": "https://www.uefa.com/womenschampionsleague/"
+  },
+  {
+   "sport": "epl",
+   "name": "Premier League",
+   "series": "10188",
+   "tags": "1,82,306,100639,100350",
+   "resolution": "https://www.premierleague.com/"
+  },
+  {
+   "sport": "ucl",
+   "name": "UEFA Champions League",
+   "series": "10204",
+   "tags": "1,100977,100639,1234,100350",
+   "resolution": "https://www.uefa.com/uefachampionsleague/"
+  }
+ ]
+}

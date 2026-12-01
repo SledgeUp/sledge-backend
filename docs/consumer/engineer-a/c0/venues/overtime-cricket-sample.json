@@ -1,0 +1,293 @@
+{
+ "venue": "Overtime V2",
+ "retrieved_utc": "2026-12-01T08:59:52Z to 09:09:09Z",
+ "probes": [
+  {
+   "url": "GET https://api.overtime.io/overtime-v2/sports",
+   "status": 200,
+   "note": "league catalog (configured leagues, not proof of open markets)",
+   "league_count": 672,
+   "leagues_per_sport": {
+    "Soccer": 376,
+    "Basketball": 66,
+    "Volleyball": 47,
+    "Futures": 33,
+    "Hockey": 29,
+    "Handball": 22,
+    "eSports": 15,
+    "Tennis": 13,
+    "Darts": 12,
+    "Cricket": 11,
+    "Rugby": 9,
+    "Baseball": 8,
+    "TableTennis": 6,
+    "Waterpolo": 5,
+    "Football": 4,
+    "Fighting": 4,
+    "Curling": 3,
+    "Lacrosse": 3,
+    "Motosport": 2,
+    "AussieRules": 1,
+    "Politics": 1,
+    "Snooker": 1,
+    "Golf": 1
+   },
+   "cricket_leagues": {
+    "20": {
+     "sport": "Cricket",
+     "label": "Indian Premier League",
+     "provider": "opticOdds",
+     "live": null
+    },
+    "21": {
+     "sport": "Cricket",
+     "label": "T20 Blast",
+     "provider": "opticOdds",
+     "live": null
+    },
+    "20301": {
+     "sport": "Cricket",
+     "label": "ICC T20 World Cup",
+     "provider": "opticOdds",
+     "live": null
+    },
+    "20302": {
+     "sport": "Cricket",
+     "label": "Australia Big Bash League",
+     "provider": "opticOdds",
+     "live": null
+    },
+    "20303": {
+     "sport": "Cricket",
+     "label": "USA Major League Cricket",
+     "provider": "opticOdds",
+     "live": null
+    },
+    "20304": {
+     "sport": "Cricket",
+     "label": "Australia Big Bash League Women",
+     "provider": "opticOdds",
+     "live": null
+    },
+    "20305": {
+     "sport": "Cricket",
+     "label": "Pakistan Super League",
+     "provider": "opticOdds",
+     "live": null
+    },
+    "20306": {
+     "sport": "Cricket",
+     "label": "International T20 Matches",
+     "provider": "opticOdds",
+     "live": null
+    },
+    "20307": {
+     "sport": "Cricket",
+     "label": "International ODI Matches",
+     "provider": "opticOdds",
+     "live": null
+    },
+    "20308": {
+     "sport": "Cricket",
+     "label": "International T20 Matches Women",
+     "provider": "opticOdds",
+     "live": null
+    },
+    "20309": {
+     "sport": "Cricket",
+     "label": "West Indies Caribbean Premier League",
+     "provider": "opticOdds",
+     "live": null
+    }
+   },
+   "soccer_leagues_first25": {
+    "10": "MLS",
+    "11": "EPL",
+    "12": "Ligue 1",
+    "13": "Bundesliga",
+    "14": "La Liga",
+    "15": "Serie A",
+    "16": "UEFA Champions League",
+    "17": "UEFA Europa League",
+    "18": "FIFA World Cup Qualifiers",
+    "19": "J1 League",
+    "22": "FIFA World Cup",
+    "44": "Copa America 2024",
+    "45": "Copa Libertadores",
+    "50": "UEFA EURO 2024",
+    "57": "Eredivisie",
+    "61": "Primeira Liga",
+    "65": "Olympic Games Soccer Women",
+    "66": "Olympic Games Soccer",
+    "76": "FIFA World Cup Women",
+    "132": "FA Cup",
+    "134": "Coupe de France",
+    "138": "Copa del Rey",
+    "141": "Coppa Italia",
+    "209": "DFB Pokal",
+    "230": "Liga MX"
+   }
+  },
+  {
+   "url": "GET https://api.overtime.io/overtime-v2/networks/8453/collaterals",
+   "status": 200,
+   "body": [
+    {
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "decimals": 6,
+     "default": true
+    },
+    {
+     "symbol": "OVER",
+     "name": "Overtime DAO Token",
+     "address": "0x7750c092e284e2c7366f50c8306f43c7eb2e82a2",
+     "decimals": 18,
+     "default": false
+    },
+    {
+     "symbol": "USDbC",
+     "name": "USD Base Coin",
+     "address": "0xd9aAEc86B65D86f6A7B5B1b0c42FFA531710b6CA",
+     "decimals": 6,
+     "default": false
+    },
+    {
+     "symbol": "DAI",
+     "name": "Dai Stablecoin",
+     "address": "0x50c5725949A6F0c72E6C4a641F24049A917DB0Cb",
+     "decimals": 18,
+     "default": false
+    },
+    {
+     "symbol": "USDT",
+     "name": "Tether USD",
+     "address": "0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2",
+     "decimals": 6,
+     "default": false
+    },
+    {
+     "symbol": "WETH",
+     "name": "Wrapped Ether",
+     "address": "0x4200000000000000000000000000000000000006",
+     "decimals": 18,
+     "default": false
+    },
+    {
+     "symbol": "ETH",
+     "name": "Ethereum",
+     "address": "0x4200000000000000000000000000000000000006",
+     "decimals": 18,
+     "default": false
+    },
+    {
+     "symbol": "cbBTC",
+     "name": "Coinbase Wrapped BTC",
+     "address": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+     "decimals": 8,
+     "default": false
+    }
+   ]
+  },
+  {
+   "url": "GET https://api.overtime.io/overtime-v2/networks/11155420/collaterals",
+   "status": 200,
+   "body": [
+    {
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "address": "0xff6535c1F971245435429A915aB9eB1713beC1C1",
+     "decimals": 6,
+     "default": true
+    },
+    {
+     "symbol": "THALES",
+     "name": "Thales DAO Token",
+     "address": "0xeC60249ee888FFdE5Ee09920C9644A904D4f49de",
+     "decimals": 18,
+     "default": false
+    },
+    {
+     "symbol": "USDT",
+     "name": "Tether USD",
+     "address": "0x6DbE2E4C68EB80b76a1c0F7b5bA9564C72280cB3",
+     "decimals": 6,
+     "default": false
+    },
+    {
+     "symbol": "WETH",
+     "name": "Wrapped Ether",
+     "address": "0xF9b8b43530A3CF8D29cb0D657867347958edf63F",
+     "decimals": 18,
+     "default": false
+    },
+    {
+     "symbol": "ETH",
+     "name": "Ethereum",
+     "address": "0xF9b8b43530A3CF8D29cb0D657867347958edf63F",
+     "decimals": 18,
+     "default": false
+    },
+    {
+     "symbol": "OVER",
+     "name": "Overtime DAO Token",
+     "address": "0xeC60249ee888FFdE5Ee09920C9644A904D4f49de",
+     "decimals": 18,
+     "default": false
+    }
+   ]
+  },
+  {
+   "url": "GET https://api.overtime.io/overtime-v2/networks/10/markets?ungroup=true",
+   "status": 401,
+   "body": {
+    "error": "Unauthorized: Invalid API key"
+   }
+  },
+  {
+   "url": "GET https://api.overtime.io/overtime-v2/networks/8453/markets?gameIds=0x3230323631323038453538424531433000000000000000000000000000000000&positions=0&includeProofs=true",
+   "status": 401,
+   "body": {
+    "error": "Unauthorized: Invalid API key"
+   }
+  },
+  {
+   "url": "GET https://api.overtime.io/overtime-v2/games-info/0x3230323631323038453538424531433000000000000000000000000000000000",
+   "status": 200,
+   "body": {
+    "gameStatus": "unplayed",
+    "tournamentName": "N/A",
+    "teams": [
+     "West Indies (home)",
+     "Pakistan"
+    ]
+   },
+   "note": "games-info has no sport/league field; full list was 47,993 games (18 MB), 4,507 'unplayed'"
+  }
+ ],
+ "onchain_reads_base_8453": {
+  "rpc": "https://mainnet.base.org (eth_call, read-only)",
+  "time_utc": "2026-12-01T09:05:42Z",
+  "SportsAMMV2_proxy": "0x76923cDDE21928ddbeC4B8BFDC8143BB6d0841a8",
+  "implementation(EIP-1967)": "0x2f56b38a2c08e6f09a37f8c16e5d7873c2d4072e",
+  "ticketMastercopy()": "0x73b8E0152f2E479dBfEc1569303430CD762Df54b",
+  "defaultCollateral()": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (USDC)",
+  "riskManager()": "0xaeB5De0E09218233542906BF94C26841d186FffB",
+  "riskManager.minBuyInAmount()": "3000000 (3 USD, 6dp)",
+  "riskManager.maxTicketSize()": "20",
+  "riskManager.maxSupportedAmount()": "20000000000 (20,000 USD)",
+  "riskManager.maxSupportedOdds()": "1e15 (implied 0.001 => 1000x)",
+  "riskManager.expiryDuration()": "7776000 s (90 days)",
+  "safeBoxFee()": "1e16 (1%)",
+  "paused()": false
+ },
+ "onchain_reads_optimism_sepolia_11155420": {
+  "rpc": "https://sepolia.optimism.io",
+  "SportsAMMV2": "0xe58C88622EC9eaF137089A2Df94B53B6521F55A3",
+  "implementation": "0xf9d3758482a81629e3b68e85c2ef51150fcbb2fb",
+  "defaultCollateral()": "0xff6535c1F971245435429A915aB9eB1713beC1C1 (eUSDC 'Exotic USDC Token')",
+  "ticketMastercopy()": "0xB4E9EA034b72f21a8E8F659ef2Bc8F5885A448F2"
+ },
+ "verified_source": "https://sourcify.dev/server/v2/contract/8453/0x2F56B38A2c08E6F09A37f8C16e5d7873C2d4072e?fields=sources and .../0x73b8E0152f2E479dBfEc1569303430CD762Df54b"
+}
