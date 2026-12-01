@@ -112,7 +112,7 @@ DTOs live in `consumer-contracts/src/economics.ts`, a proposal for your shared-s
 3. **A4 operator tools** (stuck-intent console, correction workflow, restore rehearsal) are not built. The `drain` output carries reconciliation, so any mismatch shows up in each job run.
 4. **Team shares:** team entry fees are split equally. Custom contribution splits (such as C01's 60/40) need a small input extension if we want them.
 5. **Concurrency:** command transactions rely on row locks (`FOR UPDATE` on the pool or contest, then balances in account-id order). Serializable retries on 40001/40P01 should wrap `db.transaction` in your composition root for hosted Postgres; PGlite cannot exercise real contention.
-6. **Solana:** the Sledge program (SledgeUp/sledge-protocol) implements the same pool and contest rules on-chain. These are the same C0 rules, so prediction-core is the shared reference for both chains.
+6. **Solana:** the Sledge program (SledgeUp/sledge-svm) implements the same pool and contest rules on-chain. These are the same C0 rules, so prediction-core is the shared reference for both chains.
 
 ## 7. Decisions for us both (decision log)
 
