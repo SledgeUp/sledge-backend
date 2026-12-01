@@ -5,6 +5,3 @@ allowBuilds:
   esbuild: true
 
 saveExact: true
-
-patchedDependencies:
-  "@1inch/swap-vm-sdk@0.4.0": patches/@1inch__swap-vm-sdk@0.4.0.patch

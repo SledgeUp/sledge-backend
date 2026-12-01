@@ -1,5 +1,5 @@
 {
-  "name": "vertigo",
+  "name": "sledge-consumer",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -9,30 +9,22 @@
     "pnpm": ">=11 <12"
   },
   "scripts": {
-    "consumer:dev": "pnpm --filter @vertigo/consumer-web dev",
-    "consumer:build": "pnpm --filter @vertigo/consumer-web build",
-    "consumer:check": "pnpm --filter @vertigo/consumer-contracts typecheck && pnpm --filter @vertigo/consumer-api typecheck && pnpm --filter @vertigo/consumer-api test && pnpm --filter @vertigo/consumer-web typecheck && pnpm consumer:build",
-    "dev": "pnpm --parallel --filter @vertigo/api --filter @vertigo/web dev",
-    "dev:api": "pnpm --filter @vertigo/api dev",
-    "dev:web": "pnpm --filter @vertigo/web dev",
-    "test": "vitest run && pnpm -r --if-present test",
-    "typecheck": "pnpm --filter @vertigo/lopmm-core build && pnpm -r typecheck",
-    "build": "pnpm -r --if-present build",
-    "check:structure": "node scripts/check-structure.mjs",
-    "lint": "pnpm check:structure && pnpm check:compatibility && pnpm typecheck && forge fmt --check --root packages/contracts",
-    "contracts:build": "forge build --root packages/contracts",
-    "contracts:test": "pnpm --filter @vertigo/contracts test",
-    "check": "pnpm lint && pnpm build && pnpm test",
-    "check:compatibility": "node scripts/check-compatibility.mjs",
-    "sync:check": "node scripts/check-upstream.mjs"
+    "dev": "pnpm --filter @vertigo/consumer-web dev",
+    "build": "pnpm --filter @vertigo/consumer-web build",
+    "typecheck": "pnpm --filter @vertigo/consumer-contracts typecheck && pnpm --filter @vertigo/consumer-api typecheck && pnpm --filter @vertigo/consumer-web typecheck",
+    "test": "pnpm --filter @vertigo/consumer-api test",
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "consumer:dev": "pnpm dev",
+    "consumer:build": "pnpm build",
+    "consumer:check": "pnpm check",
+    "migrate": "pnpm --filter @vertigo/consumer-api migrate"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
-    "@types/ws": "8.18.1",
     "prettier": "3.6.2",
     "tsx": "4.20.6",
     "typescript": "5.9.3",
     "vitest": "5.1.0"
   },
-  "description": "Friend-group prediction positions with shared LOPMM pricing."
+  "description": "Sledge consumer app: chain-neutral web, API and shared contracts for friend-group prediction pools, competitions and collaborative parlays."
 }

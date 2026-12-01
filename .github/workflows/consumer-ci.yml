@@ -1,21 +1,7 @@
-name: Consumer foundation checks
+name: Sledge consumer checks
 on:
   push:
-    paths:
-      - 'packages/consumer-*/**'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - 'tsconfig.base.json'
-      - '.github/workflows/consumer-ci.yml'
   pull_request:
-    paths:
-      - 'packages/consumer-*/**'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - 'tsconfig.base.json'
-      - '.github/workflows/consumer-ci.yml'
 permissions:
   contents: read
 jobs:
@@ -30,5 +16,6 @@ jobs:
         with:
           node-version: 24.18.0
           cache: pnpm
-      - run: pnpm --filter vertigo --filter @vertigo/consumer-web... install --frozen-lockfile
-      - run: pnpm consumer:check
+      - run: pnpm install --frozen-lockfile
+      - run: node docs/consumer/engineer-a/c0/check-consumer-isolation.mjs
+      - run: pnpm check
