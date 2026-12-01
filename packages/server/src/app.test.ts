@@ -74,6 +74,14 @@ describe("sledge-backend server", () => {
     expect(body.data.economics.reconciliation.ok).toBe(true);
   });
 
+  it("accepts the Vercel cron GET with the job secret", async () => {
+    const ok = await server.fetch(new Request("http://api.test/api/v1/internal/jobs/drain", { headers: { authorization: "Bearer job" } }));
+    expect(ok.status).toBe(200);
+    expect((await ok.json()).data.economics.reconciliation.ok).toBe(true);
+    const bad = await server.fetch(new Request("http://api.test/api/v1/internal/jobs/drain", { headers: { authorization: "Bearer nope" } }));
+    expect(bad.status).toBe(403);
+  });
+
   it("does not expose Solana routes when Solana is not configured", async () => {
     expect((await server.fetch(new Request("http://api.test/api/public/pools/11111111111111111111111111111111"))).status).toBe(404);
   });

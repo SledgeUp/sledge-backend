@@ -1,0 +1,562 @@
+// Engineer A: on-chain parlays (Sledge program contests). A group host publishes the legs; the
+// leg text lives here and the program stores its SHA-256 (`legs_hash`). Members buy tickets
+// with a pick on every leg, alone or co-owned with up to four friends who each fund a share.
+// The resolver records live leg results here, proposes them on-chain once every leg is in, and
+// the keeper finalizes, scores every ticket and pays out. Money only moves on chain.
+import { randomUUID } from "node:crypto";
+import { PublicKey } from "@solana/web3.js";
+import type { Hono } from "hono";
+import {
+  marketParlayInput,
+  marketWalletInput,
+  parlayLegResultInput,
+  parlayLegsHash,
+  parlayReceiptInput,
+  parlayTicketInput,
+  type MarketParlay,
+  type MarketParlayLeg,
+  type MarketParlayPrepared,
+  type MarketParlayReceipt,
+  type MarketParlaySummary,
+  type MarketStatus,
+  type MarketTicket,
+  type ParlaySettlement,
+  type Principal,
+} from "@vertigo/consumer-contracts";
+import type { Database, Tx } from "../db";
+import { socialAccess } from "../social";
+import { estimates, maskToPicks, masksToResults, ownerPayout, picksToMask, prizePot, resultsToMasks, tally, type LegResult } from "./parlay-math";
+import type { ChainContest, ChainEntry, SolanaChain } from "./solana/chain";
+import { fail, groupBytes, iso, myWallets, newNonce, short, walletLabels } from "./util";
+
+type Env = { Variables: { actor: Principal | null } };
+type ParlayRow = {
+  id: string;
+  group_id: string;
+  creator_id: string;
+  creator_name: string;
+  address: string;
+  creator_wallet: string;
+  title: string;
+  mode: "perfect" | "closest";
+  entry_fee: string;
+  max_team: number;
+  leg_count: number;
+  legs_hash: string;
+  close_at: Date;
+  created_at: Date;
+  confirmed_at: Date | null;
+};
+type LegRow = { idx: number; question: string; criteria: string; outcome: "yes" | "no" | "void" | null };
+
+const SELECT_PARLAY = `SELECT p.*, p.entry_fee::text AS entry_fee, u.display_name AS creator_name
+  FROM consumer.market_parlays p JOIN consumer.users u ON u.id=p.creator_id`;
+
+export function contestStatus(c: ChainContest | null, now: number): MarketStatus {
+  if (!c) return "pending";
+  if (c.status === "open") return now < c.closeAt ? "open" : "closed";
+  return c.status;
+}
+
+export function contestSettlement(c: ChainContest | null): ParlaySettlement {
+  if (!c || c.status !== "final") return "pending";
+  if (c.noWinner) return "noWinner";
+  if (c.cancelled) return "cancelled";
+  // A perfect-only parlay may still turn into a refund until every ticket is scored.
+  if (c.perfectOnly && c.scoredEntries < c.lockedEntries) return "pending";
+  return "settled";
+}
+
+const funded = (e: ChainEntry, i: number) => Math.floor(e.fundedMask / 2 ** i) % 2 === 1;
+const claimed = (e: ChainEntry, i: number) => Math.floor(e.claimedMask / 2 ** i) % 2 === 1;
+
+export function solanaParlays(opts: {
+  chain: SolanaChain;
+  network: "devnet" | "localnet";
+  appOrigin: string;
+}) {
+  const { chain, network } = opts;
+  const actorOf = (c: { get: (k: "actor") => Principal | null }) => c.get("actor") ?? fail("AUTH_REQUIRED", "Sign in to continue.");
+  const wallet = (tx: Tx, actor: Principal, address: string) =>
+    socialAccess.authorizeWallet(tx, actor, { namespace: "solana", network, address });
+  const shareUrl = (address: string) => `${opts.appOrigin}/#slip=${address}`;
+
+  async function parlayRow(db: Tx, id: string): Promise<ParlayRow> {
+    const r = (await db.query<ParlayRow>(`${SELECT_PARLAY} WHERE p.id=$1`, [id])).rows[0];
+    return r ?? fail("NOT_FOUND", "Parlay not found.");
+  }
+  async function legRows(db: Tx, parlayId: string): Promise<LegRow[]> {
+    return (
+      await db.query<LegRow>(
+        "SELECT idx, question, criteria, outcome FROM consumer.market_parlay_legs WHERE parlay_id=$1 ORDER BY idx",
+        [parlayId],
+      )
+    ).rows;
+  }
+
+  function summary(row: ParlayRow, c: ChainContest | null, now: number): MarketParlaySummary {
+    return {
+      id: row.id,
+      address: row.address,
+      groupId: row.group_id,
+      title: row.title,
+      mode: row.mode,
+      legCount: row.leg_count,
+      entryFee: row.entry_fee,
+      status: contestStatus(c, now),
+      settlement: contestSettlement(c),
+      closeAt: c ? iso(c.closeAt) : row.close_at.toISOString(),
+      ticketCount: c?.lockedEntries ?? 0,
+      pot: c ? prizePot(c).toString() : "0",
+      shareUrl: shareUrl(row.address),
+    };
+  }
+
+  async function detail(db: Database, actor: Principal, row: ParlayRow): Promise<MarketParlay> {
+    const [[found], entries, names, mine, legs] = await Promise.all([
+      chain.readContests([row.address]),
+      chain.readEntries(row.address).catch(() => [] as ChainEntry[]),
+      walletLabels(db, row.group_id, network),
+      myWallets(db, actor.userId, network),
+      legRows(db, row.id),
+    ]);
+    const c = found ?? null;
+    const now = Math.floor(Date.now() / 1000);
+    const st = contestStatus(c, now);
+    const n = legs.length;
+
+    // Leg results: final on-chain, else the on-chain proposal, else the resolver's live calls.
+    let results: LegResult[];
+    let stage: MarketParlayLeg["stage"];
+    if (c?.status === "final") {
+      results = masksToResults(c.resultsYes, c.resultsVoid, n);
+      stage = "final";
+    } else if (c && (c.status === "proposed" || c.status === "disputed")) {
+      results = masksToResults(c.proposedYes, c.proposedVoid, n);
+      stage = "proposed";
+    } else {
+      results = legs.map((l) => l.outcome ?? "pending");
+      stage = "live";
+    }
+    const legsHash = await parlayLegsHash(legs.map((l) => ({ question: l.question, criteria: l.criteria })));
+    const pot = c ? prizePot(c) : 0n;
+
+    const ordered = [...entries].sort((a, b) => a.lockSeq - b.lockSeq || a.address.localeCompare(b.address));
+    const picksOf = ordered.map((e) => maskToPicks(e.picks, n));
+    const est = estimates(
+      ordered.map((e, i) => ({ picks: picksOf[i]!, locked: e.locked })),
+      results,
+      row.mode,
+      pot,
+    );
+    const tickets: MarketTicket[] = ordered.map((e, i) => {
+      const picks = picksOf[i]!;
+      const { correct, misses } = tally(picks, results);
+      const owners = e.members.map((w, k) => {
+        const payout = c ? ownerPayout(c, e, k) : null;
+        return {
+          label: names.get(w)?.name ?? short(w),
+          wallet: w,
+          share: e.shares[k]!,
+          funded: funded(e, k),
+          mine: mine.has(w),
+          payout: payout === null ? null : payout.toString(),
+        };
+      });
+      const leading = row.mode === "perfect" ? misses === 0 : est[i] !== null;
+      return {
+        address: e.address,
+        label: e.label,
+        picks,
+        owners,
+        locked: e.locked,
+        correct,
+        alive: e.locked && leading,
+        score: e.scored ? e.score : null,
+        estimate: est[i] === null || est[i] === undefined ? null : est[i]!.toString(),
+        mine: owners.some((o) => o.mine),
+        canFund: st === "open" && owners.some((o) => o.mine && !o.funded),
+      };
+    });
+    tickets.sort((a, b) => Number(b.mine) - Number(a.mine) || Number(b.alive) - Number(a.alive) || b.correct - a.correct);
+
+    const isResolver = !!c && mine.has(c.resolver);
+    const objectionEnds = c && c.status === "proposed" ? c.proposedAt + c.objectionSecs : null;
+    return {
+      ...summary(row, c, now),
+      creatorName: row.creator_name,
+      cluster: chain.cluster,
+      explorerUrl: chain.explorer("address", row.address),
+      // The on-chain commitment; the browser recomputes it from the leg text it shows.
+      legsHash: c?.legsHash ?? row.legs_hash,
+      legsVerified: !!c && c.legsHash === legsHash,
+      legs: legs.map((l, i) => ({
+        index: i,
+        question: l.question,
+        criteria: l.criteria,
+        result: results[i] ?? "pending",
+        stage: (results[i] ?? "pending") === "pending" ? "pending" : stage,
+      })),
+      maxTeam: row.max_team,
+      objectionEndsAt: objectionEnds ? iso(objectionEnds) : null,
+      resolveBy: c ? iso(c.resolveBy) : row.close_at.toISOString(),
+      resolver: c?.resolver ?? row.creator_wallet,
+      canBuy: st === "open",
+      canSetResults: isResolver && st === "closed",
+      canPropose: isResolver && st === "closed" && legs.every((l) => l.outcome !== null),
+      canObject:
+        st === "proposed" && objectionEnds! > now && tickets.some((t) => t.locked && t.owners.some((o) => o.mine && o.funded)),
+      tickets,
+      maxScore: c && c.status === "final" && c.scoredEntries > 0 ? c.maxScore : null,
+      winners: c?.winners ?? 0,
+      paidOut: c?.paidOut ?? "0",
+      createdAt: row.created_at.toISOString(),
+    };
+  }
+
+  async function prepared(address: string, ixs: Parameters<SolanaChain["sponsored"]>[0], extra: Partial<MarketParlayPrepared> = {}) {
+    const out: MarketParlayPrepared = { address, transaction: await chain.sponsored(ixs), faucet: false, ...extra };
+    return out;
+  }
+
+  function mount(app: Hono<Env>, db: Database) {
+    app.get("/groups/:groupId/parlays", async (c) => {
+      const actor = actorOf(c);
+      const groupId = c.req.param("groupId");
+      const rows = await db.transaction(async (tx) => {
+        await socialAccess.authorize(tx, actor, "group.read", groupId);
+        return (await tx.query<ParlayRow>(`${SELECT_PARLAY} WHERE p.group_id=$1 ORDER BY p.created_at DESC LIMIT 100`, [groupId])).rows;
+      });
+      const contests = await chain.readContests(rows.map((r) => r.address));
+      const now = Math.floor(Date.now() / 1000);
+      const visible = rows
+        .map((r, i) => ({ r, c: contests[i] ?? null }))
+        .filter(({ r, c: k }) => k || Date.now() - r.created_at.getTime() < 5 * 60_000);
+      return c.json({ ok: true, data: visible.map(({ r, c: k }) => summary(r, k, now)) });
+    });
+
+    app.post("/groups/:groupId/parlays", async (c) => {
+      const actor = actorOf(c);
+      const groupId = c.req.param("groupId");
+      const input = marketParlayInput.parse(await c.req.json());
+      const closeAt = Math.floor(Date.parse(input.closeAt) / 1000);
+      if (closeAt < Date.now() / 1000 + 60) fail("INVALID_INPUT", "Close time must be at least a minute away.");
+      const creator = new PublicKey(input.wallet.address);
+      const nonce = newNonce();
+      const address = chain.pda.contest(creator, nonce).toBase58();
+      const legsHash = await parlayLegsHash(input.legs);
+      const id = randomUUID();
+      await db.transaction(async (tx) => {
+        await socialAccess.authorize(tx, actor, "market.publish", groupId);
+        await wallet(tx, actor, input.wallet.address);
+        await tx.query(
+          `INSERT INTO consumer.market_parlays(id,group_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,title,mode,entry_fee,max_team,leg_count,legs_hash,close_at)
+           VALUES($1,$2,$3,'solana',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,to_timestamp($15))`,
+          [id, groupId, actor.userId, chain.cluster, chain.programId, address, nonce.toString(), input.wallet.address, input.title,
+            input.mode, input.entryFee, input.maxTeam, input.legs.length, legsHash, closeAt],
+        );
+        for (const [i, leg] of input.legs.entries())
+          await tx.query("INSERT INTO consumer.market_parlay_legs(parlay_id,idx,question,criteria) VALUES($1,$2,$3,$4)", [
+            id, i, leg.question.trim(), leg.criteria.trim(),
+          ]);
+      });
+      const ix = await chain.createContest({
+        creator,
+        resolver: creator,
+        nonce,
+        title: input.title,
+        legsHash: Buffer.from(legsHash, "hex"),
+        nLegs: input.legs.length,
+        groupId: groupBytes(groupId),
+        entryFee: BigInt(input.entryFee),
+        perfectOnly: input.mode === "perfect",
+        maxTeam: input.maxTeam,
+        minEntries: 1,
+        closeAt,
+        objectionSecs: Math.max(30, input.objectionMinutes * 60),
+        resolveWindowSecs: 2 * 86400,
+      });
+      return c.json({ ok: true, data: { id, ...(await prepared(address, [ix])) } });
+    });
+
+    app.get("/markets/parlays/by-address/:address", async (c) => {
+      const actor = actorOf(c);
+      const data = await db.transaction(async (tx) => {
+        const r = (
+          await tx.query<{ id: string; group_id: string }>("SELECT id, group_id FROM consumer.market_parlays WHERE address=$1", [
+            c.req.param("address"),
+          ])
+        ).rows[0];
+        if (!r) fail("NOT_FOUND", "Parlay not found.");
+        await socialAccess.authorize(tx, actor, "group.read", r!.group_id);
+        return { id: r!.id, groupId: r!.group_id };
+      });
+      return c.json({ ok: true, data });
+    });
+
+    app.get("/parlays/:id", async (c) => {
+      const actor = actorOf(c);
+      const row = await db.transaction(async (tx) => {
+        const r = await parlayRow(tx, c.req.param("id"));
+        await socialAccess.authorize(tx, actor, "group.read", r.group_id);
+        return r;
+      });
+      return c.json({ ok: true, data: await detail(db, actor, row) });
+    });
+
+    app.post("/parlays/:id/tickets", async (c) => {
+      const actor = actorOf(c);
+      const input = parlayTicketInput.parse(await c.req.json());
+      const leader = input.wallet.address;
+      const { row, coWallets } = await db.transaction(async (tx) => {
+        const r = await parlayRow(tx, c.req.param("id"));
+        await socialAccess.authorize(tx, actor, "market.commit", r.group_id);
+        await wallet(tx, actor, leader);
+        const ids = input.coOwners.map((o) => o.userId);
+        if (ids.includes(actor.userId)) fail("INVALID_INPUT", "You're already on this ticket.");
+        if (new Set(ids).size !== ids.length) fail("INVALID_INPUT", "Each co-owner can appear once.");
+        const found = ids.length
+          ? (
+              await tx.query<{ user_id: string; address: string }>(
+                `SELECT DISTINCT ON (m.user_id) m.user_id, w.address FROM consumer.memberships m
+                 JOIN consumer.wallet_links w ON w.user_id=m.user_id AND w.namespace='solana' AND w.network=$2 AND NOT w.revoked
+                 WHERE m.group_id=$1 AND m.active AND m.user_id = ANY($3::uuid[]) ORDER BY m.user_id, w.verified_at DESC`,
+                [r.group_id, network, ids],
+              )
+            ).rows
+          : [];
+        const byUser = new Map(found.map((f) => [f.user_id, f.address]));
+        const missing = ids.filter((u) => !byUser.has(u));
+        if (missing.length) fail("INVALID_INPUT", "Every co-owner must be in the group with a verified Solana wallet.");
+        return { row: r, coWallets: ids.map((u) => byUser.get(u)!) };
+      });
+      const [k] = await chain.readContests([row.address]);
+      if (!k || contestStatus(k, Math.floor(Date.now() / 1000)) !== "open") fail("CONFLICT", "Tickets are closed for this parlay.");
+      if (input.picks.length !== k!.nLegs) fail("INVALID_INPUT", `Pick Yes or No on all ${k!.nLegs} legs.`);
+      const members = [leader, ...coWallets];
+      const shares = [BigInt(input.share), ...input.coOwners.map((o) => BigInt(o.share))];
+      if (new Set(members).size !== members.length) fail("INVALID_INPUT", "Co-owners need different wallets.");
+      if (members.length > k!.maxTeam) fail("INVALID_INPUT", `A ticket can have at most ${k!.maxTeam} owners here.`);
+      if (shares.some((s) => s < 1n)) fail("INVALID_INPUT", "Every owner pays something.");
+      if (shares.reduce((a, b) => a + b, 0n) !== BigInt(k!.entryFee)) fail("INVALID_INPUT", "Shares must add up to the ticket price.");
+      const contest = new PublicKey(row.address);
+      const leaderKey = new PublicKey(leader);
+      const entry = chain.pda.entry(contest, leaderKey);
+      if (await chain.readEntry(entry.toBase58())) fail("CONFLICT", "You already lead a ticket in this parlay. Join a friend's instead.");
+      const topUp = await chain.faucetTopUp(leaderKey, shares[0]!);
+      const ixs = [
+        ...topUp,
+        await chain.createEntry(contest, leaderKey, input.label, picksToMask(input.picks), members.map((m) => new PublicKey(m)), shares),
+        await chain.fundEntry(contest, entry, leaderKey),
+      ];
+      return c.json({ ok: true, data: await prepared(row.address, ixs, { entry: entry.toBase58(), faucet: topUp.length > 0 }) });
+    });
+
+    app.post("/parlays/:id/tickets/:entry/fund", async (c) => {
+      const actor = actorOf(c);
+      const input = marketWalletInput.parse(await c.req.json());
+      const row = await db.transaction(async (tx) => {
+        const r = await parlayRow(tx, c.req.param("id"));
+        await socialAccess.authorize(tx, actor, "market.commit", r.group_id);
+        await wallet(tx, actor, input.wallet.address);
+        return r;
+      });
+      const e = await chain.readEntry(c.req.param("entry"));
+      if (!e || e.contest !== row.address) fail("NOT_FOUND", "Ticket not found.");
+      const i = e!.members.indexOf(input.wallet.address);
+      if (i < 0) fail("FORBIDDEN", "You're not on this ticket.");
+      if (funded(e!, i)) fail("CONFLICT", "You've already paid your share.");
+      const member = new PublicKey(input.wallet.address);
+      const topUp = await chain.faucetTopUp(member, BigInt(e!.shares[i]!));
+      const ixs = [...topUp, await chain.fundEntry(new PublicKey(row.address), new PublicKey(e!.address), member)];
+      return c.json({ ok: true, data: await prepared(row.address, ixs, { entry: e!.address, faucet: topUp.length > 0 }) });
+    });
+
+    app.post("/parlays/:id/legs/:index/result", async (c) => {
+      const actor = actorOf(c);
+      const input = parlayLegResultInput.parse(await c.req.json());
+      const index = Number(c.req.param("index"));
+      const row = await db.transaction(async (tx) => {
+        const r = await parlayRow(tx, c.req.param("id"));
+        await socialAccess.authorize(tx, actor, "group.read", r.group_id);
+        await wallet(tx, actor, input.wallet.address);
+        return r;
+      });
+      const [k] = await chain.readContests([row.address]);
+      if (!k || k.resolver !== input.wallet.address) fail("FORBIDDEN", "Only the parlay's resolver can record results.");
+      if (contestStatus(k!, Math.floor(Date.now() / 1000)) !== "closed") fail("CONFLICT", "Results open once tickets close, until they're proposed.");
+      if (!Number.isInteger(index) || index < 0 || index >= k!.nLegs) fail("INVALID_INPUT", "Unknown leg.");
+      await db.query(
+        "UPDATE consumer.market_parlay_legs SET outcome=$3, set_by=$4, set_at=now() WHERE parlay_id=$1 AND idx=$2",
+        [row.id, index, input.outcome, actor.userId],
+      );
+      return c.json({ ok: true, data: await detail(db, actor, row) });
+    });
+
+    app.post("/parlays/:id/propose", async (c) => {
+      const actor = actorOf(c);
+      const input = marketWalletInput.parse(await c.req.json());
+      const row = await db.transaction(async (tx) => {
+        const r = await parlayRow(tx, c.req.param("id"));
+        await socialAccess.authorize(tx, actor, "group.read", r.group_id);
+        await wallet(tx, actor, input.wallet.address);
+        return r;
+      });
+      const [k] = await chain.readContests([row.address]);
+      if (!k || k.resolver !== input.wallet.address) fail("FORBIDDEN", "Only the parlay's resolver can propose results.");
+      const legs = await legRows(db, row.id);
+      if (legs.some((l) => l.outcome === null)) fail("INVALID_INPUT", "Record a result for every leg first.");
+      const masks = resultsToMasks(legs.map((l) => l.outcome!));
+      const ix = await chain.proposeResults(new PublicKey(row.address), new PublicKey(input.wallet.address), masks.yes, masks.void);
+      return c.json({ ok: true, data: await prepared(row.address, [ix]) });
+    });
+
+    app.post("/parlays/:id/object", async (c) => {
+      const actor = actorOf(c);
+      const input = marketWalletInput.parse(await c.req.json());
+      const row = await db.transaction(async (tx) => {
+        const r = await parlayRow(tx, c.req.param("id"));
+        await socialAccess.authorize(tx, actor, "market.commit", r.group_id);
+        await wallet(tx, actor, input.wallet.address);
+        return r;
+      });
+      const entries = await chain.readEntries(row.address);
+      const mineEntry = entries.find((e) => e.locked && e.members.includes(input.wallet.address));
+      if (!mineEntry) fail("FORBIDDEN", "Only owners of a locked ticket can object.");
+      const ix = await chain.objectResults(new PublicKey(row.address), new PublicKey(mineEntry!.address), new PublicKey(input.wallet.address));
+      return c.json({ ok: true, data: await prepared(row.address, [ix]) });
+    });
+
+    app.post("/parlays/:id/receipts", async (c) => {
+      const actor = actorOf(c);
+      const input = parlayReceiptInput.parse(await c.req.json());
+      const row = await parlayRow(db, c.req.param("id"));
+      const w = input.wallet.address;
+      let entry: string | null = null;
+      let amount: string | null = null;
+      if (input.kind === "ticket" || input.kind === "fund") {
+        entry = input.entry ?? (input.kind === "ticket" ? chain.pda.entry(new PublicKey(row.address), new PublicKey(w)).toBase58() : null);
+        if (!entry) fail("INVALID_INPUT", "Say which ticket was funded.");
+        if (!(await chain.verifyTx(input.signature, w, entry!))) fail("INVALID_INPUT", "That transaction is not confirmed for this ticket and wallet.");
+        // The amount comes from the chain: this wallet's share, once its funded bit is set.
+        const e = await chain.readEntry(entry!);
+        const i = e ? e.members.indexOf(w) : -1;
+        if (!e || e.contest !== row.address || i < 0 || !funded(e, i)) fail("INVALID_INPUT", "No funding by this wallet was found for that ticket.");
+        amount = e!.shares[i]!;
+      } else if (!(await chain.verifyTx(input.signature, w, row.address))) {
+        fail("INVALID_INPUT", "That transaction is not confirmed for this parlay and wallet.");
+      }
+      await db.transaction(async (tx) => {
+        await socialAccess.authorize(tx, actor, "group.read", row.group_id);
+        await wallet(tx, actor, w);
+        await tx.query(
+          `INSERT INTO consumer.market_parlay_receipts(id,parlay_id,user_id,wallet,kind,entry,amount,signature) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(signature) DO NOTHING`,
+          [randomUUID(), row.id, actor.userId, w, input.kind, entry, amount, input.signature],
+        );
+        if (input.kind === "create")
+          await tx.query(
+            `UPDATE consumer.market_parlays SET confirmed_at=COALESCE(confirmed_at,now()), create_signature=COALESCE(create_signature,$2) WHERE id=$1`,
+            [row.id, input.signature],
+          );
+      });
+      return c.json({ ok: true, data: await detail(db, actor, row) });
+    });
+
+    app.get("/markets/parlay-receipts", async (c) => {
+      const actor = actorOf(c);
+      const rows = (
+        await db.query<{ id: string; parlay_id: string; address: string; group_id: string; title: string; kind: "ticket" | "fund"; entry: string | null; amount: string; signature: string; created_at: Date }>(
+          `SELECT r.id, r.parlay_id, p.address, p.group_id, p.title, r.kind, r.entry, r.amount::text AS amount, r.signature, r.created_at
+           FROM consumer.market_parlay_receipts r JOIN consumer.market_parlays p ON p.id=r.parlay_id
+           JOIN consumer.memberships m ON m.group_id=p.group_id AND m.user_id=r.user_id AND m.active
+           WHERE r.user_id=$1 AND r.kind IN ('ticket','fund') ORDER BY r.created_at DESC LIMIT 100`,
+          [actor.userId],
+        )
+      ).rows;
+      const addresses = [...new Set(rows.map((r) => r.address))];
+      const contests = await chain.readContests(addresses);
+      const byAddress = new Map(addresses.map((a, i) => [a, contests[i] ?? null]));
+      const now = Math.floor(Date.now() / 1000);
+      const data: MarketParlayReceipt[] = rows.map((r) => {
+        const k = byAddress.get(r.address) ?? null;
+        return {
+          id: r.id,
+          parlayId: r.parlay_id,
+          address: r.address,
+          groupId: r.group_id,
+          title: r.title,
+          kind: r.kind,
+          entry: r.entry,
+          amount: r.amount,
+          signature: r.signature,
+          explorerUrl: chain.explorer("tx", r.signature),
+          status: contestStatus(k, now),
+          settlement: contestSettlement(k),
+          createdAt: r.created_at.toISOString(),
+        };
+      });
+      return c.json({ ok: true, data });
+    });
+  }
+
+  /**
+   * Permissionless cranks: finalize proposed or expired parlays, score every locked ticket,
+   * settle fees or the sponsor refund, pay every funded owner, then sweep rounding.
+   */
+  async function keeper(limit: number) {
+    const now = Math.floor(Date.now() / 1000);
+    const done: string[] = [];
+    const failed: string[] = [];
+    let budget = limit;
+    const run = async (label: string, build: () => Promise<Parameters<SolanaChain["send"]>[0]>) => {
+      budget--;
+      try {
+        await chain.send(await build());
+        done.push(label);
+      } catch (e) {
+        failed.push(`${label}: ${e instanceof Error ? e.message.slice(0, 100) : String(e)}`);
+      }
+    };
+    if (budget <= 0) return { done, failed };
+    const treasury = await chain.treasury();
+    for (const { address, contest } of await chain.allContests()) {
+      if (budget <= 0) break;
+      const key = new PublicKey(address);
+      const creator = new PublicKey(contest.creator);
+      const reread = async () => (await chain.readContests([address]))[0] ?? c;
+      let c = contest;
+      if ((c.status === "proposed" && now >= c.proposedAt + c.objectionSecs) || (c.status === "open" && now > c.resolveBy)) {
+        await run(`finalize ${address}`, async () => [await chain.finalizeContest(key)]);
+        c = await reread();
+      }
+      if (c.status !== "final" || c.swept) continue;
+      let entries = await chain.readEntries(address);
+      if (!c.cancelled && c.scoredEntries < c.lockedEntries) {
+        for (const e of entries.filter((x) => x.locked && !x.scored)) {
+          if (budget <= 0) break;
+          await run(`score ${e.address}`, async () => [await chain.scoreEntry(key, new PublicKey(e.address))]);
+        }
+        c = await reread();
+        entries = await chain.readEntries(address);
+        if (!c.cancelled && c.scoredEntries < c.lockedEntries) continue;
+      }
+      if ((!c.feesCollected || !c.sponsorRefunded) && budget > 0) {
+        await run(`collect ${address}`, async () => [await chain.collectContestFees(key, creator, treasury)]);
+        c = await reread();
+      }
+      for (const e of entries) {
+        for (const [i, member] of e.members.entries()) {
+          if (budget <= 0) break;
+          if (!funded(e, i) || claimed(e, i)) continue;
+          await run(`claim ${e.address}:${i}`, async () => [await chain.claimMember(key, new PublicKey(e.address), new PublicKey(member))]);
+        }
+      }
+      c = await reread();
+      if (c.feesCollected && c.sponsorRefunded && c.membersClaimed >= c.membersToClaim && budget > 0)
+        await run(`sweep ${address}`, async () => [await chain.sweepContest(key, creator, treasury)]);
+    }
+    return { done, failed };
+  }
+
+  return { mount, keeper };
+}

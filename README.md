@@ -29,6 +29,21 @@ RPC=https://api.devnet.solana.com pnpm bootstrap      # one-time per cluster: te
 RPC=https://api.devnet.solana.com MINT=<mint> pnpm smoke:devnet
 ```
 
+### Parlays
+
+A parlay is a Sledge program contest with 2–10 Yes/No legs (the app cap; the program allows 32).
+- **Leg text** lives in `consumer.market_parlay_legs`. The program stores `legs_hash`, computed by `parlayLegsHash` in consumer-contracts and shared with the frontend, which checks it.
+- **Tickets** carry a pick for every leg. One person can buy a ticket alone, or up to five can co-own it, each funding a share. A solo ticket is a single signature: faucet top-up, `create_entry` and `fund_entry` in one transaction.
+- **Modes:** "perfect" pays only tickets that hit every non-void leg, and refunds everyone if none does. "closest" pays the best score.
+- **Results:** the resolver records live results per leg (`POST /parlays/:id/legs/:i/result`) and proposes them on-chain once every leg is set. The keeper finalizes, scores every ticket, settles fees or the sponsor refund, pays every owner and sweeps.
+- **Routes** are in `packages/consumer-api/src/markets/parlays.ts`, and the pure payout maths in `parlay-math.ts`.
+
+```sh
+RPC=https://api.devnet.solana.com MINT=<mint> pnpm smoke:parlay
+```
+
+`pnpm smoke:parlay` covers both outcomes. On parlay 1, a co-owned perfect ticket wins and its owners split the pot 12/8. On parlay 2, nobody is perfect, so everyone is refunded.
+
 `pnpm smoke:devnet` runs a full pool lifecycle on devnet through the adapter. Fresh wallets with zero SOL create a pool and stake both sides; the relayer pays the fees and the first stake mints test USDC. The creator proposes, and the keeper finalizes and pays out. Both scripts read `RELAYER_KEYPAIR` (default `~/.config/sledge/relayer.json`); `bootstrap` also reads `ADMIN_KEYPAIR` (default `~/.config/solana/id.json`).
 
 Package names keep the `@vertigo/` scope for now.
