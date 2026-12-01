@@ -1,6 +1,6 @@
 # Consumer MVP checklist
 
-Updated 28 November 2026. Track delivered work against the [team plan](TEAM_BUILD_PLAN.md) and [decision log](DECISION_LOG.md). Record evidence and joint approval at each checkpoint.
+Updated 1 December 2026. Track delivered work against the [team plan](TEAM_BUILD_PLAN.md) and [decision log](DECISION_LOG.md). Record evidence and joint approval at each checkpoint.
 
 ## C0 — decisions and interface freeze
 
@@ -16,7 +16,7 @@ Updated 28 November 2026. Track delivered work against the [team plan](TEAM_BUIL
 
 ## C1 — foundation
 
-- [ ] A: ledger, test funding, canonical events, catalog, allocation/scoring core.
+- [x] A: ledger, test funding, canonical events, catalog, allocation/scoring core. ([A handoff](engineer-a/A_HANDOFF.md): `prediction-core` reproduces all C0 fixtures; double-entry ledger with reconciliation; one-time sandbox grants; Overtime league catalog, markets need the API key)
 - [ ] A: Base Sepolia chain adapter and normalized funding/settlement receipt contract, with chain-specific implementation isolated from the core.
 - [x] B: independent consumer app shell, accounts, groups, rooms, teams, invites, drafts, provisional access ports, API composition and PostgreSQL migration runner. ([B1 guide](engineer-b/B1_IMPLEMENTATION.md))
 - [x] B: Google and MetaMask sign-in against hosted Supabase. The second account accepted a one-use private group invite, saw the private room, lost access after removal and could not reuse the invite. ([B1 verification](engineer-b/B1_IMPLEMENTATION.md#verification))
@@ -24,21 +24,21 @@ Updated 28 November 2026. Track delivered work against the [team plan](TEAM_BUIL
 
 ## C2 — native pools and competitions
 
-- [ ] A: publication, participant-funded pools, competition entries/scoring, resolution, settlement and refunds.
+- [x] A: publication, participant-funded pools, competition entries/scoring, resolution, settlement and refunds. ([A handoff](engineer-a/A_HANDOFF.md) §3–5: routes, rules and 10 PGlite route tests)
 - [x] B: independent sandbox creation and entry screens, team roster/answers, results, receipts, sharing and support. PostgreSQL and authenticated browser walkthroughs passed ([B2 implementation and verification](engineer-b/B2_IMPLEMENTATION.md)).
 - [ ] B: replace practice adapter with A's approved economic read models, prepared actions, asset balances, authoritative receipts and jobs at integration.
 - [ ] Both: end-to-end pool and contest, one-sided/void/tie cases, conservation and dispute/access tests; freeze C3 execution contract.
 
 ## C3 — collaborative and external execution
 
-- [ ] A: supported venue eligibility, quotes/orders, financial intent, consent, allocation, actual receipts and reconciliation.
+- [ ] A: supported venue eligibility, quotes/orders, financial intent, consent, allocation, actual receipts and reconciliation. (Gated: `VenuePort` + Overtime adapter report `execution: disabled` until API key, terms confirmation and vault audit; joint allocation in `prediction-core`)
 - [x] B: independent sandbox collaborative slips, individual/social participation, exact review and approval, lock, individual ticket preparation, tracking, outcome/receipt and recovery; [B3 evidence](engineer-b/B3_IMPLEMENTATION.md).
 - [ ] B: integrate A's provider account authorization, eligibility, authoritative quotes, funding and execution/receipt interfaces. Jointly owned execution only if proven supported.
 - [ ] Both: provider-backed execution evidence, distinct joint or individual ownership labels, stale quotes, no fill/partial fill, ambiguous submission, unsupported combos and actual settlement. Record unavailable capabilities explicitly.
 
 ## C4 — closed-pilot release
 
-- [ ] A: economic/concurrency, worker, provider failure and reconciliation tests; recovery.
+- [ ] A: economic/concurrency, worker, provider failure and reconciliation tests; recovery. (Partial: idempotency, conservation, repeated drains, zero-mismatch reconciliation; operator tools and restore rehearsal open)
 - [ ] B: mobile/accessibility, privacy, moderation, onboarding, deployment and cohort measurement.
 - [ ] Both: integrated release checks and support/restore rehearsal; 4–6-week cohort observation.
 - [ ] Both: separate funded release approval after actual provider/rail and ownership lifecycle evidence.
