@@ -14,12 +14,17 @@ import {
   type MarketPool,
   type MarketPoolSummary,
   type MarketPrepared,
+  type ExploreFeed,
   type MarketReceipt,
   type MarketStatus,
   type Principal,
+  type PublicStats,
 } from "@vertigo/consumer-contracts";
 import type { Database, Tx } from "../db";
-import { socialAccess } from "../social";
+import { rate, socialAccess } from "../social";
+import { grantTopUp } from "./faucet";
+import { cricketDataScores } from "../live/cricketdata";
+import { LIVE_GROUP_ID, solanaLive } from "./live";
 import { solanaParlays } from "./parlays";
 import { solanaChain, type ChainPool, type SolanaMarketsConfig } from "./solana/chain";
 import { fail, groupBytes, iso, newNonce, short, walletLabels } from "./util";
@@ -52,7 +57,10 @@ function status(p: ChainPool | null, now: number): MarketStatus {
   return p.status;
 }
 
-export function solanaMarkets(config: SolanaMarketsConfig) {
+export function solanaMarkets(
+  config: SolanaMarketsConfig,
+  options: { jobSecret?: string; relayerMinSol?: number; cricketDataKey?: string } = {},
+) {
   const chain = solanaChain(config);
   const network = config.cluster;
   const actorOf = (c: { get: (k: "actor") => Principal | null }) =>
@@ -73,6 +81,31 @@ export function solanaMarkets(config: SolanaMarketsConfig) {
 
   const labels = (db: Tx, groupId: string) => walletLabels(db, groupId, network);
   const parlays = solanaParlays({ chain, network, appOrigin: config.appOrigin });
+  const live = solanaLive({ chain, network, jobSecret: options.jobSecret, poolSummaries });
+  const liveScores = cricketDataScores({ apiKey: options.cricketDataKey });
+
+  /** The relayer pays every fee and rent; report its SOL and flag it when low. Cached 30s. */
+  let relayerCache: { at: number; value: PublicStats["relayer"] } | null = null;
+  async function relayerStatus(): Promise<PublicStats["relayer"]> {
+    if (relayerCache && Date.now() - relayerCache.at < 30_000) return relayerCache.value;
+    const sol = (await chain.relayerLamports()) / 1e9;
+    const value = { address: chain.relayer.toBase58(), sol: Math.round(sol * 1000) / 1000, low: sol < (options.relayerMinSol ?? 2) };
+    relayerCache = { at: Date.now(), value };
+    return value;
+  }
+
+  async function poolSummaries(db: Tx, ids: string[]): Promise<Map<string, MarketPoolSummary>> {
+    if (!ids.length) return new Map();
+    const rows = (
+      await db.query<PoolRow>(
+        `SELECT p.*, u.display_name AS creator_name FROM consumer.market_pools p JOIN consumer.users u ON u.id=p.creator_id WHERE p.id = ANY($1::uuid[])`,
+        [ids],
+      )
+    ).rows;
+    const chainPools = await chain.readPools(rows.map((r) => r.address));
+    const now = Math.floor(Date.now() / 1000);
+    return new Map(rows.map((r, i) => [r.id, summary(r, chainPools[i] ?? null, now)]));
+  }
 
   function summary(row: PoolRow, p: ChainPool | null, now: number): MarketPoolSummary {
     return {
@@ -312,11 +345,12 @@ export function solanaMarkets(config: SolanaMarketsConfig) {
         const r = await poolRow(tx, c.req.param("id"));
         await socialAccess.authorize(tx, actor, "market.commit", r.group_id);
         await wallet(tx, actor, input.wallet.address);
+        await rate(tx, actor, "market-stake", 60);
         return r;
       });
       const owner = new PublicKey(input.wallet.address);
       const amount = BigInt(input.amount);
-      const topUp = await chain.faucetTopUp(owner, amount);
+      const topUp = await grantTopUp(db, chain, network, owner, amount);
       const ix = await chain.stake(new PublicKey(row.address), owner, input.side === "yes" ? 0 : 1, amount);
       const prepared: MarketPrepared = { address: row.address, transaction: await chain.sponsored([...topUp, ix]), faucet: topUp.length > 0 };
       return c.json({ ok: true, data: prepared });
@@ -399,6 +433,75 @@ export function solanaMarkets(config: SolanaMarketsConfig) {
     });
 
     parlays.mount(app, db);
+    live.mount(app, db);
+
+    // Public, signed-out: live rooms plus open pools and parlays from public groups.
+    app.get("/explore", async (c) => {
+      const rows = (
+        await db.query<PoolRow & { group_name: string }>(
+          `SELECT p.*, u.display_name AS creator_name, g.name AS group_name FROM consumer.market_pools p
+           JOIN consumer.groups g ON g.id=p.group_id JOIN consumer.users u ON u.id=p.creator_id
+           WHERE g.visibility='public' AND p.cluster=$1 AND p.confirmed_at IS NOT NULL AND p.group_id<>$2
+           ORDER BY p.created_at DESC LIMIT 40`,
+          [network, LIVE_GROUP_ID],
+        )
+      ).rows;
+      const [chainPools, liveRooms, publicParlays, scores] = await Promise.all([
+        chain.readPools(rows.map((r) => r.address)),
+        live.summaries(db),
+        parlays.publicSummaries(db),
+        liveScores(),
+      ]);
+      const now = Math.floor(Date.now() / 1000);
+      const pools = rows
+        .map((r, i) => ({ ...summary(r, chainPools[i] ?? null, now), groupName: r.group_name }))
+        .filter((p) => p.status !== "pending")
+        .sort((a, b) => Number(b.status === "open") - Number(a.status === "open"))
+        .slice(0, 24);
+      const data: ExploreFeed = { live: liveRooms, scores, pools, parlays: publicParlays };
+      return c.json({ ok: true, data });
+    });
+
+    // Public, signed-out traction numbers for this cluster. Cached for a minute.
+    let statsCache: { at: number; data: PublicStats } | null = null;
+    app.get("/stats", async (c) => {
+      if (statsCache && Date.now() - statsCache.at < 60_000) return c.json({ ok: true, data: statsCache.data });
+      const one = async (sql: string, params: unknown[]) => (await db.query<{ n: string }>(sql, params)).rows[0]?.n ?? "0";
+      const [wallets, groups, publicGroups, pools, livePools, parlayCount, stakes, tickets, liveMatches, staked, ticketed] = await Promise.all([
+        one("SELECT count(DISTINCT address)::text AS n FROM consumer.wallet_links WHERE namespace='solana' AND network=$1 AND NOT revoked", [network]),
+        one("SELECT count(*)::text AS n FROM consumer.groups WHERE id<>$1", [LIVE_GROUP_ID]),
+        one("SELECT count(*)::text AS n FROM consumer.groups WHERE visibility='public' AND id<>$1", [LIVE_GROUP_ID]),
+        one("SELECT count(*)::text AS n FROM consumer.market_pools WHERE cluster=$1 AND confirmed_at IS NOT NULL", [network]),
+        one("SELECT count(*)::text AS n FROM consumer.market_pools WHERE cluster=$1 AND confirmed_at IS NOT NULL AND group_id=$2", [network, LIVE_GROUP_ID]),
+        one("SELECT count(*)::text AS n FROM consumer.market_parlays WHERE cluster=$1 AND confirmed_at IS NOT NULL", [network]),
+        one("SELECT count(*)::text AS n FROM consumer.market_receipts r JOIN consumer.market_pools p ON p.id=r.pool_id WHERE p.cluster=$1 AND r.kind='stake'", [network]),
+        one("SELECT count(*)::text AS n FROM consumer.market_parlay_receipts r JOIN consumer.market_parlays p ON p.id=r.parlay_id WHERE p.cluster=$1 AND r.kind='ticket'", [network]),
+        one("SELECT count(*)::text AS n FROM consumer.live_matches WHERE cluster=$1", [network]),
+        one("SELECT COALESCE(sum(r.amount),0)::text AS n FROM consumer.market_receipts r JOIN consumer.market_pools p ON p.id=r.pool_id WHERE p.cluster=$1 AND r.kind='stake'", [network]),
+        one("SELECT COALESCE(sum(r.amount),0)::text AS n FROM consumer.market_parlay_receipts r JOIN consumer.market_parlays p ON p.id=r.parlay_id WHERE p.cluster=$1 AND r.kind IN ('ticket','fund')", [network]),
+      ]);
+      const [allPools, allContests, relayer] = await Promise.all([chain.allPools(), chain.allContests(), relayerStatus()]);
+      const paidOut =
+        allPools.reduce((a, p) => a + BigInt(p.pool.paidOut), 0n) + allContests.reduce((a, k) => a + BigInt(k.contest.paidOut), 0n);
+      const data: PublicStats = {
+        cluster: network,
+        asOf: new Date().toISOString(),
+        wallets: Number(wallets),
+        groups: Number(groups),
+        publicGroups: Number(publicGroups),
+        pools: Number(pools),
+        livePools: Number(livePools),
+        parlays: Number(parlayCount),
+        stakes: Number(stakes),
+        tickets: Number(tickets),
+        volume: (BigInt(staked) + BigInt(ticketed)).toString(),
+        paidOut: paidOut.toString(),
+        liveMatches: Number(liveMatches),
+        relayer,
+      };
+      statsCache = { at: Date.now(), data };
+      return c.json({ ok: true, data });
+    });
   }
 
   /** Permissionless cranks for the job drain: finalize, void silent pools, pay everyone, sweep. */
@@ -437,8 +540,13 @@ export function solanaMarkets(config: SolanaMarketsConfig) {
     }
     // Parlays get their own budget so a busy pool list can't starve them.
     const contests = await parlays.keeper(limit);
-    return { done: [...done, ...contests.done], failed: [...failed, ...contests.failed] };
+    const relayer = await relayerStatus().catch(() => null);
+    if (relayer?.low) console.warn(`Sledge relayer ${relayer.address} is low on SOL: ${relayer.sol}`);
+    return { done: [...done, ...contests.done], failed: [...failed, ...contests.failed], relayerLow: relayer?.low ?? null };
   }
 
-  return { mount, keeper, chain };
+  /** Live rooms: open the next micro-pools and propose finished ones (needs the database). */
+  const liveTick = (db: Database) => live.tick(db);
+
+  return { mount, keeper, liveTick, relayerStatus, chain };
 }

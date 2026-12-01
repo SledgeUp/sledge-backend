@@ -9,4 +9,6 @@ export {
 } from "./wallet-proof";
 export { economics, overtimeVenue, reconcile, type EconomicsOptions, type VenuePort } from "./economics";
 export { solanaMarkets, type SolanaMarketsConfig } from "./markets";
+export { faucetDecision, grantTopUp, FAUCET_AMOUNT } from "./markets/faucet";
+export { LIVE_GROUP_ID } from "./markets/live";
 export { chainProof, solanaProof } from "./wallet-proof";

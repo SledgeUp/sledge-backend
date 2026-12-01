@@ -1,0 +1,225 @@
+{
+ "sport": "cricket",
+ "id": "cricsheet-1415755",
+ "title": "T20 World Cup final 2024",
+ "date": "2024-06-29",
+ "venue": "Kensington Oval",
+ "home": "India",
+ "away": "South Africa",
+ "result": "India won by 7 runs",
+ "innings": [
+  {
+   "team": "India",
+   "overs": [
+    {
+     "n": 1,
+     "runs": 15,
+     "wickets": 0
+    },
+    {
+     "n": 2,
+     "runs": 8,
+     "wickets": 2
+    },
+    {
+     "n": 3,
+     "runs": 3,
+     "wickets": 0
+    },
+    {
+     "n": 4,
+     "runs": 6,
+     "wickets": 0
+    },
+    {
+     "n": 5,
+     "runs": 7,
+     "wickets": 1
+    },
+    {
+     "n": 6,
+     "runs": 6,
+     "wickets": 0
+    },
+    {
+     "n": 7,
+     "runs": 4,
+     "wickets": 0
+    },
+    {
+     "n": 8,
+     "runs": 10,
+     "wickets": 0
+    },
+    {
+     "n": 9,
+     "runs": 9,
+     "wickets": 0
+    },
+    {
+     "n": 10,
+     "runs": 7,
+     "wickets": 0
+    },
+    {
+     "n": 11,
+     "runs": 7,
+     "wickets": 0
+    },
+    {
+     "n": 12,
+     "runs": 11,
+     "wickets": 0
+    },
+    {
+     "n": 13,
+     "runs": 5,
+     "wickets": 0
+    },
+    {
+     "n": 14,
+     "runs": 10,
+     "wickets": 1
+    },
+    {
+     "n": 15,
+     "runs": 10,
+     "wickets": 0
+    },
+    {
+     "n": 16,
+     "runs": 8,
+     "wickets": 0
+    },
+    {
+     "n": 17,
+     "runs": 8,
+     "wickets": 0
+    },
+    {
+     "n": 18,
+     "runs": 16,
+     "wickets": 0
+    },
+    {
+     "n": 19,
+     "runs": 17,
+     "wickets": 1
+    },
+    {
+     "n": 20,
+     "runs": 9,
+     "wickets": 2
+    }
+   ]
+  },
+  {
+   "team": "South Africa",
+   "overs": [
+    {
+     "n": 1,
+     "runs": 6,
+     "wickets": 0
+    },
+    {
+     "n": 2,
+     "runs": 5,
+     "wickets": 1
+    },
+    {
+     "n": 3,
+     "runs": 3,
+     "wickets": 1
+    },
+    {
+     "n": 4,
+     "runs": 8,
+     "wickets": 0
+    },
+    {
+     "n": 5,
+     "runs": 10,
+     "wickets": 0
+    },
+    {
+     "n": 6,
+     "runs": 10,
+     "wickets": 0
+    },
+    {
+     "n": 7,
+     "runs": 7,
+     "wickets": 0
+    },
+    {
+     "n": 8,
+     "runs": 13,
+     "wickets": 0
+    },
+    {
+     "n": 9,
+     "runs": 9,
+     "wickets": 1
+    },
+    {
+     "n": 10,
+     "runs": 10,
+     "wickets": 0
+    },
+    {
+     "n": 11,
+     "runs": 12,
+     "wickets": 0
+    },
+    {
+     "n": 12,
+     "runs": 8,
+     "wickets": 0
+    },
+    {
+     "n": 13,
+     "runs": 8,
+     "wickets": 1
+    },
+    {
+     "n": 14,
+     "runs": 14,
+     "wickets": 0
+    },
+    {
+     "n": 15,
+     "runs": 24,
+     "wickets": 0
+    },
+    {
+     "n": 16,
+     "runs": 4,
+     "wickets": 0
+    },
+    {
+     "n": 17,
+     "runs": 4,
+     "wickets": 1
+    },
+    {
+     "n": 18,
+     "runs": 2,
+     "wickets": 1
+    },
+    {
+     "n": 19,
+     "runs": 4,
+     "wickets": 0
+    },
+    {
+     "n": 20,
+     "runs": 8,
+     "wickets": 2
+    }
+   ]
+  }
+ ],
+ "source": "Cricsheet",
+ "sourceUrl": "https://cricsheet.org",
+ "license": "Open Data Commons Attribution License (ODC-BY 1.0)"
+}

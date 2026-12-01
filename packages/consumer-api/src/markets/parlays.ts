@@ -17,6 +17,7 @@ import {
   type MarketParlayLeg,
   type MarketParlayPrepared,
   type MarketParlayReceipt,
+  type ExploreParlay,
   type MarketParlaySummary,
   type MarketStatus,
   type MarketTicket,
@@ -24,7 +25,8 @@ import {
   type Principal,
 } from "@vertigo/consumer-contracts";
 import type { Database, Tx } from "../db";
-import { socialAccess } from "../social";
+import { rate, socialAccess } from "../social";
+import { grantTopUp } from "./faucet";
 import { estimates, maskToPicks, masksToResults, ownerPayout, picksToMask, prizePot, resultsToMasks, tally, type LegResult } from "./parlay-math";
 import type { ChainContest, ChainEntry, SolanaChain } from "./solana/chain";
 import { fail, groupBytes, iso, myWallets, newNonce, short, walletLabels } from "./util";
@@ -312,6 +314,7 @@ export function solanaParlays(opts: {
         const r = await parlayRow(tx, c.req.param("id"));
         await socialAccess.authorize(tx, actor, "market.commit", r.group_id);
         await wallet(tx, actor, leader);
+        await rate(tx, actor, "market-ticket", 60);
         const ids = input.coOwners.map((o) => o.userId);
         if (ids.includes(actor.userId)) fail("INVALID_INPUT", "You're already on this ticket.");
         if (new Set(ids).size !== ids.length) fail("INVALID_INPUT", "Each co-owner can appear once.");
@@ -343,7 +346,7 @@ export function solanaParlays(opts: {
       const leaderKey = new PublicKey(leader);
       const entry = chain.pda.entry(contest, leaderKey);
       if (await chain.readEntry(entry.toBase58())) fail("CONFLICT", "You already lead a ticket in this parlay. Join a friend's instead.");
-      const topUp = await chain.faucetTopUp(leaderKey, shares[0]!);
+      const topUp = await grantTopUp(db, chain, network, leaderKey, shares[0]!);
       const ixs = [
         ...topUp,
         await chain.createEntry(contest, leaderKey, input.label, picksToMask(input.picks), members.map((m) => new PublicKey(m)), shares),
@@ -359,6 +362,7 @@ export function solanaParlays(opts: {
         const r = await parlayRow(tx, c.req.param("id"));
         await socialAccess.authorize(tx, actor, "market.commit", r.group_id);
         await wallet(tx, actor, input.wallet.address);
+        await rate(tx, actor, "market-ticket", 60);
         return r;
       });
       const e = await chain.readEntry(c.req.param("entry"));
@@ -367,7 +371,7 @@ export function solanaParlays(opts: {
       if (i < 0) fail("FORBIDDEN", "You're not on this ticket.");
       if (funded(e!, i)) fail("CONFLICT", "You've already paid your share.");
       const member = new PublicKey(input.wallet.address);
-      const topUp = await chain.faucetTopUp(member, BigInt(e!.shares[i]!));
+      const topUp = await grantTopUp(db, chain, network, member, BigInt(e!.shares[i]!));
       const ixs = [...topUp, await chain.fundEntry(new PublicKey(row.address), new PublicKey(e!.address), member)];
       return c.json({ ok: true, data: await prepared(row.address, ixs, { entry: e!.address, faucet: topUp.length > 0 }) });
     });
@@ -558,5 +562,24 @@ export function solanaParlays(opts: {
     return { done, failed };
   }
 
-  return { mount, keeper };
+  /** Parlays from public groups for the Explore feed, newest first, open ones on top. */
+  async function publicSummaries(db: Tx, limit = 12): Promise<ExploreParlay[]> {
+    const rows = (
+      await db.query<ParlayRow & { group_name: string }>(
+        `SELECT p.*, p.entry_fee::text AS entry_fee, u.display_name AS creator_name, g.name AS group_name
+         FROM consumer.market_parlays p JOIN consumer.users u ON u.id=p.creator_id JOIN consumer.groups g ON g.id=p.group_id
+         WHERE g.visibility='public' AND p.cluster=$1 AND p.confirmed_at IS NOT NULL ORDER BY p.created_at DESC LIMIT 30`,
+        [network],
+      )
+    ).rows;
+    const contests = await chain.readContests(rows.map((r) => r.address));
+    const now = Math.floor(Date.now() / 1000);
+    return rows
+      .map((r, i) => ({ ...summary(r, contests[i] ?? null, now), groupName: r.group_name }))
+      .filter((p) => p.status !== "pending")
+      .sort((a, b) => Number(b.status === "open") - Number(a.status === "open"))
+      .slice(0, limit);
+  }
+
+  return { mount, keeper, publicSummaries };
 }

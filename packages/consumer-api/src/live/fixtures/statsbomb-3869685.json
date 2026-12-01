@@ -1,0 +1,83 @@
+{
+ "sport": "football",
+ "id": "statsbomb-3869685",
+ "title": "FIFA World Cup final 2022",
+ "home": "Argentina",
+ "away": "France",
+ "result": "Argentina 3–3 France after extra time",
+ "periods": [
+  {
+   "period": 1,
+   "start": 0,
+   "end": 53
+  },
+  {
+   "period": 2,
+   "start": 45,
+   "end": 99
+  },
+  {
+   "period": 3,
+   "start": 90,
+   "end": 107
+  },
+  {
+   "period": 4,
+   "start": 105,
+   "end": 125
+  }
+ ],
+ "goals": [
+  {
+   "period": 1,
+   "minute": 22,
+   "team": "Argentina",
+   "player": "Lionel Andrés Messi Cuccittini",
+   "penalty": true,
+   "ownGoal": false
+  },
+  {
+   "period": 1,
+   "minute": 35,
+   "team": "Argentina",
+   "player": "Ángel Fabián Di María Hernández",
+   "penalty": false,
+   "ownGoal": false
+  },
+  {
+   "period": 2,
+   "minute": 79,
+   "team": "France",
+   "player": "Kylian Mbappé Lottin",
+   "penalty": true,
+   "ownGoal": false
+  },
+  {
+   "period": 2,
+   "minute": 80,
+   "team": "France",
+   "player": "Kylian Mbappé Lottin",
+   "penalty": false,
+   "ownGoal": false
+  },
+  {
+   "period": 4,
+   "minute": 107,
+   "team": "Argentina",
+   "player": "Lionel Andrés Messi Cuccittini",
+   "penalty": false,
+   "ownGoal": false
+  },
+  {
+   "period": 4,
+   "minute": 117,
+   "team": "France",
+   "player": "Kylian Mbappé Lottin",
+   "penalty": true,
+   "ownGoal": false
+  }
+ ],
+ "source": "StatsBomb Open Data",
+ "sourceUrl": "https://github.com/statsbomb/open-data",
+ "license": "StatsBomb Open Data user agreement (non-commercial use, credit StatsBomb)"
+}

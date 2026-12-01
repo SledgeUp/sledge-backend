@@ -77,21 +77,31 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
   const cluster = env.SOLANA_CLUSTER;
   const solana =
     env.SLEDGE_PROGRAM_ID && env.SLEDGE_MINT && env.SLEDGE_RELAYER_SECRET && (cluster === "devnet" || cluster === "localnet")
-      ? solanaMarkets({
-          rpcUrl: env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com",
-          cluster,
-          programId: env.SLEDGE_PROGRAM_ID,
-          mint: env.SLEDGE_MINT,
-          relayerSecret: env.SLEDGE_RELAYER_SECRET,
-          appOrigin: frontend,
-        })
+      ? solanaMarkets(
+          {
+            rpcUrl: env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com",
+            cluster,
+            programId: env.SLEDGE_PROGRAM_ID,
+            mint: env.SLEDGE_MINT,
+            relayerSecret: env.SLEDGE_RELAYER_SECRET,
+            appOrigin: frontend,
+          },
+          { jobSecret: env.CONSUMER_JOB_SECRET, relayerMinSol: Number(env.RELAYER_MIN_SOL ?? 2), cricketDataKey: env.CRICKETDATA_API_KEY },
+        )
       : null;
 
   const app = new Hono();
-  app.get("/health", (c) => c.json({ ok: true, solana: solana ? solana.chain.cluster : null, sandbox }));
+  app.get("/health", async (c) =>
+    c.json({
+      ok: true,
+      solana: solana ? solana.chain.cluster : null,
+      sandbox,
+      relayer: solana ? await solana.relayerStatus().catch(() => null) : null,
+    }),
+  );
 
   // Public, chain-only reads and Solana Actions carry their own permissive CORS headers.
-  if (solana) mountActions(app, solana, { frontend, apiOrigin: env.PUBLIC_API_ORIGIN });
+  if (solana) mountActions(app, solana, { frontend, apiOrigin: env.PUBLIC_API_ORIGIN, db: () => db().catch(() => undefined) });
 
   app.use(
     "/api/v1/*",
@@ -132,6 +142,8 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
         database && (sandbox || solana)
           ? async () => ({
               economics: sandbox ? await econ.drain(database!) : null,
+              // Live rooms first, so a micro-pool opens or is proposed before the keeper settles.
+              live: solana ? await solana.liveTick(database!) : null,
               solana: solana ? await solana.keeper() : null,
             })
           : undefined,
