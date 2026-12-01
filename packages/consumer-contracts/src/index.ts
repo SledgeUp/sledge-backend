@@ -1,6 +1,7 @@
 import { z } from "zod";
 export * from "./practice";
 export * from "./parlay";
+export * from "./economics";
 
 // Candidate B-owned social boundary; the joint financial contract is not frozen.
 export const socialVersion = "b1-social-0.1" as const;
