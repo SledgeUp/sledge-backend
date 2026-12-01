@@ -1,0 +1,4926 @@
+{
+  "title": "Legacy Vertigo Sepolia inventory refresh",
+  "snapshot": {
+    "chainId": 11155111,
+    "block": "12251266",
+    "timestamp": 1796141520,
+    "utc": "2026-12-01T16:12:00.000Z",
+    "hash": "0x104669b0dc0538ec3c76fc795b4f2c41401ebaed256b72d34e7909eabf712e46"
+  },
+  "method": "Read-only. All reads pinned to the snapshot block. Resolution and claim paths simulated with eth_call (no signature, no broadcast, no key). Void (2) is used as the simulated outcome only to prove the path exists.",
+  "summary": {
+    "engines": 14,
+    "positionsMinted": 182,
+    "open": 158,
+    "claimableWinning": 19,
+    "claimableZeroPayout": 3,
+    "pendingResolution": 136,
+    "sold": 19,
+    "claimed": 5,
+    "definedEvents": 104,
+    "resolvedEvents": 13,
+    "unresolvedPastClose": 91,
+    "unresolvedLegsBehindOpenPositions": 68,
+    "legsWithResolutionPath": 68,
+    "claimSimulations": 22,
+    "claimSimulationsPassed": 22,
+    "reservedUsdcSum": "1236832369",
+    "openMaxPayoutUsdcSum": "1236832369"
+  },
+  "resolutionChecks": [
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "eventId": 7,
+      "closesAt": 1794139200,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "eventId": 6,
+      "closesAt": 1794139200,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0xF7F94c7C29c4434163A12883F8d4c72ACdb1333D",
+      "name": "Tokyo Squad",
+      "eventId": 4,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0xF7F94c7C29c4434163A12883F8d4c72ACdb1333D",
+      "name": "Tokyo Squad",
+      "eventId": 7,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0xF7F94c7C29c4434163A12883F8d4c72ACdb1333D",
+      "name": "Tokyo Squad",
+      "eventId": 3,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0xF7F94c7C29c4434163A12883F8d4c72ACdb1333D",
+      "name": "Tokyo Squad",
+      "eventId": 5,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0xF7F94c7C29c4434163A12883F8d4c72ACdb1333D",
+      "name": "Tokyo Squad",
+      "eventId": 1,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0xF7F94c7C29c4434163A12883F8d4c72ACdb1333D",
+      "name": "Tokyo Squad",
+      "eventId": 6,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9e668534654de813CEA47FD9adc75c25764ef9d2",
+      "name": "Cannes Squad",
+      "eventId": 4,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9e668534654de813CEA47FD9adc75c25764ef9d2",
+      "name": "Cannes Squad",
+      "eventId": 0,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9e668534654de813CEA47FD9adc75c25764ef9d2",
+      "name": "Cannes Squad",
+      "eventId": 2,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9e668534654de813CEA47FD9adc75c25764ef9d2",
+      "name": "Cannes Squad",
+      "eventId": 5,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9e668534654de813CEA47FD9adc75c25764ef9d2",
+      "name": "Cannes Squad",
+      "eventId": 6,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9e668534654de813CEA47FD9adc75c25764ef9d2",
+      "name": "Cannes Squad",
+      "eventId": 3,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9e668534654de813CEA47FD9adc75c25764ef9d2",
+      "name": "Cannes Squad",
+      "eventId": 7,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9fCe3649776e47C42D48906B5A299c7712F79993",
+      "name": "New York Squad",
+      "eventId": 4,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9fCe3649776e47C42D48906B5A299c7712F79993",
+      "name": "New York Squad",
+      "eventId": 0,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9fCe3649776e47C42D48906B5A299c7712F79993",
+      "name": "New York Squad",
+      "eventId": 1,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9fCe3649776e47C42D48906B5A299c7712F79993",
+      "name": "New York Squad",
+      "eventId": 5,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9fCe3649776e47C42D48906B5A299c7712F79993",
+      "name": "New York Squad",
+      "eventId": 6,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9fCe3649776e47C42D48906B5A299c7712F79993",
+      "name": "New York Squad",
+      "eventId": 3,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x7bc1512929FCd92a1D867c8805A59E3faF7f477b",
+      "name": "Lisbon Squad",
+      "eventId": 3,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x7bc1512929FCd92a1D867c8805A59E3faF7f477b",
+      "name": "Lisbon Squad",
+      "eventId": 5,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x7bc1512929FCd92a1D867c8805A59E3faF7f477b",
+      "name": "Lisbon Squad",
+      "eventId": 1,
+      "closesAt": 1794205992,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9423b0bb5254ae27bF54Ce88F2e226458555b156",
+      "name": "HackMoney Squad",
+      "eventId": 1,
+      "closesAt": 1794207312,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9423b0bb5254ae27bF54Ce88F2e226458555b156",
+      "name": "HackMoney Squad",
+      "eventId": 6,
+      "closesAt": 1794207312,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9423b0bb5254ae27bF54Ce88F2e226458555b156",
+      "name": "HackMoney Squad",
+      "eventId": 2,
+      "closesAt": 1794207312,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9423b0bb5254ae27bF54Ce88F2e226458555b156",
+      "name": "HackMoney Squad",
+      "eventId": 4,
+      "closesAt": 1794207312,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x9423b0bb5254ae27bF54Ce88F2e226458555b156",
+      "name": "HackMoney Squad",
+      "eventId": 5,
+      "closesAt": 1794207312,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "name": "Internet Pulse",
+      "eventId": 6,
+      "closesAt": 1794096000,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "name": "Internet Pulse",
+      "eventId": 2,
+      "closesAt": 1794096000,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "name": "Internet Pulse",
+      "eventId": 3,
+      "closesAt": 1794096000,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "name": "Internet Pulse",
+      "eventId": 0,
+      "closesAt": 1794096000,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "name": "Internet Pulse",
+      "eventId": 7,
+      "closesAt": 1794096000,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "name": "Culture Club",
+      "eventId": 6,
+      "closesAt": 1794096000,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "name": "Culture Club",
+      "eventId": 2,
+      "closesAt": 1794096000,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "name": "Culture Club",
+      "eventId": 4,
+      "closesAt": 1794096000,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "name": "Culture Club",
+      "eventId": 0,
+      "closesAt": 1794096000,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "name": "Culture Club",
+      "eventId": 3,
+      "closesAt": 1794096000,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x0CE96453C88a4dB4fAc87ebD0ad40b5124cFC384",
+      "name": "Bengaluru Squad",
+      "eventId": 6,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x0CE96453C88a4dB4fAc87ebD0ad40b5124cFC384",
+      "name": "Bengaluru Squad",
+      "eventId": 2,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x0CE96453C88a4dB4fAc87ebD0ad40b5124cFC384",
+      "name": "Bengaluru Squad",
+      "eventId": 3,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x0CE96453C88a4dB4fAc87ebD0ad40b5124cFC384",
+      "name": "Bengaluru Squad",
+      "eventId": 0,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x0CE96453C88a4dB4fAc87ebD0ad40b5124cFC384",
+      "name": "Bengaluru Squad",
+      "eventId": 7,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x0CE96453C88a4dB4fAc87ebD0ad40b5124cFC384",
+      "name": "Bengaluru Squad",
+      "eventId": 1,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x0CE96453C88a4dB4fAc87ebD0ad40b5124cFC384",
+      "name": "Bengaluru Squad",
+      "eventId": 4,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3FF8cA475bbBbB88eC751DB4ee59Df1D153A19d7",
+      "name": "Singapore Squad",
+      "eventId": 6,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3FF8cA475bbBbB88eC751DB4ee59Df1D153A19d7",
+      "name": "Singapore Squad",
+      "eventId": 3,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3FF8cA475bbBbB88eC751DB4ee59Df1D153A19d7",
+      "name": "Singapore Squad",
+      "eventId": 5,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3FF8cA475bbBbB88eC751DB4ee59Df1D153A19d7",
+      "name": "Singapore Squad",
+      "eventId": 7,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3FF8cA475bbBbB88eC751DB4ee59Df1D153A19d7",
+      "name": "Singapore Squad",
+      "eventId": 0,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3FF8cA475bbBbB88eC751DB4ee59Df1D153A19d7",
+      "name": "Singapore Squad",
+      "eventId": 1,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3FF8cA475bbBbB88eC751DB4ee59Df1D153A19d7",
+      "name": "Singapore Squad",
+      "eventId": 4,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x52338Db74E49e0b476FDE04417B614CC3d6f6786",
+      "name": "Dubai Squad",
+      "eventId": 7,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x52338Db74E49e0b476FDE04417B614CC3d6f6786",
+      "name": "Dubai Squad",
+      "eventId": 3,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x52338Db74E49e0b476FDE04417B614CC3d6f6786",
+      "name": "Dubai Squad",
+      "eventId": 0,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x52338Db74E49e0b476FDE04417B614CC3d6f6786",
+      "name": "Dubai Squad",
+      "eventId": 1,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x52338Db74E49e0b476FDE04417B614CC3d6f6786",
+      "name": "Dubai Squad",
+      "eventId": 4,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x52338Db74E49e0b476FDE04417B614CC3d6f6786",
+      "name": "Dubai Squad",
+      "eventId": 5,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x0C41dEFfCfa8d2b53b5f44231321561C94d6b292",
+      "name": "praxxandraxxclub",
+      "eventId": 0,
+      "closesAt": 1794001291,
+      "resolver": "0x4b76EE3DeA8e937676f28ea0384c1d5f03Cd70B8",
+      "resolverKind": "SquadVoteResolver",
+      "engineOwner": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+      "viaResolver": {
+        "call": "SquadVoteResolver.finalize (anyone)",
+        "ok": true,
+        "result": 2
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3448C8AeAa0DCacBCe12cA159371e7d26AAa0De1",
+      "name": "ETH Mumbai",
+      "eventId": 1,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3448C8AeAa0DCacBCe12cA159371e7d26AAa0De1",
+      "name": "ETH Mumbai",
+      "eventId": 2,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3448C8AeAa0DCacBCe12cA159371e7d26AAa0De1",
+      "name": "ETH Mumbai",
+      "eventId": 7,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3448C8AeAa0DCacBCe12cA159371e7d26AAa0De1",
+      "name": "ETH Mumbai",
+      "eventId": 3,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3448C8AeAa0DCacBCe12cA159371e7d26AAa0De1",
+      "name": "ETH Mumbai",
+      "eventId": 4,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3448C8AeAa0DCacBCe12cA159371e7d26AAa0De1",
+      "name": "ETH Mumbai",
+      "eventId": 5,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3448C8AeAa0DCacBCe12cA159371e7d26AAa0De1",
+      "name": "ETH Mumbai",
+      "eventId": 6,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    },
+    {
+      "engine": "0x3448C8AeAa0DCacBCe12cA159371e7d26AAa0De1",
+      "name": "ETH Mumbai",
+      "eventId": 0,
+      "closesAt": 1794225600,
+      "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "resolverKind": "engine owner",
+      "engineOwner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "viaResolver": {
+        "call": "engine.resolve (resolver)",
+        "ok": true,
+        "result": null
+      },
+      "viaOwner": {
+        "call": "engine.closeAndResolve (owner)",
+        "ok": true,
+        "result": null
+      },
+      "hasPath": true
+    }
+  ],
+  "claimChecks": [
+    {
+      "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+      "name": "Vertigo Public",
+      "positionId": 2,
+      "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "9477843"
+    },
+    {
+      "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+      "name": "Vertigo Public",
+      "positionId": 3,
+      "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "8887735"
+    },
+    {
+      "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+      "name": "Vertigo Public",
+      "positionId": 4,
+      "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "3247242"
+    },
+    {
+      "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+      "name": "Vertigo Public",
+      "positionId": 5,
+      "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "9417282"
+    },
+    {
+      "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+      "name": "Vertigo Public",
+      "positionId": 6,
+      "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "5733169"
+    },
+    {
+      "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+      "name": "Vertigo Public",
+      "positionId": 7,
+      "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "2221659"
+    },
+    {
+      "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+      "name": "Vertigo Public",
+      "positionId": 8,
+      "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "6483273"
+    },
+    {
+      "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+      "name": "Vertigo Public",
+      "positionId": 9,
+      "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "9265380"
+    },
+    {
+      "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+      "name": "Vertigo Public",
+      "positionId": 12,
+      "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "4318339"
+    },
+    {
+      "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+      "name": "Vertigo Public",
+      "positionId": 13,
+      "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "2637809"
+    },
+    {
+      "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+      "name": "Vertigo Public",
+      "positionId": 14,
+      "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "5194950"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "positionId": 2,
+      "holder": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "9716298"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "positionId": 3,
+      "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "1889288"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "positionId": 4,
+      "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "3945393"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "positionId": 5,
+      "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "3945393"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "positionId": 6,
+      "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "3867289"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "positionId": 9,
+      "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+      "status": "claimable_zero_payout",
+      "ok": true,
+      "result": "0"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "positionId": 11,
+      "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+      "status": "claimable_zero_payout",
+      "ok": true,
+      "result": "0"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "positionId": 13,
+      "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+      "status": "claimable_zero_payout",
+      "ok": true,
+      "result": "0"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "positionId": 20,
+      "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "10147483"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "positionId": 22,
+      "holder": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "5880221"
+    },
+    {
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "positionId": 24,
+      "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+      "status": "claimable_winning",
+      "ok": true,
+      "result": "19130121"
+    }
+  ],
+  "engines": [
+    {
+      "index": 0,
+      "name": "Vertigo Public",
+      "engine": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+      "positions": "0x677d07a8947ADB79F149e3bbc963f565f48Fc838",
+      "owner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "eventCount": 8,
+      "reservedUsdc": "82271577",
+      "balanceUsdc": "10018341401",
+      "nextId": 17,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1794008004,
+          "resolved": true,
+          "outcome": "Yes",
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 2,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 1,
+          "defined": true,
+          "closesAt": 1794008028,
+          "resolved": true,
+          "outcome": "Yes",
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 2,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 2,
+          "defined": true,
+          "closesAt": 1794008052,
+          "resolved": true,
+          "outcome": "Yes",
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 2,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 3,
+          "defined": true,
+          "closesAt": 1794008172,
+          "resolved": true,
+          "outcome": "Yes",
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 2,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 4,
+          "defined": true,
+          "closesAt": 1794015552,
+          "resolved": true,
+          "outcome": "Yes",
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 2,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 5,
+          "defined": true,
+          "closesAt": 1794008232,
+          "resolved": true,
+          "outcome": "Yes",
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 2,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 6,
+          "defined": true,
+          "closesAt": 1794015600,
+          "resolved": true,
+          "outcome": "Yes",
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 2,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 7,
+          "defined": true,
+          "closesAt": 1794015636,
+          "resolved": true,
+          "outcome": "Yes",
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 2,
+          "closedButUnresolved": false
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "legs": [
+            0,
+            1
+          ],
+          "status": "claimed",
+          "maxPayoutUsdc": "15733570",
+          "payoutNowUsdc": "15733569"
+        },
+        {
+          "positionId": 2,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            2,
+            6
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "9477844",
+          "payoutNowUsdc": "9477843"
+        },
+        {
+          "positionId": 3,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            4
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "8887736",
+          "payoutNowUsdc": "8887735"
+        },
+        {
+          "positionId": 4,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            0,
+            1
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "9639591",
+          "payoutNowUsdc": "3247242"
+        },
+        {
+          "positionId": 5,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            4
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "9417283",
+          "payoutNowUsdc": "9417282"
+        },
+        {
+          "positionId": 6,
+          "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+          "legs": [
+            0
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "5733170",
+          "payoutNowUsdc": "5733169"
+        },
+        {
+          "positionId": 7,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            4,
+            7
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "6256419",
+          "payoutNowUsdc": "2221659"
+        },
+        {
+          "positionId": 8,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            0
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "6483274",
+          "payoutNowUsdc": "6483273"
+        },
+        {
+          "positionId": 9,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            2,
+            6
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "9265381",
+          "payoutNowUsdc": "9265380"
+        },
+        {
+          "positionId": 10,
+          "holder": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+          "legs": [
+            5
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "3449161",
+          "payoutNowUsdc": "3449160"
+        },
+        {
+          "positionId": 11,
+          "holder": "0x46bB1420e621A58a24Cc43E7af770a62b0725bd6",
+          "legs": [
+            1
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "8186789",
+          "payoutNowUsdc": "8186788"
+        },
+        {
+          "positionId": 12,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            5
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "4318340",
+          "payoutNowUsdc": "4318339"
+        },
+        {
+          "positionId": 13,
+          "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+          "legs": [
+            1,
+            5
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "7597588",
+          "payoutNowUsdc": "2637809"
+        },
+        {
+          "positionId": 14,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            6
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "5194951",
+          "payoutNowUsdc": "5194950"
+        },
+        {
+          "positionId": 15,
+          "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+          "legs": [
+            0,
+            1,
+            5
+          ],
+          "status": "claimed",
+          "maxPayoutUsdc": "18078935",
+          "payoutNowUsdc": "18078934"
+        },
+        {
+          "positionId": 16,
+          "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+          "legs": [
+            4,
+            6,
+            7
+          ],
+          "status": "claimed",
+          "maxPayoutUsdc": "18719614",
+          "payoutNowUsdc": "18719613"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "name": "mumbai.vertigo-mumbai-2026.eth",
+      "engine": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+      "positions": "0x824DB28622219c5eC8537fDd71993833590408d3",
+      "owner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "eventCount": 8,
+      "reservedUsdc": "151916553",
+      "balanceUsdc": "2074494985",
+      "nextId": 25,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1793913816,
+          "resolved": true,
+          "outcome": "Yes",
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 2,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 1,
+          "defined": true,
+          "closesAt": 1794024936,
+          "resolved": true,
+          "outcome": "Yes",
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 2,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 2,
+          "defined": true,
+          "closesAt": 1794024972,
+          "resolved": true,
+          "outcome": "Yes",
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 2,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 3,
+          "defined": true,
+          "closesAt": 1793971788,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0x4b76EE3DeA8e937676f28ea0384c1d5f03Cd70B8",
+          "resolverKind": "SquadVoteResolver",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 4,
+          "defined": true,
+          "closesAt": 1793980908,
+          "resolved": true,
+          "outcome": "Yes",
+          "resolver": "0x4b76EE3DeA8e937676f28ea0384c1d5f03Cd70B8",
+          "resolverKind": "SquadVoteResolver",
+          "state": 2,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 5,
+          "defined": true,
+          "closesAt": 1794024996,
+          "resolved": true,
+          "outcome": "Yes",
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 2,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 6,
+          "defined": true,
+          "closesAt": 1794139200,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 7,
+          "defined": true,
+          "closesAt": 1794139200,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+          "legs": [
+            0
+          ],
+          "status": "claimed",
+          "maxPayoutUsdc": "400001",
+          "payoutNowUsdc": "400000"
+        },
+        {
+          "positionId": 2,
+          "holder": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+          "legs": [
+            1
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "9716299",
+          "payoutNowUsdc": "9716298"
+        },
+        {
+          "positionId": 3,
+          "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+          "legs": [
+            1
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "1889289",
+          "payoutNowUsdc": "1889288"
+        },
+        {
+          "positionId": 4,
+          "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+          "legs": [
+            4
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "3945394",
+          "payoutNowUsdc": "3945393"
+        },
+        {
+          "positionId": 5,
+          "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+          "legs": [
+            2
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "3945394",
+          "payoutNowUsdc": "3945393"
+        },
+        {
+          "positionId": 6,
+          "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+          "legs": [
+            2
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "3867290",
+          "payoutNowUsdc": "3867289"
+        },
+        {
+          "positionId": 7,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            2,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10712684",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 8,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7107075",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 9,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            1
+          ],
+          "status": "claimable_zero_payout",
+          "maxPayoutUsdc": "6549539",
+          "payoutNowUsdc": "0"
+        },
+        {
+          "positionId": 10,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            6,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9805001",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 11,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            1
+          ],
+          "status": "claimable_zero_payout",
+          "maxPayoutUsdc": "7298606",
+          "payoutNowUsdc": "0"
+        },
+        {
+          "positionId": 12,
+          "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "3185284",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 13,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            1
+          ],
+          "status": "claimable_zero_payout",
+          "maxPayoutUsdc": "7993219",
+          "payoutNowUsdc": "0"
+        },
+        {
+          "positionId": 14,
+          "holder": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+          "legs": [
+            1
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "4137163",
+          "payoutNowUsdc": "4137162"
+        },
+        {
+          "positionId": 15,
+          "holder": "0xe527Fe4c9c0A3967f613AA80B7861A366DA54338",
+          "legs": [
+            1
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "4137163",
+          "payoutNowUsdc": "4137162"
+        },
+        {
+          "positionId": 16,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            2,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10267000",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 17,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6862595",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 18,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            2,
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10890053",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 19,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5627786",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 20,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            2
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "10147484",
+          "payoutNowUsdc": "10147483"
+        },
+        {
+          "positionId": 21,
+          "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+          "legs": [
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7096217",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 22,
+          "holder": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "legs": [
+            1,
+            2,
+            5
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "5880222",
+          "payoutNowUsdc": "5880221"
+        },
+        {
+          "positionId": 23,
+          "holder": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "legs": [
+            1,
+            2,
+            5
+          ],
+          "status": "claimed",
+          "maxPayoutUsdc": "5830928",
+          "payoutNowUsdc": "5830927"
+        },
+        {
+          "positionId": 24,
+          "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+          "legs": [
+            1,
+            2,
+            5
+          ],
+          "status": "claimable_winning",
+          "maxPayoutUsdc": "19130122",
+          "payoutNowUsdc": "19130121"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "name": "Tokyo Squad",
+      "engine": "0xF7F94c7C29c4434163A12883F8d4c72ACdb1333D",
+      "positions": "0xA1d0097b21cDD79E512ed4378789603d959459b4",
+      "owner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "eventCount": 8,
+      "reservedUsdc": "80615420",
+      "balanceUsdc": "10041080509",
+      "nextId": 13,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 1,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 2,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 3,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 4,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 5,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 6,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 7,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            4,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10674300",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 2,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "4488943",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 3,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "3449161",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 4,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            1
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8272431",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 5,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "4318340",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 6,
+          "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+          "legs": [
+            1,
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7651580",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 7,
+          "holder": "0x7569494e6c7020D9A76945539E5c75857d319A11",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "3463915",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 8,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            4,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10372691",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 9,
+          "holder": "0xF7F94c7C29c4434163A12883F8d4c72ACdb1333D",
+          "legs": [
+            3
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "4336279",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 10,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6711180",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 11,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "12179379",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 12,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            4,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9033500",
+          "payoutNowUsdc": null
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "name": "Cannes Squad",
+      "engine": "0x9e668534654de813CEA47FD9adc75c25764ef9d2",
+      "positions": "0xd1a2a267785d9B5B34E9c9b352de71820D97b6cb",
+      "owner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "eventCount": 8,
+      "reservedUsdc": "79638767",
+      "balanceUsdc": "10041416365",
+      "nextId": 12,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 1,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 2,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 3,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 4,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 5,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 6,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 7,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0x22c8D22e6eAd0663991903155a0CBF925286e0f6",
+          "legs": [
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "4701654",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 2,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5538562",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 3,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            0
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10426759",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 4,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            2,
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10807059",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 5,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5552608",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 6,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            2
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10171588",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 7,
+          "holder": "0x22c8D22e6eAd0663991903155a0CBF925286e0f6",
+          "legs": [
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "4467811",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 8,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5275562",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 9,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            0
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9935076",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 10,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "3969025",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 11,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8793063",
+          "payoutNowUsdc": null
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "name": "New York Squad",
+      "engine": "0x9fCe3649776e47C42D48906B5A299c7712F79993",
+      "positions": "0xDE5A4774819359Ee144642C7b316330f72a8E7ec",
+      "owner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "eventCount": 8,
+      "reservedUsdc": "82875054",
+      "balanceUsdc": "10042261981",
+      "nextId": 12,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 1,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 2,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 3,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 4,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 5,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 6,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 7,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5859945",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 2,
+          "holder": "0x22c8D22e6eAd0663991903155a0CBF925286e0f6",
+          "legs": [
+            0
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10639948",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 3,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            1
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "11564051",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 4,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            4,
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10003974",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 5,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6711180",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 6,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "11469249",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 7,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5786931",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 8,
+          "holder": "0x9fCe3649776e47C42D48906B5A299c7712F79993",
+          "legs": [
+            0
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "10128017",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 9,
+          "holder": "0x9fCe3649776e47C42D48906B5A299c7712F79993",
+          "legs": [
+            1
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "10960316",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 10,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            4,
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9808738",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 11,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            0
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "11031038",
+          "payoutNowUsdc": null
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "name": "Lisbon Squad",
+      "engine": "0x7bc1512929FCd92a1D867c8805A59E3faF7f477b",
+      "positions": "0xb35dE6F4674323d85dBee3CEe534C912525aE6e6",
+      "owner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "eventCount": 8,
+      "reservedUsdc": "43820129",
+      "balanceUsdc": "10022524823",
+      "nextId": 10,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 1,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 2,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 3,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 4,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 5,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 6,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 7,
+          "defined": true,
+          "closesAt": 1794205992,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            3,
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6071731",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 2,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            1
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "3118363",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 3,
+          "holder": "0x7569494e6c7020D9A76945539E5c75857d319A11",
+          "legs": [
+            1
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "4023028",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 4,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8978997",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 5,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "3928091",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 6,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            3,
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5991867",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 7,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            1
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "3007852",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 8,
+          "holder": "0x7bc1512929FCd92a1D867c8805A59E3faF7f477b",
+          "legs": [
+            1
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "3885066",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 9,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8700200",
+          "payoutNowUsdc": null
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "name": "HackMoney Squad",
+      "engine": "0x9423b0bb5254ae27bF54Ce88F2e226458555b156",
+      "positions": "0x61992133549aD5919c5B36BC0c89240715417238",
+      "owner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "eventCount": 8,
+      "reservedUsdc": "75886856",
+      "balanceUsdc": "10041040357",
+      "nextId": 12,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1794207312,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 1,
+          "defined": true,
+          "closesAt": 1794207312,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 2,
+          "defined": true,
+          "closesAt": 1794207312,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 3,
+          "defined": true,
+          "closesAt": 1794207312,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 4,
+          "defined": true,
+          "closesAt": 1794207312,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 5,
+          "defined": true,
+          "closesAt": 1794207312,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 6,
+          "defined": true,
+          "closesAt": 1794207312,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 7,
+          "defined": true,
+          "closesAt": 1794207312,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            1
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "4276243",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 2,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9100765",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 3,
+          "holder": "0x7569494e6c7020D9A76945539E5c75857d319A11",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9611973",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 4,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            2,
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7343506",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 5,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10059258",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 6,
+          "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+          "legs": [
+            4,
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7145096",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 7,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            1
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "4184772",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 8,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8013709",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 9,
+          "holder": "0x9423b0bb5254ae27bF54Ce88F2e226458555b156",
+          "legs": [
+            6
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "8546138",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 10,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            2,
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7103703",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 11,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9047831",
+          "payoutNowUsdc": null
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "name": "Internet Pulse",
+      "engine": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+      "positions": "0xFC1F019Dca6447327aCd5033437255475ec6C7Bb",
+      "owner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "eventCount": 8,
+      "reservedUsdc": "55686845",
+      "balanceUsdc": "528298180",
+      "nextId": 8,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 1,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 2,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 3,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 4,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 5,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 6,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 7,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9290141",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 2,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10704837",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 3,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            2,
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5333877",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 4,
+          "holder": "0x22c8D22e6eAd0663991903155a0CBF925286e0f6",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "11083676",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 5,
+          "holder": "0x3a807299333FfFd8E42A9bEF8A0cE1ac308eEBA3",
+          "legs": [
+            3
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "7392558",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 6,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            0,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "11205123",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 7,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8069191",
+          "payoutNowUsdc": null
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "name": "Culture Club",
+      "engine": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+      "positions": "0xf590e53c68ab2E314339D304445457DB94a46c80",
+      "owner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "eventCount": 8,
+      "reservedUsdc": "48465256",
+      "balanceUsdc": "524790016",
+      "nextId": 9,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 1,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 2,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 3,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 4,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 5,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 6,
+          "defined": true,
+          "closesAt": 1794096000,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 7,
+          "defined": false,
+          "closesAt": 0,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0x0000000000000000000000000000000000000000",
+          "resolverKind": "EOA",
+          "state": 1,
+          "closedButUnresolved": false
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10426759",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 2,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            2,
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7209795",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 3,
+          "holder": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+          "legs": [
+            6
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "10838406",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 4,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            2
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7448255",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 5,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            0,
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5073109",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 6,
+          "holder": "0x22c8D22e6eAd0663991903155a0CBF925286e0f6",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8485403",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 7,
+          "holder": "0xa460CE1E5fD527af14ED0A434f0D78b912ED18bd",
+          "legs": [
+            6
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "5180433",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 8,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9821935",
+          "payoutNowUsdc": null
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "name": "Bengaluru Squad",
+      "engine": "0x0CE96453C88a4dB4fAc87ebD0ad40b5124cFC384",
+      "positions": "0x645dD2513768A6bCFD820Ebc825a7b9C3aA1E829",
+      "owner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "eventCount": 8,
+      "reservedUsdc": "98888159",
+      "balanceUsdc": "10050419964",
+      "nextId": 14,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 1,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 2,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 3,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 4,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 5,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 6,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 7,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9290141",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 2,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10704837",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 3,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            2,
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5333877",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 4,
+          "holder": "0x22c8D22e6eAd0663991903155a0CBF925286e0f6",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "11083676",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 5,
+          "holder": "0x7569494e6c7020D9A76945539E5c75857d319A11",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7392558",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 6,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            0,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "11205123",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 7,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "11783344",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 8,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7951386",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 9,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            0,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8023474",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 10,
+          "holder": "0x0CE96453C88a4dB4fAc87ebD0ad40b5124cFC384",
+          "legs": [
+            3
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "8597450",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 11,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            0,
+            1
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6498153",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 12,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9621590",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 13,
+          "holder": "0x0CE96453C88a4dB4fAc87ebD0ad40b5124cFC384",
+          "legs": [
+            0
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "5726417",
+          "payoutNowUsdc": null
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "name": "Singapore Squad",
+      "engine": "0x3FF8cA475bbBbB88eC751DB4ee59Df1D153A19d7",
+      "positions": "0x9624437C852C694Af512b1e669F88cBb0e4b7759",
+      "owner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "eventCount": 8,
+      "reservedUsdc": "92212834",
+      "balanceUsdc": "10047755837",
+      "nextId": 15,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 1,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 2,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 3,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 4,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 5,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 6,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 7,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10426759",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 2,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            3,
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7209795",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 3,
+          "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+          "legs": [
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "11350754",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 4,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7448255",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 5,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            0,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5249011",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 6,
+          "holder": "0x22c8D22e6eAd0663991903155a0CBF925286e0f6",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8107369",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 7,
+          "holder": "0x7569494e6c7020D9A76945539E5c75857d319A11",
+          "legs": [
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "4933715",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 8,
+          "holder": "0x3FF8cA475bbBbB88eC751DB4ee59Df1D153A19d7",
+          "legs": [
+            4
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "8887736",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 9,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            0,
+            1
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9481421",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 10,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9417283",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 11,
+          "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+          "legs": [
+            0
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5830082",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 12,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            4,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6171789",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 13,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            0
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6586601",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 14,
+          "holder": "0x3FF8cA475bbBbB88eC751DB4ee59Df1D153A19d7",
+          "legs": [
+            5
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "2986677",
+          "payoutNowUsdc": null
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "name": "Dubai Squad",
+      "engine": "0x52338Db74E49e0b476FDE04417B614CC3d6f6786",
+      "positions": "0xB714d24d3D676157EfbAF7910a20ff312F1f4c57",
+      "owner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "eventCount": 8,
+      "reservedUsdc": "88638044",
+      "balanceUsdc": "10045629968",
+      "nextId": 14,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 1,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 2,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 3,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 4,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 5,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 6,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 7,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "11564051",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 2,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7751912",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 3,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            0,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8136133",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 4,
+          "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8373087",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 5,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            0,
+            1
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6473133",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 6,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9621590",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 7,
+          "holder": "0x22c8D22e6eAd0663991903155a0CBF925286e0f6",
+          "legs": [
+            0
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5622643",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 8,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            0
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6515548",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 9,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            4,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9345534",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 10,
+          "holder": "0x52338Db74E49e0b476FDE04417B614CC3d6f6786",
+          "legs": [
+            1
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "7216489",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 11,
+          "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+          "legs": [
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "3236503",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 12,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            1
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "7884256",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 13,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "4113654",
+          "payoutNowUsdc": null
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "name": "praxxandraxxclub",
+      "engine": "0x0C41dEFfCfa8d2b53b5f44231321561C94d6b292",
+      "positions": "0xB9b1bb966A213D3A95a327B37f41DB04d138a2Fb",
+      "owner": "0x034501cA001DcD286D9705AdaFbA21416c7734A0",
+      "eventCount": 8,
+      "reservedUsdc": "3945394",
+      "balanceUsdc": "501998131",
+      "nextId": 2,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1794001291,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0x4b76EE3DeA8e937676f28ea0384c1d5f03Cd70B8",
+          "resolverKind": "SquadVoteResolver",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 1,
+          "defined": false,
+          "closesAt": 0,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0x0000000000000000000000000000000000000000",
+          "resolverKind": "EOA",
+          "state": 1,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 2,
+          "defined": false,
+          "closesAt": 0,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0x0000000000000000000000000000000000000000",
+          "resolverKind": "EOA",
+          "state": 1,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 3,
+          "defined": false,
+          "closesAt": 0,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0x0000000000000000000000000000000000000000",
+          "resolverKind": "EOA",
+          "state": 1,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 4,
+          "defined": false,
+          "closesAt": 0,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0x0000000000000000000000000000000000000000",
+          "resolverKind": "EOA",
+          "state": 1,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 5,
+          "defined": false,
+          "closesAt": 0,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0x0000000000000000000000000000000000000000",
+          "resolverKind": "EOA",
+          "state": 1,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 6,
+          "defined": false,
+          "closesAt": 0,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0x0000000000000000000000000000000000000000",
+          "resolverKind": "EOA",
+          "state": 1,
+          "closedButUnresolved": false
+        },
+        {
+          "eventId": 7,
+          "defined": false,
+          "closesAt": 0,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0x0000000000000000000000000000000000000000",
+          "resolverKind": "EOA",
+          "state": 1,
+          "closedButUnresolved": false
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+          "legs": [
+            0
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "3945394",
+          "payoutNowUsdc": null
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "name": "ETH Mumbai",
+      "engine": "0x3448C8AeAa0DCacBCe12cA159371e7d26AAa0De1",
+      "positions": "0xe5fd5303ee06FF1168241B5d750eeD47FC13343C",
+      "owner": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+      "eventCount": 8,
+      "reservedUsdc": "251971481",
+      "balanceUsdc": "10130329041",
+      "nextId": 33,
+      "events": [
+        {
+          "eventId": 0,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 1,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 2,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 3,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 4,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 5,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 6,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        },
+        {
+          "eventId": 7,
+          "defined": true,
+          "closesAt": 1794225600,
+          "resolved": false,
+          "outcome": null,
+          "resolver": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "resolverKind": "engine owner",
+          "state": 1,
+          "closedButUnresolved": true
+        }
+      ],
+      "positionsList": [
+        {
+          "positionId": 1,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            1,
+            2
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9385467",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 2,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            2,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "3957741",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 3,
+          "holder": "0x7569494e6c7020D9A76945539E5c75857d319A11",
+          "legs": [
+            3,
+            4,
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6372208",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 4,
+          "holder": "0x22c8D22e6eAd0663991903155a0CBF925286e0f6",
+          "legs": [
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "4753021",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 5,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5938931",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 6,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            5,
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8631127",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 7,
+          "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+          "legs": [
+            4,
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "3191844",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 8,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            2,
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6512993",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 9,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10831868",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 10,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "11677892",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 11,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            2
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10209786",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 12,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            3,
+            4,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6944463",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 13,
+          "holder": "0x7569494e6c7020D9A76945539E5c75857d319A11",
+          "legs": [
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5111497",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 14,
+          "holder": "0x22c8D22e6eAd0663991903155a0CBF925286e0f6",
+          "legs": [
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6921144",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 15,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            1,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6109195",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 16,
+          "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+          "legs": [
+            0
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "3543678",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 17,
+          "holder": "0x3448C8AeAa0DCacBCe12cA159371e7d26AAa0De1",
+          "legs": [
+            1
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "5384606",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 18,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            2,
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9584168",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 19,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            3
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8896208",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 20,
+          "holder": "0x550ACA1A3315CB86fd3BEAe5fdaad7d97400FB26",
+          "legs": [
+            1,
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "9585986",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 21,
+          "holder": "0xc1434Cbd6B92ce1EF070cd832A2A636d57C71815",
+          "legs": [
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10063018",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 22,
+          "holder": "0x3448C8AeAa0DCacBCe12cA159371e7d26AAa0De1",
+          "legs": [
+            6
+          ],
+          "status": "sold",
+          "maxPayoutUsdc": "3415680",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 23,
+          "holder": "0x22c8D22e6eAd0663991903155a0CBF925286e0f6",
+          "legs": [
+            1,
+            4,
+            7
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5331557",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 24,
+          "holder": "0xB0aC04B707a9A685dc4e9A77618BDEEBBE908056",
+          "legs": [
+            0,
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5484003",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 25,
+          "holder": "0x449913a0549C1759eD7abE956aBbbB64dd808fe0",
+          "legs": [
+            1
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "8849014",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 26,
+          "holder": "0xe306c42Fc85d38386E6CFA34DB72eBEBd22AcCCF",
+          "legs": [
+            2
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "10288143",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 27,
+          "holder": "0x3B1F15625B5dd328e495d0d41846A395a1C2Afa8",
+          "legs": [
+            0,
+            3,
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6166904",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 28,
+          "holder": "0x00a9Af904d6aA2b165F34629BADFe1033fc37bB3",
+          "legs": [
+            4
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "5113768",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 29,
+          "holder": "0x4b0495D0b8988a80b1a387ac5E56eefD7659127c",
+          "legs": [
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "6831341",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 30,
+          "holder": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "legs": [
+            3,
+            5,
+            6
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "3792289",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 31,
+          "holder": "0xcF320dF356A9EA972Acb29DC5c6C5B032c5a6a5E",
+          "legs": [
+            0,
+            3,
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "33200402",
+          "payoutNowUsdc": null
+        },
+        {
+          "positionId": 32,
+          "holder": "0x860eA021187e82547C84D71EA8a02Fd21B0e03d2",
+          "legs": [
+            1,
+            2,
+            5
+          ],
+          "status": "pending_resolution",
+          "maxPayoutUsdc": "18691825",
+          "payoutNowUsdc": null
+        }
+      ]
+    }
+  ]
+}
