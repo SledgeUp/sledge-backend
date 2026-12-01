@@ -40,3 +40,7 @@ node docs/consumer/engineer-a/c0/check-consumer-isolation.mjs
 ```
 
 Next: freeze C0 with B, then C1 (`prediction-core` reproducing the fixtures, `market_*` ledger migrations, sandbox grants, catalog ingestion, job drain). See [team checkpoints](../TEAM_BUILD_PLAN.md).
+
+## C1–C4 handoff (1 December 2026)
+
+[A_HANDOFF.md](A_HANDOFF.md) covers what is built and what is gated, the route map, how to mount it, how it replaces B's practice adapter, the evidence and the limits. Code lives in `packages/prediction-core` and `packages/consumer-api/src/economics/`.

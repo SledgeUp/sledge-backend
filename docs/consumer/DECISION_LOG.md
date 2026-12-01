@@ -108,3 +108,19 @@ Checkpoint table doesn't certify readiness simply because a date/milestone passe
 - A: stop expanding pricing research for MVP; read new brief, reuse inventories, produce native/contest distribution and failure cases, one-venue feasibility and ownership/rail evidence, ledger proposal.
 - B: fixture prototypes, login/DB/worker/crypto wallet/privacy, World/ENS inventory, shared interface draft with replaceable chain references. Recruit hosts after complete MVP.
 - Meet at C0 and fill minimum decisions/fixtures, then develop in parallel as described in team plan. No code or deployment changes performed by these documents.
+
+## A handoff for C1–C4 (1 December 2026)
+
+A delivered `economics-0.1` on `codex/consumer-a-c1-c4` ([handoff](engineer-a/A_HANDOFF.md)):
+- `prediction-core`, which matches every C0 fixture exactly;
+- the sandbox ledger, grants, native pools, competitions, resolution and jobs, mounted through `mountEconomics` and `drainJobs` behind B's access ports;
+- the Overtime venue port, honestly gated.
+
+**For joint review:**
+1. The economics-0.1 routes and DTOs as the C2 contract.
+2. B-owned edits proposed on the branch: the composition root, `next.config.ts` and `check-structure.mjs`.
+3. Custom team contribution splits.
+4. Where the C3 vault work lives after the move to SledgeUp.
+
+C3 execution stays blocked on the Overtime API key, written terms confirmation, the vault audit and legal review. Nothing here changes D01–D08.
+

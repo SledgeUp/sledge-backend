@@ -29,6 +29,9 @@ importers:
       '@vertigo/consumer-contracts':
         specifier: workspace:*
         version: link:../consumer-contracts
+      '@vertigo/prediction-core':
+        specifier: workspace:*
+        version: link:../prediction-core
       hono:
         specifier: 4.13.16
         version: 4.13.16
@@ -91,6 +94,8 @@ importers:
       '@types/react-dom':
         specifier: 19.2.2
         version: 19.2.2(@types/react@19.2.2)
+
+  packages/prediction-core: {}
 
 packages:
 
