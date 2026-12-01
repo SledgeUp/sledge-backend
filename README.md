@@ -29,6 +29,35 @@ RPC=https://api.devnet.solana.com pnpm bootstrap      # one-time per cluster: te
 RPC=https://api.devnet.solana.com MINT=<mint> pnpm smoke:devnet
 ```
 
+### Live match rooms, Explore and stats
+
+**Live rooms.** Each room replays a real past match, labelled "Replay":
+- Cricket: the 2024 T20 World Cup final, from [Cricsheet](https://cricsheet.org) ball-by-ball data (ODC-BY).
+- Football: the 2022 FIFA World Cup final, from [StatsBomb Open Data](https://github.com/statsbomb/open-data).
+
+**Automatic micro-pools.** The keeper opens a Solana micro-pool per over ("10+ runs in over 17?") or per 10-minute window ("Goal between 20′ and 30′?"). It proposes each result from the match data; the usual objection window and arbiter apply, then the pool keeper pays out. These pools live in the public **Sledge Live** group (system user, seeded by migration `live_0001`), and the relayer is both creator and resolver.
+- Fixtures are compact derived files in `packages/consumer-api/src/live/fixtures`, rebuilt with `scripts/build-live-fixtures.ts`.
+- `CRICKETDATA_API_KEY` (optional) adds live cricket scores from [CricketData.org](https://cricketdata.org) to Explore.
+
+**Public routes, signed out:**
+- `GET /api/v1/explore`: live rooms, plus open pools and parlays from public groups.
+- `GET /api/v1/live/:id`: a match room with its micro-pools.
+- `GET /api/v1/stats`: wallets, groups, pools, parlays, volume, paid out, and the relayer's SOL balance.
+
+**Relayer guard:**
+- The faucet mints a flat 50 test USDC, only when a wallet can't cover its stake, at most 3 times per wallet per day.
+- The Blink POST is rate-limited per wallet and per IP; stake and ticket routes are rate-limited per user.
+- `/health` and `/stats` flag the relayer when it drops below `RELAYER_MIN_SOL`.
+
+```sh
+# Local: drive the keeper every 5 s and start replays (30 s per over, 3 s per minute)
+LIVE_TICK_SECONDS=5 pnpm dev
+API=http://localhost:4000 CONSUMER_JOB_SECRET=... pnpm live:start cricket --over-seconds 30 --start 30
+API=http://localhost:4000 CONSUMER_JOB_SECRET=... pnpm live:start football --seconds-per-minute 3 --start 15
+```
+
+Set `CONSUMER_ENVIRONMENT=testnet` (and the same on the frontend) to run Solana markets only, without B's sandbox practice features.
+
 ### Parlays
 
 A parlay is a Sledge program contest with 2–10 Yes/No legs (the app cap; the program allows 32).
