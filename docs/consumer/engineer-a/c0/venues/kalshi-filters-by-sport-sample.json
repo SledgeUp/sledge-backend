@@ -1,0 +1,221 @@
+{
+ "_meta": {
+  "url": "https://api.elections.kalshi.com/trade-api/v2/search/filters_by_sport",
+  "ts_utc": "2026-12-01T08:59:00Z",
+  "auth": "none",
+  "note": "Cricket and Soccer entries only"
+ },
+ "sport_ordering": [
+  "All sports",
+  "Basketball",
+  "Baseball",
+  "Tennis",
+  "Soccer",
+  "Hockey",
+  "Golf",
+  "MMA",
+  "Cricket",
+  "Football",
+  "Esports",
+  "Motorsport",
+  "Boxing",
+  "Lacrosse",
+  "Rugby",
+  "Darts",
+  "Chess",
+  "Cities",
+  "Volleyball",
+  "Wrestling",
+  "Other"
+ ],
+ "Cricket": {
+  "competitions": {
+   "IPL": {
+    "scopes": [
+     "Futures"
+    ]
+   },
+   "ODI (M)": {
+    "scopes": [
+     "Games"
+    ]
+   },
+   "ODI (W)": {
+    "scopes": [
+     "Games"
+    ]
+   },
+   "Sheffield Shield": {
+    "scopes": [
+     "Games"
+    ]
+   },
+   "Summer Olympics (M)": {
+    "scopes": [
+     "Futures"
+    ]
+   },
+   "T10 (M)": {
+    "scopes": [
+     "Games"
+    ]
+   },
+   "T20 (M)": {
+    "scopes": [
+     "Games"
+    ]
+   },
+   "T20 (W)": {
+    "scopes": [
+     "Games"
+    ]
+   },
+   "T20 International (M)": {
+    "scopes": [
+     "Games"
+    ]
+   },
+   "T20 International (W)": {
+    "scopes": [
+     "Games"
+    ]
+   },
+   "Test Series Dolphins vs Boland": {
+    "scopes": [
+     "Games"
+    ]
+   },
+   "Test Series Knights vs Warriors (SA)": {
+    "scopes": [
+     "Games"
+    ]
+   },
+   "Test Series South Africa vs India": {
+    "scopes": [
+     "Games"
+    ]
+   },
+   "Test Series Titans (SA) vs Lions": {
+    "scopes": [
+     "Games"
+    ]
+   },
+   "Women's Big Bash League": {
+    "scopes": [
+     "Games"
+    ]
+   }
+  },
+  "scopes": [
+   "Games",
+   "Futures"
+  ]
+ },
+ "Soccer_competitions": [
+  "AFC Asian Cup",
+  "AFC Champions League",
+  "AFC Champions League Two",
+  "AFCON",
+  "APF Division de Honor",
+  "Argentina Primera Division",
+  "Argentine Nacional B",
+  "Australia A League",
+  "Austrian Bundesliga",
+  "Ballon d'Or",
+  "Belgian Pro League",
+  "Belgium Challenger Pro League",
+  "Bolivia Premier Division",
+  "Brasileiro Serie A",
+  "Bulgaria First League",
+  "Bundesliga",
+  "Bundesliga 2",
+  "CONCACAF Gold Cup",
+  "CONCACAF Nations League",
+  "Champions League",
+  "Chile Liga de Primera",
+  "Club World Cup",
+  "Colombian Liga DIMAYOR",
+  "Conference League",
+  "Copa America",
+  "Copa del Rey",
+  "Copa do Brasil",
+  "Coppa Italia",
+  "Croatia HNL",
+  "Czech First League",
+  "Czech National Football League",
+  "DFB Pokal",
+  "Danish Superliga",
+  "EFL Championship",
+  "EFL Cup",
+  "EFL League One",
+  "EFL League Two",
+  "EPL",
+  "Ecuador LigaPro",
+  "Eerste Divisie",
+  "Ekstraklasa",
+  "Eliteserien",
+  "English National League",
+  "Eredivisie",
+  "Europa League",
+  "European Championship",
+  "Euros",
+  "FA Cup",
+  "FIFA World Cup",
+  "FIFA World Cup (W)",
+  "FIFA World Cup Qualifiers Women",
+  "German 3. Liga",
+  "Greek Cup",
+  "Hungarian NB I",
+  "Indian Super League",
+  "Indonesia Super League",
+  "Israeli Premier League",
+  "Japan J1 League",
+  "Japan J2 League",
+  "KNVB",
+  "Korea K League 1",
+  "Korea K-League 2",
+  "La Liga",
+  "La Liga 2",
+  "Liga Leumit",
+  "Liga MX",
+  "Liga MX Apertura",
+  "Liga Portugal",
+  "Liga Portugal 2",
+  "Ligue 1",
+  "Ligue 2",
+  "MLS",
+  "Malaysia Super League",
+  "NCAA Mens Soccer",
+  "NCAA Women's Soccer",
+  "Peru Liga 1",
+  "Peru Liga 1 ",
+  "Qatar Stars League",
+  "Romanian Superliga",
+  "Saudi Pro League",
+  "Scottish Championship",
+  "Scottish Premiership",
+  "Serbian Cup",
+  "Serbian SuperLiga",
+  "Serie A",
+  "Serie B",
+  "Serie C",
+  "Slovakia Nik\u00e9 liga",
+  "Slovakian Cup",
+  "Slovenian Prva Liga",
+  "South African Premiership",
+  "Super Lig",
+  "Swiss Super League",
+  "TFF 1. Lig",
+  "Taca de Portugal",
+  "Thai League 1",
+  "Tweede Divisie",
+  "UAE Pro League",
+  "UEFA Nations League",
+  "USL Super League Women",
+  "Ukrainian Premier League",
+  "Uruguay Primera Division",
+  "Uruguayan Primera Division",
+  "Venezuela Liga FUTVE",
+  "Vietnam V-League 1"
+ ]
+}

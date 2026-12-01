@@ -1,0 +1,142 @@
+{
+ "_meta": {
+  "urls": [
+   [
+    "https://demo-api.kalshi.co/trade-api/v2/exchange/status",
+    "2026-12-01T09:02:51Z"
+   ],
+   [
+    "https://demo-api.kalshi.co/trade-api/v2/multivariate_event_collections?limit=10",
+    "2026-12-01T09:03:02Z"
+   ]
+  ],
+  "auth": "none"
+ },
+ "exchange_status": {
+  "exchange_active": true,
+  "exchange_index_statuses": [
+   {
+    "description": "Default",
+    "exchange_active": true,
+    "exchange_index": 0,
+    "intra_exchange_transfers_active": true,
+    "trading_active": true
+   },
+   {
+    "description": "Demo shard 1",
+    "exchange_active": true,
+    "exchange_index": 1,
+    "intra_exchange_transfers_active": true,
+    "trading_active": true
+   },
+   {
+    "description": "Demo shard 2",
+    "exchange_active": true,
+    "exchange_index": 2,
+    "intra_exchange_transfers_active": true,
+    "trading_active": true
+   },
+   {
+    "description": "",
+    "exchange_active": true,
+    "exchange_index": 3,
+    "intra_exchange_transfers_active": true,
+    "trading_active": true
+   }
+  ],
+  "intra_exchange_transfers_active": true,
+  "trading_active": true
+ },
+ "collections": [
+  {
+   "collection_ticker": "KXMVESPORTSMULTIGAMEEXTENDED-R",
+   "title": "What will happen across all games?",
+   "size_min": 2,
+   "size_max": 0,
+   "open_date": "2026-12-01T02:58:19Z",
+   "close_date": "2027-11-03T15:00:00Z",
+   "n_associated_events": 1950
+  },
+  {
+   "collection_ticker": "KXMVECROSSCATEGORY-SHARD1-R",
+   "title": "Will multiple conditions be met?",
+   "size_min": 2,
+   "size_max": 0,
+   "open_date": "2026-12-01T02:58:19Z",
+   "close_date": "2027-11-03T15:00:00Z",
+   "n_associated_events": 1950
+  },
+  {
+   "collection_ticker": "KXMVECROSSCATEGORY-R",
+   "title": "Will multiple conditions be met?",
+   "size_min": 2,
+   "size_max": 0,
+   "open_date": "2026-12-01T02:58:19Z",
+   "close_date": "2027-11-03T15:00:00Z",
+   "n_associated_events": 1950
+  },
+  {
+   "collection_ticker": "KXMVEONEMISS-R",
+   "title": "One-leg-miss combo",
+   "size_min": 3,
+   "size_max": 8,
+   "open_date": "2026-11-23T21:43:10Z",
+   "close_date": "2027-11-03T15:00:00Z",
+   "n_associated_events": 14
+  },
+  {
+   "collection_ticker": "KXMVECROSSCATEGORY-TWOMISS-R",
+   "title": "Two-leg-miss combo",
+   "size_min": 4,
+   "size_max": 8,
+   "open_date": "2026-11-23T21:43:10Z",
+   "close_date": "2026-11-28T22:12:42.219968Z",
+   "n_associated_events": 2878
+  },
+  {
+   "collection_ticker": "KXMVECROSSCATEGORY-QASCALAR26-R",
+   "title": "Demo scalar settlement control",
+   "size_min": 2,
+   "size_max": 8,
+   "open_date": "2026-11-23T21:43:10Z",
+   "close_date": "2027-11-03T15:00:00Z",
+   "n_associated_events": 58
+  },
+  {
+   "collection_ticker": "KXMVECROSSCATEGORY-QA26-PARENT2-R",
+   "title": "Demo rule QA PARENT",
+   "size_min": 4,
+   "size_max": 8,
+   "open_date": "2026-11-23T21:43:10Z",
+   "close_date": "2027-11-03T15:00:00Z",
+   "n_associated_events": 39
+  },
+  {
+   "collection_ticker": "KXMVECROSSCATEGORY-QA26-PARENT1-R",
+   "title": "Demo rule QA PARENT",
+   "size_min": 3,
+   "size_max": 8,
+   "open_date": "2026-11-23T21:43:10Z",
+   "close_date": "2027-11-03T15:00:00Z",
+   "n_associated_events": 39
+  },
+  {
+   "collection_ticker": "KXMVECROSSCATEGORY-QA26-OVR1-R",
+   "title": "Demo rule QA OVR",
+   "size_min": 3,
+   "size_max": 8,
+   "open_date": "2026-11-23T21:43:10Z",
+   "close_date": "2027-11-03T15:00:00Z",
+   "n_associated_events": 39
+  },
+  {
+   "collection_ticker": "KXMVECROSSCATEGORY-QA26-FIX1-R",
+   "title": "Demo rule QA FIX",
+   "size_min": 3,
+   "size_max": 8,
+   "open_date": "2026-11-23T21:43:10Z",
+   "close_date": "2027-11-03T15:00:00Z",
+   "n_associated_events": 39
+  }
+ ]
+}

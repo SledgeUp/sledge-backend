@@ -1,0 +1,166 @@
+{
+ "_meta": {
+  "url": "https://api.elections.kalshi.com/trade-api/v2/multivariate_event_collections?limit=50",
+  "ts_utc": "2026-12-01T09:01:59Z",
+  "auth": "none",
+  "note": "first collection only; associated_events truncated from 1955; legs by sport in this collection: see report; cricket series legs: {'KXT20MATCH': 12, 'KXODIMATCH': 2, 'KXWODIMATCH': 1, 'KXWT20MATCH': 20}"
+ },
+ "collection": {
+  "associated_event_tickers": [
+   "KXNFLGAME-26DEC03KCLAR",
+   "KXNFLSPREAD-26DEC03KCLAR",
+   "KXNFLTOTAL-26DEC03KCLAR",
+   "KXNFLTEAMTOTAL-26DEC03KCLAR",
+   "KXNFL1HTEAMTOTAL-26DEC03KCLAR",
+   "KXNFLTD-26DEC03KCLAR",
+   "KXNFLFIRSTTD-26DEC03KCLAR",
+   "KXNFLPASSYDS-26DEC03KCLAR",
+   "KXNFLRECYDS-26DEC03KCLAR",
+   "KXNFLRSHYDS-26DEC03KCLAR"
+  ],
+  "associated_events": [
+   {
+    "active_quoters": [],
+    "is_yes_only": false,
+    "size_max": 1,
+    "ticker": "KXNFLGAME-26DEC03KCLAR"
+   },
+   {
+    "active_quoters": [],
+    "is_yes_only": false,
+    "size_max": 1,
+    "ticker": "KXNFLSPREAD-26DEC03KCLAR"
+   },
+   {
+    "active_quoters": [],
+    "is_yes_only": false,
+    "size_max": 1,
+    "ticker": "KXNFLTOTAL-26DEC03KCLAR"
+   },
+   {
+    "active_quoters": [],
+    "is_yes_only": false,
+    "ticker": "KXNFLTEAMTOTAL-26DEC03KCLAR"
+   },
+   {
+    "active_quoters": [],
+    "is_yes_only": false,
+    "ticker": "KXNFL1HTEAMTOTAL-26DEC03KCLAR"
+   },
+   {
+    "active_quoters": [],
+    "is_yes_only": true,
+    "size_max": 1,
+    "ticker": "KXT20MATCH-26DEC010930SWGUL"
+   },
+   {
+    "active_quoters": [],
+    "is_yes_only": true,
+    "size_max": 1,
+    "ticker": "KXT20MATCH-26DEC012230KERBRODA"
+   },
+   {
+    "active_quoters": [],
+    "is_yes_only": true,
+    "size_max": 1,
+    "ticker": "KXT20MATCH-26DEC020030APRAJ"
+   },
+   {
+    "active_quoters": [],
+    "is_yes_only": true,
+    "size_max": 1,
+    "ticker": "KXT20MATCH-26DEC020300VIDARDELHI"
+   },
+   {
+    "active_quoters": [],
+    "is_yes_only": true,
+    "size_max": 1,
+    "ticker": "KXT20MATCH-26DEC020315ENGAUS"
+   }
+  ],
+  "close_date": "2026-12-15T07:30:00Z",
+  "collection_ticker": "KXMVESPORTSMULTIGAMEEXTENDED-R",
+  "description": "Choose any combination of game stats and props.",
+  "exchange_index": 1,
+  "functional_description": "The resulting market will only resolve to YES if every associated market resolves to YES. Scalar outcomes are multiplied (rounded down).",
+  "is_all_yes": false,
+  "is_ordered": false,
+  "is_single_market_per_event": false,
+  "open_date": "2026-12-01T02:58:22Z",
+  "price_level_structure": "center_deci_edge_centi_cent",
+  "price_ranges": [
+   {
+    "end": "0.0100",
+    "start": "0.0000",
+    "step": "0.0001"
+   },
+   {
+    "end": "0.9900",
+    "start": "0.0100",
+    "step": "0.0010"
+   },
+   {
+    "end": "1.0000",
+    "start": "0.9900",
+    "step": "0.0001"
+   }
+  ],
+  "series_ticker": "KXMVESPORTSMULTIGAMEEXTENDED",
+  "size_max": 0,
+  "size_min": 2,
+  "title": "What will happen across all games?"
+ },
+ "collection_tickers_on_page": [
+  "KXMVESPORTSMULTIGAMEEXTENDED-R",
+  "KXMVECROSSCATEGORY-SHARD1-R",
+  "KXMVECROSSCATEGORY-R",
+  "KXMVENBASINGLEGAME-26OCT07PHXCHI",
+  "KXMVENBASINGLEGAME-26OCT07ORLMEM",
+  "KXMVENBASINGLEGAME-26OCT07MININD",
+  "KXMVENBASINGLEGAME-26OCT07MILOKC",
+  "KXMVENBASINGLEGAME-26OCT07GSWPOR",
+  "KXMVENBASINGLEGAME-26OCT06LALGSW",
+  "KXMVENBASINGLEGAME-26OCT06DENUTA",
+  "KXMVENBASINGLEGAME-26OCT06NOPOKC",
+  "KXMVENBASINGLEGAME-26OCT06BKNCHA",
+  "KXMVENBASINGLEGAME-26OCT05LALSAC",
+  "KXMVENBASINGLEGAME-26OCT05PHXDET",
+  "KXMVENBASINGLEGAME-26OCT05NYKPHI",
+  "KXMVENBASINGLEGAME-26OCT05MINMIL",
+  "KXMVENBASINGLEGAME-26OCT05MEMATL",
+  "KXMVENBASINGLEGAME-26OCT04UTADEN",
+  "KXMVENBASINGLEGAME-26OCT04GSWLAC",
+  "KXMVENBASINGLEGAME-26OCT03MIATOR",
+  "KXMVENFLSINGLEGAME-26AUG06CARARI",
+  "KXMVENBASINGLEGAME-26JUN13NYKSAS",
+  "KXMVENBASINGLEGAME-26JUN10SASNYK",
+  "KXMVENBASINGLEGAME-26JUN08SASNYK",
+  "KXMVENBASINGLEGAME-26JUN05NYKSAS",
+  "KXMVENBASINGLEGAME-26JUN03NYKSAS",
+  "KXMVENBASINGLEGAME-26MAY28OKCSAS",
+  "KXMVENBASINGLEGAME-26MAY26SASOKC",
+  "KXMVENBASINGLEGAME-26MAY25NYKCLE",
+  "KXMVENBASINGLEGAME-26MAY24OKCSAS",
+  "KXMVENBASINGLEGAME-26MAY23NYKCLE",
+  "KXMVENBASINGLEGAME-26MAY22OKCSAS",
+  "KXMVENBASINGLEGAME-26MAY21CLENYK",
+  "KXMVENBASINGLEGAME-26MAY20SASOKC",
+  "KXMVENBASINGLEGAME-26MAY19CLENYK",
+  "KXMVENBASINGLEGAME-26MAY18SASOKC",
+  "KXMVENBASINGLEGAME-26MAY17CLEDET",
+  "KXMVENBASINGLEGAME-26MAY15SASMIN",
+  "KXMVENBASINGLEGAME-26MAY15DETCLE",
+  "KXMVENBASINGLEGAME-26MAY13CLEDET",
+  "KXMVENBASINGLEGAME-26MAY12MINSAS",
+  "KXMVENBASINGLEGAME-26MAY11OKCLAL",
+  "KXMVENBASINGLEGAME-26MAY11DETCLE",
+  "KXMVENBASINGLEGAME-26MAY10SASMIN",
+  "KXMVENBASINGLEGAME-26MAY10NYKPHI",
+  "KXMVENBASINGLEGAME-26MAY09OKCLAL",
+  "KXMVENBASINGLEGAME-26MAY09DETCLE",
+  "KXMVENBASINGLEGAME-26MAY08SASMIN",
+  "KXMVENBASINGLEGAME-26MAY08NYKPHI",
+  "KXMVENBASINGLEGAME-26MAY07LALOKC"
+ ],
+ "cursor": "CgYIwLv1zwYSIEtYTVZFTkJBU0lOR0xFR0FNRS0yNk1BWTA3TEFMT0tD"
+}

@@ -1,0 +1,101 @@
+{
+ "venue": "Limitless Exchange (Base)",
+ "retrieved_utc": "2026-12-01T09:18:55Z-09:20Z",
+ "probes": [
+  {
+   "url": "GET https://api.limitless.exchange/markets/categories/count",
+   "status": 200,
+   "totalCount": 453,
+   "active_by_category": {
+    "Sports": 76,
+    "Crypto": 40,
+    "Financials": 5,
+    "Company News": 11,
+    "Economy": 6,
+    "Bitcoin": 2,
+    "Hourly": 6,
+    "Daily": 20,
+    "\u4e2d\u6587\u9884\u6d4b\u4e13\u533a": 1,
+    "Pre-TGE": 24,
+    "Minutely": 2,
+    "15 min": 2,
+    "5 min": 2,
+    "Football Matches": 60,
+    "Specials": 22,
+    "Politics": 51,
+    "Esports": 37,
+    "Football": 4,
+    "NHL": 2,
+    "Solana": 1,
+    "Ethereum": 3,
+    "Monthly": 4,
+    "Props": 95,
+    "XRP": 1,
+    "Commodities": 3,
+    "Earnings": 1
+   },
+   "cricket_category_id_54_active": 0
+  },
+  {
+   "url": "GET https://api.limitless.exchange/categories",
+   "status": 200,
+   "sports_related": {
+    "49": "Football Matches",
+    "1": "Sports",
+    "53": "Esports",
+    "59": "NHL",
+    "57": "Football",
+    "58": "NBA",
+    "54": "Cricket"
+   }
+  },
+  {
+   "url": "GET https://api.limitless.exchange/parlay/packs",
+   "status": 200,
+   "body": [],
+   "doc_note": "List Packs 'Returns an empty array while the treasury is below its floor' (https://docs.limitless.exchange/api-reference/packs/list-packs.md)"
+  },
+  {
+   "url": "GET https://api.limitless.exchange/markets/active/49?limit=5&page=1",
+   "status": 200,
+   "totalMarketsCount": 60,
+   "sample": [
+    {
+     "title": "LaLiga, Real Sociedad vs Real Madrid",
+     "slug": "laliga-real-sociedad-vs-real-madrid-1795770003201",
+     "expirationDate": "Dec 3, 2026",
+     "tradeType": "clob",
+     "marketType": "group"
+    },
+    {
+     "title": "EPL, Liverpool vs Sunderland",
+     "slug": "epl-liverpool-vs-sunderland-1795770009423",
+     "expirationDate": "Dec 3, 2026",
+     "tradeType": "clob",
+     "marketType": "group"
+    },
+    {
+     "title": "EPL, Chelsea vs Crystal Palace",
+     "slug": "epl-chelsea-vs-crystal-palace-1795770011135",
+     "expirationDate": "Dec 3, 2026",
+     "tradeType": "clob",
+     "marketType": "group"
+    },
+    {
+     "title": "CoppaITA, Inter vs Genoa",
+     "slug": "coppaita-inter-vs-genoa-1795683607873",
+     "expirationDate": "Dec 2, 2026",
+     "tradeType": "clob",
+     "marketType": "group"
+    },
+    {
+     "title": "EPL, Coventry vs Ipswich",
+     "slug": "epl-coventry-vs-ipswich-1795683603862",
+     "expirationDate": "Dec 2, 2026",
+     "tradeType": "clob",
+     "marketType": "group"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,244 @@
+{
+ "venue": "SX Bet (OBv3, SX Network chain 4162)",
+ "retrieved_utc": "2026-12-01T09:16:32Z-09:16:53Z",
+ "probes": [
+  {
+   "url": "GET https://api.sx.bet/sports",
+   "status": 200,
+   "note": "sportId 15 = Cricket exists in catalog"
+  },
+  {
+   "url": "GET https://api.sx.bet/leagues/active",
+   "status": 200,
+   "active_league_count": 69,
+   "active_leagues_by_sport": {
+    "Basketball": 2,
+    "Football": 2,
+    "Soccer": 50,
+    "Hockey": 3,
+    "E Sports": 6,
+    "Tennis": 4,
+    "Crypto": 1,
+    "Mixed Martial Arts": 1
+   },
+   "cricket_active": [],
+   "soccer_active_sample": [
+    {
+     "leagueId": 30,
+     "label": "Champions League_UEFA",
+     "eventsByType": {
+      "1X2": 9,
+      "game-lines": 9
+     }
+    },
+    {
+     "leagueId": 1114,
+     "label": "La Liga",
+     "eventsByType": {
+      "1X2": 12,
+      "game-lines": 12
+     }
+    },
+    {
+     "leagueId": 1113,
+     "label": "Serie A",
+     "eventsByType": {
+      "1X2": 10,
+      "game-lines": 10
+     }
+    },
+    {
+     "leagueId": 29,
+     "label": "English Premier League",
+     "eventsByType": {
+      "1X2": 20,
+      "game-lines": 20
+     }
+    },
+    {
+     "leagueId": 244,
+     "label": "German Bundesliga",
+     "eventsByType": {
+      "1X2": 9,
+      "game-lines": 9
+     }
+    },
+    {
+     "leagueId": 1313,
+     "label": "The Championship",
+     "eventsByType": {
+      "1X2": 12,
+      "game-lines": 12
+     }
+    },
+    {
+     "leagueId": 1112,
+     "label": "Ligue 1",
+     "eventsByType": {
+      "1X2": 9,
+      "game-lines": 9
+     }
+    },
+    {
+     "leagueId": 1115,
+     "label": "Major League Soccer",
+     "eventsByType": {
+      "1X2": 4,
+      "game-lines": 4
+     }
+    },
+    {
+     "leagueId": 1439,
+     "label": "Serie B",
+     "eventsByType": {
+      "1X2": 10,
+      "game-lines": 10
+     }
+    },
+    {
+     "leagueId": 1110,
+     "label": "Campeonato Brasileiro",
+     "eventsByType": {
+      "1X2": 10,
+      "game-lines": 10
+     }
+    },
+    {
+     "leagueId": 1624,
+     "label": "Eliteserien",
+     "eventsByType": {
+      "1X2": 8,
+      "game-lines": 8
+     }
+    },
+    {
+     "leagueId": 1234,
+     "label": "Japan J-League",
+     "eventsByType": {
+      "1X2": 10,
+      "game-lines": 10
+     }
+    }
+   ]
+  },
+  {
+   "url": "GET https://api.sx.bet/leagues",
+   "status": 200,
+   "cricket_leagues_defined": [
+    {
+     "leagueId": 1192,
+     "label": "Indian Premier League",
+     "active": true
+    },
+    {
+     "leagueId": 1199,
+     "label": "Big Bash League",
+     "active": true
+    },
+    {
+     "leagueId": 1200,
+     "label": "International Test",
+     "active": true
+    },
+    {
+     "leagueId": 1344,
+     "label": "T-20 World Cup",
+     "active": true
+    },
+    {
+     "leagueId": 1536,
+     "label": "Cricket World Cup",
+     "active": true
+    },
+    {
+     "leagueId": 1652,
+     "label": "ICC World Cup",
+     "active": true
+    }
+   ]
+  },
+  {
+   "url": "GET https://api.sx.bet/markets/active?sportIds=15",
+   "status": 200,
+   "body": {
+    "status": "success",
+    "data": {
+     "markets": []
+    }
+   }
+  },
+  {
+   "url": "GET https://api.sx.bet/metadata/obv3",
+   "status": 200,
+   "body": {
+    "chainId": 4162,
+    "domain": {
+     "name": "OBv3 Escrow",
+     "version": "1",
+     "chainId": 4162,
+     "verifyingContract": "0x890482680C3a0116aBB003B17e7D694D13a6c1eB"
+    },
+    "activeAsset": {
+     "symbol": "USDC",
+     "baseToken": "0x6629Ce1Cf35Cc1329ebB4F63202F3f197b3F050B",
+     "escrowAddress": "0x890482680C3a0116aBB003B17e7D694D13a6c1eB",
+     "decimals": 6
+    },
+    "transferToProxyExecutorAddress": "0xfC3dbB46D0703703fC1D1677E7e0BaBF971adcfF",
+    "oddsLadderStepSize": 125,
+    "limits": {
+     "orderSizeMinimum": "1",
+     "orderSizeMinimumBaseUnits": "1000000",
+     "minRestingOrderSize": "1",
+     "minRestingOrderSizeBaseUnits": "1000000",
+     "maxCreateOrders": 10,
+     "maxCancelOrders": 100,
+     "rfqRequestTtlSeconds": 60
+    },
+    "bettingDelay": {
+     "liveMsDefault": 8000,
+     "pregameMsDefault": 0,
+     "sportIdToMs": {
+      "1": 8000,
+      "2": 8000,
+      "3": 8000,
+      "5": 10000,
+      "6": 5000,
+      "7": 6000,
+      "8": 8000,
+      "15": 8000
+     },
+     "leagueIdToMs": {
+      "1": 4000,
+      "3": 5000,
+      "29": 6000,
+      "30": 6000,
+      "171": 5000,
+      "243": 3000,
+      "1112": 6000,
+      "1113": 6000,
+      "1114": 6000,
+      "1192": 4000,
+      "1715": 4000
+     }
+    }
+   }
+  },
+  {
+   "url": "GET https://api.toronto.sx.bet/leagues/active (testnet)",
+   "status": 200,
+   "active_league_count": 41,
+   "active_leagues_by_sport": {
+    "Soccer": 20,
+    "Crypto": 1,
+    "Football": 2,
+    "Basketball": 1,
+    "Mixed Martial Arts": 1,
+    "E Sports": 6,
+    "Hockey": 2,
+    "31": 7,
+    "AFL": 1
+   }
+  }
+ ]
+}

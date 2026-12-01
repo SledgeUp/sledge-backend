@@ -1,0 +1,340 @@
+{
+ "_meta": {
+  "note": "Derived from paginated unauthenticated GET; truncated sample",
+  "requests": [
+   {
+    "url": "https://api.elections.kalshi.com/trade-api/v2/series?category=Sports",
+    "ts_utc": "2026-12-01T08:58:56Z"
+   },
+   {
+    "url": "https://api.elections.kalshi.com/trade-api/v2/events?status=open&limit=200 (+cursor, 94 pages)",
+    "ts_utc_start": "2026-12-01T08:59:39Z"
+   }
+  ],
+  "counts": {
+   "sports_series_total": 4346,
+   "series_tagged_cricket": 59,
+   "series_tagged_soccer": 1617,
+   "open_events_all_categories": 18697,
+   "open_events_cricket": 50,
+   "open_events_soccer": 1810
+  },
+  "cricket_open_events_by_series": {
+   "KXSOCRICKETQUAL": 1,
+   "KXIPL": 1,
+   "KXWODIMATCH": 1,
+   "KXWT20MATCH": 20,
+   "KXWTESTMATCH": 1,
+   "KXTESTMATCH": 3,
+   "KXSSHIELDMATCH": 3,
+   "KXT10MATCH": 6,
+   "KXT20MATCH": 12,
+   "KXODIMATCH": 2
+  },
+  "soccer_open_events_top_series": {
+   "KXEPLGAME": 30,
+   "KXCOPADELREYGAME": 28,
+   "KXJOINCLUB": 23,
+   "KXLALIGAGAME": 23,
+   "KXSERIEAGAME": 20,
+   "KXEFLCHAMPIONSHIPGAME": 20,
+   "KXEPLTOTAL": 20,
+   "KXEPLSPREAD": 20,
+   "KXEPLBTTS": 20,
+   "KXBUNDESLIGAGAME": 18,
+   "KXUELGAME": 18,
+   "KXUECLGAME": 18,
+   "KXUCLGAME": 18,
+   "KXLIGUE1GAME": 17,
+   "KXAFCCLGAME": 16,
+   "KXFIFAWGAME": 16,
+   "KXFACUPGAME": 15,
+   "KXFACUPADVANCE": 15,
+   "KXAFCCLTOTAL": 14,
+   "KXAFCCLSPREAD": 14,
+   "KXAFCCLBTTS": 14,
+   "KXSERIECGAME": 14,
+   "KXEFLL2GAME": 13,
+   "KXEFLL1GAME": 13,
+   "KXLALIGATOTAL": 12
+  }
+ },
+ "cricket_event_titles": [
+  [
+   "KXSOCRICKETQUAL-28",
+   "Which countries will qualify for LA28 men's cricket?",
+   "2028"
+  ],
+  [
+   "KXIPL-27",
+   "2027 IPL Champion",
+   "2027 Season"
+  ],
+  [
+   "KXWODIMATCH-26DEC142330AUSSRI",
+   "Sri Lanka vs Australia",
+   "SRI vs AUS (Dec 14)"
+  ],
+  [
+   "KXWT20MATCH-26DEC142200BANNZL",
+   "New Zealand vs Bangladesh",
+   "NZL vs BAN (Dec 14)"
+  ],
+  [
+   "KXWTESTMATCH-26DEC090300INDRSA",
+   "South Africa vs India",
+   "RSA vs IND (Dec 9)"
+  ],
+  [
+   "KXWT20MATCH-26DEC120700BANNZL",
+   "New Zealand vs Bangladesh",
+   "NZL vs BAN (Dec 12)"
+  ],
+  [
+   "KXWT20MATCH-26DEC092200BANNZL",
+   "New Zealand vs Bangladesh",
+   "NZL vs BAN (Dec 9)"
+  ],
+  [
+   "KXTESTMATCH-26DEC030300WARKNI",
+   "Knights vs Warriors (SA)",
+   "KNI vs WAR (Dec 3)"
+  ],
+  [
+   "KXTESTMATCH-26DEC030300LIOTTN",
+   "Titans (SA) vs Lions",
+   "TTN vs LIO (Dec 3)"
+  ],
+  [
+   "KXTESTMATCH-26DEC030200BOLDOL",
+   "Dolphins vs Boland",
+   "DOL vs BOL (Dec 3)"
+  ],
+  [
+   "KXSSHIELDMATCH-26DEC021900TASRED",
+   "South Australia Redbacks vs Tasmania",
+   "RED vs TAS (Dec 2)"
+  ],
+  [
+   "KXSSHIELDMATCH-26DEC021830WEABLU",
+   "New South Wales Blues vs Western Australia",
+   "BLU vs WEA (Dec 2)"
+  ],
+  [
+   "KXSSHIELDMATCH-26DEC021830BULVIC",
+   "Victoria vs Queensland Bulls",
+   "VIC vs BUL (Dec 2)"
+  ],
+  [
+   "KXWT20MATCH-26DEC050730ENGAWINDAW",
+   "India A Women vs England A Women",
+   "INDAW vs ENGAW (Dec 5)"
+  ],
+  [
+   "KXT10MATCH-26DEC031700SECSTOCLA",
+   "Clarke Road United vs Secret Storm",
+   "CLA vs SECSTO (Dec 3)"
+  ],
+  [
+   "KXT10MATCH-26DEC031300WSCCLA",
+   "Clarke Road United vs Woodland Sports Club",
+   "CLA vs WSC (Dec 3)"
+  ],
+  [
+   "KXT20MATCH-26DEC031000MAJTITROMSTA",
+   "Royal Oman Stallions vs Majees Titans",
+   "ROMSTA vs MAJTIT (Dec 3)"
+  ],
+  [
+   "KXT20MATCH-26DEC030930ADKRGUL",
+   "Gulf Giants vs Abu Dhabi Knight Riders",
+   "GUL vs ADKR (Dec 3)"
+  ],
+  [
+   "KXWT20MATCH-26DEC030730ENGAWINDAW",
+   "India A Women vs England A Women",
+   "INDAW vs ENGAW (Dec 3)"
+  ],
+  [
+   "KXWT20MATCH-26DEC030600CSWAWPAMBW",
+   "Pamba Women vs Camp Swahili",
+   "PAMBW vs CSWAW (Dec 3)"
+  ],
+  [
+   "KXT20MATCH-26DEC030600DROPTI",
+   "Punjab Titans vs Delhi Royals",
+   "PTI vs DRO (Dec 3)"
+  ],
+  [
+   "KXT20MATCH-26DEC030530MUSTHUIASINV",
+   "IAS Invincibles vs Muscat Thunderers",
+   "IASINV vs MUSTHU (Dec 3)"
+  ],
+  [
+   "KXWT20MATCH-26DEC030200SENQUAWNAKW",
+   "Nakatunya Women vs Senior Quarters Women",
+   "NAKW vs SENQUAW (Dec 3)"
+  ],
+  [
+   "KXWT20MATCH-26DEC030130ELCSG",
+   "Central Super Girls vs Eastern Lioness",
+   "CSG vs EL (Dec 3)"
+  ],
+  [
+   "KXWT20MATCH-26DEC022030SJNQ",
+   "Northern Queens vs Southern Jaguars",
+   "NQ vs SJ (Dec 2)"
+  ],
+  [
+   "KXT10MATCH-26DEC021700POWWSC",
+   "Woodland Sports Club vs Powergen Penal Sports Club",
+   "WSC vs POW (Dec 2)"
+  ],
+  [
+   "KXT10MATCH-26DEC021300CLAWSC",
+   "Woodland Sports Club vs Clarke Road United",
+   "WSC vs CLA (Dec 2)"
+  ],
+  [
+   "KXWT20MATCH-26DEC021000DNBTTNWSOHSMAW",
+   "Sohar Smashers Women vs Danube Titans Women",
+   "SOHSMAW vs DNBTTNW (Dec 2)"
+  ],
+  [
+   "KXT20MATCH-26DEC020930EMIDUB",
+   "Dubai Capitals vs Mi Emirates",
+   "DUB vs EMI (Dec 2)"
+  ],
+  [
+   "KXWT20MATCH-26DEC020600PAMBWNAKW",
+   "Nakatunya Women vs Pamba Women",
+   "NAKW vs PAMBW (Dec 2)"
+  ],
+  [
+   "KXT20MATCH-26DEC020600MUMPNJB",
+   "Punjab vs Mumbai",
+   "PNJB vs MUM (Dec 2)"
+  ],
+  [
+   "KXT20MATCH-26DEC020500DESADKR",
+   "Abu Dhabi Knight Riders vs Desert Vipers",
+   "ADKR vs DES (Dec 2)"
+  ],
+  [
+   "KXT20MATCH-26DEC020315ENGAUS",
+   "Australia vs England",
+   "AUS vs ENG (Dec 2)"
+  ],
+  [
+   "KXT20MATCH-26DEC020300VIDARDELHI",
+   "Delhi vs Vidarbha",
+   "DELHI vs VIDAR (Dec 2)"
+  ],
+  [
+   "KXWT20MATCH-26DEC020200WZWNEZW",
+   "North East Zone Women vs West Zone Women",
+   "NEZW vs WZW (Dec 2)"
+  ],
+  [
+   "KXWT20MATCH-26DEC020200CSWAWSENQUAW",
+   "Senior Quarters Women vs Camp Swahili",
+   "SENQUAW vs CSWAW (Dec 2)"
+  ],
+  [
+   "KXWT20MATCH-26DEC020130CSGSJ",
+   "Southern Jaguars vs Central Super Girls",
+   "SJ vs CSG (Dec 2)"
+  ],
+  [
+   "KXT20MATCH-26DEC020030APRAJ",
+   "Rajasthan vs Andhra",
+   "RAJ vs AP (Dec 2)"
+  ],
+  [
+   "KXWT20MATCH-26DEC012230EZWCTZW",
+   "Central Zone Women vs East Zone Women",
+   "CTZW vs EZW (Dec 1)"
+  ],
+  [
+   "KXT20MATCH-26DEC012230KERBRODA",
+   "Baroda vs Kerala",
+   "BRODA vs KER (Dec 1)"
+  ],
+  [
+   "KXWT20MATCH-26DEC012200SZWNZW",
+   "North Zone Women vs South Zone Women",
+   "NZW vs SZW (Dec 1)"
+  ],
+  [
+   "KXWT20MATCH-26DEC012030NQEL",
+   "Eastern Lioness vs Northern Queens",
+   "EL vs NQ (Dec 1)"
+  ],
+  [
+   "KXT10MATCH-26DEC011700CLASECSTO",
+   "Secret Storm vs Clarke Road United",
+   "SECSTO vs CLA (Dec 1)"
+  ],
+  [
+   "KXT10MATCH-26DEC011300POWCLA",
+   "Clarke Road United vs Powergen Penal Sports Club",
+   "CLA vs POW (Dec 1)"
+  ],
+  [
+   "KXODIMATCH-26DEC010630BANSA",
+   "South Africa vs Bangladesh",
+   "SA vs BAN (Dec 1)"
+  ],
+  [
+   "KXT20MATCH-26DEC010930SWGUL",
+   "Gulf Giants vs Sharjah Warriorz",
+   "GUL vs SW (Dec 1)"
+  ],
+  [
+   "KXODIMATCH-26DEC010300ENGSAA",
+   "South Africa A vs England Lions",
+   "SAA vs ENG (Dec 1)"
+  ],
+  [
+   "KXWT20MATCH-26DEC010600SENQUAWPAMBW",
+   "Pamba Women vs Senior Quarters Women",
+   "PAMBW vs SENQUAW (Dec 1)"
+  ],
+  [
+   "KXWT20MATCH-26DEC010310BHWMRW",
+   "Melbourne Renegades Women vs Brisbane Heat Women",
+   "MRW vs BHW (Dec 1)"
+  ],
+  [
+   "KXWT20MATCH-26DEC010200CSWAWNAKW",
+   "Nakatunya Women vs Camp Swahili",
+   "NAKW vs CSWAW (Dec 1)"
+  ]
+ ],
+ "sample_cricket_event": {
+  "category": "Sports",
+  "collateral_return_type": "",
+  "event_ticker": "KXSOCRICKETQUAL-28",
+  "exchange_index": 0,
+  "last_updated_ts": "2026-11-30T23:30:59.664187Z",
+  "mutually_exclusive": false,
+  "product_metadata": {
+   "competition": "Summer Olympics (M)",
+   "competition_scope": "Future"
+  },
+  "series_ticker": "KXSOCRICKETQUAL",
+  "settlement_sources": [
+   {
+    "name": "the International Olympic Committee",
+    "url": "https://www.olympic.org"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   }
+  ],
+  "strike_period": "",
+  "sub_title": "2028",
+  "title": "Which countries will qualify for LA28 men's cricket?"
+ }
+}

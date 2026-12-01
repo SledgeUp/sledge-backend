@@ -30,6 +30,30 @@ Founder confirmed the existing Vercel team is Hobby/free and the consumer app wi
 
 B has completed the [C0 research and design handoff](engineer-b/README.md). Proposed Supabase (PostgreSQL, Auth, private Storage, Cron) and a single same-origin Next/Hono app, local development first, Railway Pro for hosted team testing subject to spend approval. Estimate $0 local, $20–30/month small hosted test MVP, $45–60+/month initial funded hosting, excluding chain/venue/data and security costs. See the platform doc for assumptions and primary sources. Chain-neutral asset/accounts/transaction ports, identity and group/draft/roster access, resolution-role proposal, migration/worker design and legacy isolation are submitted for joint review. A's economics, provider evidence, chain custody, final locks/state schemas and joint C0 approval are still outstanding.
 
+## A0 follow-up — 1 December 2026
+
+A has delivered the [C0 inputs](engineer-a/README.md#c0-deliverables-1-december-2026-for-joint-review) for joint review. Nothing is frozen until both engineers sign the C0 record. No transaction, order, account or provider contact was made.
+
+- **D02 economics:**
+  - Proposed v0.1 rules are in [C0 economics](engineer-a/c0/C0_ECONOMICS.md): pari-mutuel pools with the fee taken from the losing side only (pilot 0), at least 1 participant per side, winner-takes-all competitions with equal tie splits, and team and joint owner weights frozen at lock.
+  - Every payout, refund and split rounds down; the remainder goes to a disclosed rounding account.
+  - Exact independent [fixtures](engineer-a/c0/economics/c0-fixtures.json) (`a-c0-economics-0.1`) reproduce all of B's illustrative numbers. A 3,000-case seeded property run shows exact conservation.
+- **D03 / D06 funding and ledger:** the [architecture](engineer-a/c0/C0_ARCHITECTURE.md) proposes:
+  - three environments: sandbox credits (scale 6, a 1,000 grant once per epoch), Base Sepolia test token, and gated live USDC;
+  - a double-entry PostgreSQL ledger that mirrors finalized chain events;
+  - one Base escrow contract for native pots, with on-chain claims using the same rounding;
+  - non-custodial individual venue tickets;
+  - a total lock order, idempotent commands and A-owned jobs and outbox;
+  - typed [interfaces](engineer-a/c0/proposed-economics.ts) for B to merge into `consumer-contracts`.
+- **Venue:** [Overtime V2 on Base](engineer-a/c0/C0_VENUES.md) is proposed. It is the only venue with Base USDC, permissionless native parlays, cricket and football leagues, and terms that don't name India. Its `trade()` makes the caller the ticket owner (verified in source), so a vault contract can hold one ticket for several contributors.
+  - Rejected: Kalshi (no trading for others; India restricted), Polymarket (approved-builder combos, custodial omnibus, Polygon, reported Indian block), Azuro (paused), SX Bet (no contract owners), Limitless (no cricket, no packs).
+- **Open external dependencies:**
+  - Overtime API key, which needs approval;
+  - Overtime's written confirmation that an escrow may buy for several users;
+  - test markets on Optimism Sepolia (Overtime has no Base Sepolia);
+  - founder and legal review of a group-betting escrow before the funded release.
+- **1inch / Uniswap isolation:** consumer packages have none of the four hackathon integrations. [`check-consumer-isolation.mjs`](engineer-a/c0/check-consumer-isolation.mjs) proves it (823 installed nodes) and is proposed for consumer CI.
+
 ## Remaining engineering decisions
 
 | ID / status | Required decision and recommendation to evaluate | Closure evidence / owner | Due |
