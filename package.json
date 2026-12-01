@@ -1,5 +1,5 @@
 {
-  "name": "sledge-consumer",
+  "name": "sledge-backend",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -9,14 +9,11 @@
     "pnpm": ">=11 <12"
   },
   "scripts": {
-    "dev": "pnpm --filter @vertigo/consumer-web dev",
-    "build": "pnpm --filter @vertigo/consumer-web build",
-    "typecheck": "pnpm --filter @vertigo/prediction-core typecheck && pnpm --filter @vertigo/consumer-contracts typecheck && pnpm --filter @vertigo/consumer-api typecheck && pnpm --filter @vertigo/consumer-web typecheck",
-    "test": "pnpm --filter @vertigo/prediction-core test && pnpm --filter @vertigo/consumer-api test",
-    "check": "pnpm typecheck && pnpm test && pnpm build",
-    "consumer:dev": "pnpm dev",
-    "consumer:build": "pnpm build",
-    "consumer:check": "pnpm check",
+    "dev": "pnpm --filter @vertigo/server dev",
+    "start": "pnpm --filter @vertigo/server start",
+    "typecheck": "pnpm --filter @vertigo/prediction-core typecheck && pnpm --filter @vertigo/consumer-contracts typecheck && pnpm --filter @vertigo/consumer-api typecheck && pnpm --filter @vertigo/server typecheck",
+    "test": "pnpm --filter @vertigo/prediction-core test && pnpm --filter @vertigo/consumer-api test && pnpm --filter @vertigo/server test",
+    "check": "pnpm typecheck && pnpm test",
     "migrate": "pnpm --filter @vertigo/consumer-api migrate"
   },
   "devDependencies": {
@@ -27,5 +24,5 @@
     "typescript": "5.9.3",
     "vitest": "5.1.0"
   },
-  "description": "Sledge consumer app: chain-neutral web, API and shared contracts for friend-group prediction pools, competitions and collaborative parlays."
+  "description": "Sledge backend: API, ledger, economics, and chain adapters for EVM and SVM."
 }

@@ -1,0 +1,23 @@
+{
+  "name": "@vertigo/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/app.ts",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env.local src/node.ts",
+    "start": "tsx --env-file-if-exists=.env.local src/node.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run src"
+  },
+  "dependencies": {
+    "@hono/node-server": "1.19.9",
+    "@solana/web3.js": "1.99.0",
+    "@supabase/supabase-js": "2.119.2",
+    "@vertigo/consumer-api": "workspace:*",
+    "hono": "4.13.16"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.17"
+  }
+}

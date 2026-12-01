@@ -1,4 +1,4 @@
-name: Sledge consumer checks
+name: Sledge backend checks
 on:
   push:
   pull_request:

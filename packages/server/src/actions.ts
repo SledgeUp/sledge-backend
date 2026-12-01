@@ -1,0 +1,106 @@
+// Solana Actions (Blinks) for Sledge pools, plus the public pool read the frontend uses for
+// share pages and images. Chain-only data: the question and totals are public on-chain anyway.
+import { PublicKey } from "@solana/web3.js";
+import type { Hono } from "hono";
+import type { solanaMarkets } from "@vertigo/consumer-api";
+
+type Markets = NonNullable<ReturnType<typeof solanaMarkets>>;
+const CHAIN_IDS: Record<string, string> = { devnet: "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", localnet: "solana:localnet" };
+
+export function money(minor: bigint, dp = 2) {
+  const whole = minor / 1_000_000n;
+  const frac = (minor % 1_000_000n).toString().padStart(6, "0").slice(0, dp);
+  return `${whole.toLocaleString("en-US")}${dp ? "." + frac : ""}`;
+}
+export function parseMoney(text: string): bigint {
+  const m = text.trim().match(/^(\d{1,9})(?:\.(\d{0,6}))?$/);
+  if (!m) throw new Error("Enter an amount like 5 or 2.50");
+  return BigInt(m[1]!) * 1_000_000n + BigInt((m[2] ?? "").padEnd(6, "0") || "0");
+}
+
+export function mountActions(app: Hono, markets: Markets, opts: { frontend: string; apiOrigin?: string }) {
+  const headers = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, Content-Encoding, Accept-Encoding, X-Accept-Action-Version, X-Accept-Blockchain-Ids",
+    "Access-Control-Expose-Headers": "X-Action-Version, X-Blockchain-Ids",
+    "X-Action-Version": "2.4",
+    "X-Blockchain-Ids": CHAIN_IDS[markets.chain.cluster] ?? CHAIN_IDS.devnet!,
+    "Cache-Control": "no-store",
+  };
+  const fail = (message: string, status = 400) => new Response(JSON.stringify({ message }), { status, headers: { ...headers, "Content-Type": "application/json" } });
+  const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { ...headers, "Content-Type": "application/json" } });
+  const read = async (address: string) => {
+    try {
+      const [pool] = await markets.chain.readPools([new PublicKey(address).toBase58()]);
+      return pool ?? null;
+    } catch {
+      return null;
+    }
+  };
+
+  app.get("/actions.json", () =>
+    json({ rules: [{ pathPattern: "/api/actions/**", apiPath: "/api/actions/**" }] }),
+  );
+
+  // Public pool read for the frontend's share page and image (no auth, chain data only).
+  app.get("/api/public/pools/:address", async (c) => {
+    const pool = await read(c.req.param("address"));
+    return pool ? json({ ok: true, data: { address: c.req.param("address"), ...pool } }) : fail("Pool not found.", 404);
+  });
+
+  app.options("/api/actions/*", () => new Response(null, { headers }));
+  app.get("/api/actions/pool/:address", async (c) => {
+    const address = c.req.param("address");
+    const pool = await read(address);
+    if (!pool) return fail("Pool not found.", 404);
+    const yes = BigInt(pool.yesTotal);
+    const no = BigInt(pool.noTotal);
+    const now = Date.now() / 1000;
+    const open = pool.status === "open" && pool.closeAt > now;
+    const base = opts.apiOrigin ?? new URL(c.req.url).origin;
+    const href = (side: string, amount: string) => `${base}/api/actions/pool/${address}?side=${side}&amount=${amount}`;
+    const x = (a: bigint, b: bigint) => (a === 0n ? "first in" : `${(1 + Number(b) / Number(a)).toFixed(2)}×`);
+    const mins = Math.max(0, Math.round((pool.closeAt - now) / 60));
+    return json({
+      type: "action",
+      icon: `${opts.frontend}/api/og/pool/${address}`,
+      title: pool.question,
+      description: `Yes ${money(yes, 0)} (${x(yes, no)}) · No ${money(no, 0)} (${x(no, yes)}) · ${pool.yesPeople + pool.noPeople} in · ${open ? (mins < 120 ? `closes in ${mins} min` : `closes in ${Math.round(mins / 60)} h`) : "closed"}. Winners split the losing side, no house. Devnet test USDC; your first stake comes with 50 free.`,
+      label: open ? "Stake" : "Closed",
+      disabled: !open,
+      ...(open
+        ? {
+            links: {
+              actions: [
+                { type: "transaction", label: "Yes · 5", href: href("yes", "5") },
+                { type: "transaction", label: "No · 5", href: href("no", "5") },
+                { type: "transaction", label: "Back Yes", href: href("yes", "{amount}"), parameters: [{ name: "amount", label: "Test USDC on Yes", type: "number", required: true }] },
+                { type: "transaction", label: "Back No", href: href("no", "{amount}"), parameters: [{ name: "amount", label: "Test USDC on No", type: "number", required: true }] },
+              ],
+            },
+          }
+        : { error: { message: pool.status === "final" ? `Settled: ${pool.outcome.toUpperCase()}` : "Entries are closed" } }),
+    });
+  });
+  app.post("/api/actions/pool/:address", async (c) => {
+    try {
+      const side = c.req.query("side");
+      if (side !== "yes" && side !== "no") return fail("Pick Yes or No.");
+      const amount = parseMoney(c.req.query("amount") ?? "");
+      const { account } = (await c.req.json()) as { account?: string };
+      const owner = new PublicKey(String(account));
+      const pool = new PublicKey(c.req.param("address"));
+      const { chain } = markets;
+      const topUp = await chain.faucetTopUp(owner, amount);
+      const transaction = await chain.sponsored([...topUp, await chain.stake(pool, owner, side === "yes" ? 0 : 1, amount)]);
+      return json({
+        type: "transaction",
+        transaction,
+        message: `You backed ${side.toUpperCase()} with ${money(amount)} test USDC${topUp.length ? " (50 free test USDC included)" : ""}. Talk is cheap.`,
+      });
+    } catch (e) {
+      return fail(e instanceof Error ? e.message : "Could not build the transaction.");
+    }
+  });
+}

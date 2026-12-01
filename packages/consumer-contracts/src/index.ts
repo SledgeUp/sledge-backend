@@ -177,12 +177,25 @@ export class ConsumerError extends Error {
     super(message);
   }
 }
+// The frontend and backend are hosted separately: the browser sends its Supabase access token
+// as a Bearer header to the configured API origin. Same-origin relative calls remain the default.
+let apiBase = "";
+let tokenProvider: (() => Promise<string | null>) | null = null;
+export function configureRequest(options: { baseUrl?: string; getToken?: () => Promise<string | null> }) {
+  apiBase = (options.baseUrl ?? "").replace(/\/$/, "");
+  tokenProvider = options.getToken ?? null;
+}
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch("/api/v1" + path, {
+  const token = tokenProvider ? await tokenProvider().catch(() => null) : null;
+  const response = await fetch(apiBase + "/api/v1" + path, {
     ...init,
-    credentials: "same-origin",
+    credentials: apiBase ? "omit" : "same-origin",
     cache: "no-store",
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+      ...init?.headers,
+    },
   });
   let body: Envelope<T>;
   try {

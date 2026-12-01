@@ -12,7 +12,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(import.meta.url), '../../../../..');
-const CONSUMER = ['consumer-web', 'consumer-api', 'consumer-contracts', 'prediction-core', 'consumer-chain'];
+const CONSUMER = ['consumer-web', 'consumer-api', 'consumer-contracts', 'prediction-core', 'consumer-chain', 'server'];
 // Third-party SDKs of the four hackathon integrations, and every legacy workspace package.
 const DENY = /^(@1inch\/|@uniswap\/|@worldcoin\/|@ensdomains\/|permit2($|\/)|@vertigo\/(protocol-client|contracts|lopmm-core|ens|api|api-host|interfaces|web|admin|bots|cre)($|\/))/;
 const ENV_DENY = /^(?:NEXT_PUBLIC_)?(?:WORLD|WLD|ENS|AQUA|SWAPVM|UNISWAP|PERMIT2|ROUTER|ONEINCH|LOPMM)[A-Z0-9_]*=/m;
