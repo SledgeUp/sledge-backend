@@ -20,7 +20,16 @@ pnpm dev                                       # http://localhost:4000
 pnpm check                                     # typecheck + prediction-core, API and server tests
 ```
 
-`scripts/devnet-smoke.ts` runs a full Solana pool lifecycle on devnet through the adapter: fresh wallets with zero SOL, relayer-paid fees, automatic payout.
+### Solana devnet
+
+The program [`6r2eQFQ…kaQR3`](https://explorer.solana.com/address/6r2eQFQed2DD9PzfgQ3cf5SUkQC5JS4tsfgLw1xkaQR3?cluster=devnet) and the test USDC mint [`CLtCRJ2…wm2F`](https://explorer.solana.com/address/CLtCRJ2tAqnGaVZ1hoFbVVrHKZ77nNkp4RvMypvnwm2F?cluster=devnet) are live, and `.env.example` points at them.
+
+```sh
+RPC=https://api.devnet.solana.com pnpm bootstrap      # one-time per cluster: test-USDC mint + program config (re-run safe)
+RPC=https://api.devnet.solana.com MINT=<mint> pnpm smoke:devnet
+```
+
+`pnpm smoke:devnet` runs a full pool lifecycle on devnet through the adapter. Fresh wallets with zero SOL create a pool and stake both sides; the relayer pays the fees and the first stake mints test USDC. The creator proposes, and the keeper finalizes and pays out. Both scripts read `RELAYER_KEYPAIR` (default `~/.config/sledge/relayer.json`); `bootstrap` also reads `ADMIN_KEYPAIR` (default `~/.config/solana/id.json`).
 
 Package names keep the `@vertigo/` scope for now.
 

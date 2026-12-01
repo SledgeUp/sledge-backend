@@ -14,9 +14,13 @@
     "typecheck": "pnpm --filter @vertigo/prediction-core typecheck && pnpm --filter @vertigo/consumer-contracts typecheck && pnpm --filter @vertigo/consumer-api typecheck && pnpm --filter @vertigo/server typecheck",
     "test": "pnpm --filter @vertigo/prediction-core test && pnpm --filter @vertigo/consumer-api test && pnpm --filter @vertigo/server test",
     "check": "pnpm typecheck && pnpm test",
-    "migrate": "pnpm --filter @vertigo/consumer-api migrate"
+    "migrate": "pnpm --filter @vertigo/consumer-api migrate",
+    "bootstrap": "tsx scripts/bootstrap.ts",
+    "smoke:devnet": "tsx scripts/devnet-smoke.ts"
   },
   "devDependencies": {
+    "@solana/spl-token": "0.4.15",
+    "@solana/web3.js": "1.99.0",
     "@types/node": "24.10.1",
     "playwright-core": "1.58.2",
     "prettier": "3.6.2",
