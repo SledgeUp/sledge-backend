@@ -97,6 +97,8 @@ describe("group live streams", () => {
     expect(r.data).toMatchObject({ url: "ws://livekit.test", isHost: true, canChat: true, identity: `u:${ids.host}` });
     expect(tokens.at(-1)).toMatchObject({ publish: true, data: true });
     streamId = r.data.id;
+    const live = await api("viewer", `/groups/${publicGroup}/stream`);
+    expect(live.data).toMatchObject({ id: streamId, title: "Final over watch-along", status: "live" });
     const again = await api("host", `/groups/${publicGroup}/streams`, "POST", { title: "Again", wallet: WALLET });
     expect(again.data.id).toBe(streamId);
     expect((await api("viewer", `/groups/${publicGroup}/streams`, "POST", { title: "Me too", wallet: WALLET })).status).toBe(403);

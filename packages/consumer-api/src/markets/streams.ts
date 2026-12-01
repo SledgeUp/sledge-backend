@@ -235,6 +235,19 @@ export function solanaStreams(opts: { livekit: LiveKitPort; chain: StreamChain }
       return c.json({ ok: true, data });
     });
 
+    // The group's live stream, if any (group page banner).
+    app.get("/groups/:groupId/stream", async (c) => {
+      const actor = actorOf(c);
+      const groupId = c.req.param("groupId");
+      await db.transaction((tx) => socialAccess.authorize(tx, actor, "group.read", groupId));
+      const row = (await db.query<StreamRow>(`${SELECT_STREAM} WHERE s.group_id=$1 AND s.status='live'`, [groupId])).rows[0];
+      if (!row) return c.json({ ok: true, data: null });
+      const list = (await bets(db, [row.id])).get(row.id) ?? [];
+      const summaryMap = await chain.poolSummaries(db, list.slice(0, 5).map((b) => b.id));
+      const data: StreamSummary = summarize(row, await viewers(row), list.map((b) => summaryMap.get(b.id)).filter(Boolean) as MarketPoolSummary[]);
+      return c.json({ ok: true, data });
+    });
+
     app.post("/streams/:id/end", async (c) => {
       const actor = actorOf(c);
       const s = await streamRow(db, c.req.param("id"));
