@@ -19,6 +19,22 @@ Vertigo runs **no matching engine** of its own. The venue has one job, executing
 
 Overtime already provides a funded liquidity pool that takes the other side, odds from its data feeds, settlement through Chainlink, and a payout contract. So Vertigo carries **no betting exposure and needs no capital** for parlays.
 
+**What we integrate (not the website).** We use Overtime's contracts and API from our own backend. Users never leave Vertigo or visit overtime.io.
+
+| Overtime layer | What it is | Used by Vertigo? |
+|---|---|---|
+| overtime.io | Overtime's own front end for its users | No |
+| V2 contracts on Base | `SportsAMMV2.trade()`, the liquidity pool, Chainlink settlement and payout to the ticket owner | **Yes**, called directly |
+| Overtime API (approved key) | Games, markets, odds, quotes and the Merkle proofs `trade()` needs | **Yes**, from our backend |
+
+A group parlay flows like this:
+1. Legs come from the catalog we build from the API.
+2. Our backend fetches a quote, and each payer approves the exact slip and their own contribution in Vertigo.
+3. `trade()` is called from the user's own wallet (individual ticket) or from our vault (joint ticket, vault-owned).
+4. Chainlink settles, Overtime pays the ticket owner, and for a joint ticket the vault splits the actual proceeds (J01–J05).
+
+Pools, competitions, results and disputes for our own questions, the ledger, groups, drafts, consent and receipts all run on Vertigo's own engine.
+
 **What Vertigo adds on top.** Overtime is a plain betting protocol. Vertigo adds the social layer:
 - groups and collaborative drafting;
 - each payer approving the exact slip and their own contribution;
