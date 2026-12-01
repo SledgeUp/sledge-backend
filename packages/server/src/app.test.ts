@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { migrate, migrationManifest, type Database, type Tx } from "@vertigo/consumer-api";
+import { limiter } from "./actions";
 import { createServer } from "./app";
 
 const FRONTEND = "http://localhost:3200";
@@ -80,6 +81,40 @@ describe("sledge-backend server", () => {
     expect((await ok.json()).data.economics.reconciliation.ok).toBe(true);
     const bad = await server.fetch(new Request("http://api.test/api/v1/internal/jobs/drain", { headers: { authorization: "Bearer nope" } }));
     expect(bad.status).toBe(403);
+  });
+
+  it("lets signed-out visitors reach the public feed, live rooms and stats", async () => {
+    // Solana isn't configured in this test, so the routes are absent (404), but they're not behind sign-in (401).
+    for (const path of ["/api/v1/explore", "/api/v1/stats", "/api/v1/live/00000000-0000-4000-8000-000000000000"]) {
+      const r = await call(path);
+      expect(r.status, path).not.toBe(401);
+    }
+    expect((await call("/api/v1/pools/x")).status).toBe(401);
+  });
+
+  it("runs Solana-only in testnet mode: no practice routes, drain still works", async () => {
+    const testnet = createServer(
+      { FRONTEND_ORIGIN: FRONTEND, CONSUMER_ENVIRONMENT: "testnet", CONSUMER_JOB_SECRET: "job" },
+      { db, verify: async (t) => (t.startsWith("t-") ? { subject: "test|" + t.slice(2), sessionId: "s" } : null) },
+    );
+    const health = await testnet.fetch(new Request("http://api.test/health"));
+    expect(await health.json()).toMatchObject({ ok: true, sandbox: false });
+    const practice = await testnet.fetch(new Request("http://api.test/api/v1/practice/discover", { headers: { origin: FRONTEND } }));
+    expect(practice.status).toBe(503);
+    const grant = await testnet.fetch(
+      new Request("http://api.test/api/v1/economics/grant", {
+        method: "POST",
+        headers: { origin: FRONTEND, authorization: "Bearer t-maya", "content-type": "application/json" },
+        body: "{}",
+      }),
+    );
+    expect(grant.status).toBe(404);
+  });
+
+  it("limits Blink requests per key in a fixed window", () => {
+    const allow = limiter(2, 60_000);
+    expect([allow("a", 0), allow("a", 1), allow("a", 2), allow("b", 3)]).toEqual([true, true, false, true]);
+    expect(allow("a", 60_001)).toBe(true);
   });
 
   it("does not expose Solana routes when Solana is not configured", async () => {

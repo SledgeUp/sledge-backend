@@ -2,7 +2,7 @@
 // share pages and images. Chain-only data: the question and totals are public on-chain anyway.
 import { PublicKey } from "@solana/web3.js";
 import type { Hono } from "hono";
-import type { solanaMarkets } from "@vertigo/consumer-api";
+import { grantTopUp, type Database, type solanaMarkets } from "@vertigo/consumer-api";
 
 type Markets = NonNullable<ReturnType<typeof solanaMarkets>>;
 const CHAIN_IDS: Record<string, string> = { devnet: "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", localnet: "solana:localnet" };
@@ -18,7 +18,29 @@ export function parseMoney(text: string): bigint {
   return BigInt(m[1]!) * 1_000_000n + BigInt((m[2] ?? "").padEnd(6, "0") || "0");
 }
 
-export function mountActions(app: Hono, markets: Markets, opts: { frontend: string; apiOrigin?: string }) {
+/** Fixed-window, in-memory limiter (per process). Good enough to slow down scripted abuse of the
+ * unauthenticated Blink; the faucet itself is also capped per wallet in the database. */
+export function limiter(max: number, windowMs: number) {
+  const hits = new Map<string, { count: number; reset: number }>();
+  return (key: string, now = Date.now()) => {
+    const h = hits.get(key);
+    if (!h || h.reset <= now) {
+      hits.set(key, { count: 1, reset: now + windowMs });
+      if (hits.size > 10_000) for (const [k, v] of hits) if (v.reset <= now) hits.delete(k);
+      return true;
+    }
+    h.count += 1;
+    return h.count <= max;
+  };
+}
+
+export function mountActions(
+  app: Hono,
+  markets: Markets,
+  opts: { frontend: string; apiOrigin?: string; db?: () => Promise<Database | undefined> },
+) {
+  const perAccount = limiter(20, 60_000);
+  const perIp = limiter(60, 60_000);
   const headers = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
@@ -84,15 +106,20 @@ export function mountActions(app: Hono, markets: Markets, opts: { frontend: stri
     });
   });
   app.post("/api/actions/pool/:address", async (c) => {
+    const ip = c.req.header("cf-connecting-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+    if (!perIp(ip)) return fail("Too many requests. Try again in a minute.", 429);
     try {
       const side = c.req.query("side");
       if (side !== "yes" && side !== "no") return fail("Pick Yes or No.");
       const amount = parseMoney(c.req.query("amount") ?? "");
       const { account } = (await c.req.json()) as { account?: string };
       const owner = new PublicKey(String(account));
+      if (!perAccount(owner.toBase58())) return fail("Too many requests for this wallet. Try again in a minute.", 429);
       const pool = new PublicKey(c.req.param("address"));
       const { chain } = markets;
-      const topUp = await chain.faucetTopUp(owner, amount);
+      // The faucet only runs with the database (to cap grants per wallet); otherwise the wallet pays.
+      const database = opts.db ? await opts.db() : undefined;
+      const topUp = database ? await grantTopUp(database, chain, chain.cluster, owner, amount) : [];
       const transaction = await chain.sponsored([...topUp, await chain.stake(pool, owner, side === "yes" ? 0 : 1, amount)]);
       return json({
         type: "transaction",

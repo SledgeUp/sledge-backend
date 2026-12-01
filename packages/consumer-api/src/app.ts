@@ -141,7 +141,10 @@ export function createConsumerApi(options: ApiOptions) {
     c.header("Cache-Control", "private, no-store");
     c.header("Referrer-Policy", "no-referrer");
     const method = c.req.method;
-    const worker = c.req.path === "/api/v1/internal/jobs/drain";
+    // Operator endpoints authenticate with the job secret, not a browser origin or session.
+    const worker =
+      c.req.path === "/api/v1/internal/jobs/drain" ||
+      c.req.path === "/api/v1/internal/live/start";
     if (!["GET", "HEAD", "OPTIONS"].includes(method) && !worker) {
       if (c.req.header("origin") !== options.origin)
         throw new ConsumerError(
@@ -171,6 +174,9 @@ export function createConsumerApi(options: ApiOptions) {
         method === "GET" &&
         (c.req.path === "/api/v1/groups" ||
           c.req.path === "/api/v1/practice/discover" ||
+          c.req.path === "/api/v1/explore" ||
+          c.req.path === "/api/v1/stats" ||
+          /^\/api\/v1\/live\/[^/]+$/.test(c.req.path) ||
           /^\/api\/v1\/groups\/[^/]+$/.test(c.req.path))
       )
     )

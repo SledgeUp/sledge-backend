@@ -313,3 +313,96 @@ export async function parlayLegsHash(legs: { question: string; criteria: string 
   const digest = new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", data));
   return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+// ---------------------------------------------------------------------------
+// Live match rooms, the public Explore feed and public stats. Live rooms replay real past
+// matches (Cricsheet ball-by-ball cricket, StatsBomb football), clearly labelled, or follow a
+// live provider. The keeper opens a micro-pool per over (cricket) or per 10-minute window
+// (football) and proposes each result from the feed.
+// ---------------------------------------------------------------------------
+
+export const LIVE_FIXTURES = ["cricsheet-1415755", "statsbomb-3869685"] as const;
+export const liveStartInput = z
+  .object({
+    fixture: z.enum(LIVE_FIXTURES),
+    startAt: z.string().datetime().optional(),
+    /** Cricket: seconds of real time per over. */
+    overSeconds: z.number().int().min(10).max(600).default(90),
+    /** Football: seconds of real time per match minute. */
+    secondsPerMinute: z.number().int().min(1).max(60).default(6),
+    /** Start partway through: cricket over index (0-based across both innings) or football minute index. */
+    startIndex: z.number().int().min(0).default(0),
+  })
+  .strict();
+export type LiveStartInput = z.infer<typeof liveStartInput>;
+
+export type LiveSport = "cricket" | "football";
+export type LiveOver = { n: number; runs: number; wickets: number };
+export type LiveGoal = { minute: number; team: string; player: string | null; penalty: boolean };
+export type LiveMatchState = {
+  sport: LiveSport;
+  title: string;
+  home: string;
+  away: string;
+  status: "upcoming" | "live" | "finished";
+  replay: boolean;
+  source: string;
+  sourceUrl: string;
+  /** e.g. "South Africa 120/4 (15 ov) · need 57" or "Argentina 2–0 France". */
+  scoreline: string;
+  /** e.g. "2nd innings · over 16" or "37′". */
+  clock: string;
+  result: string | null;
+  cricket?: {
+    innings: 1 | 2;
+    batting: string;
+    runs: number;
+    wickets: number;
+    overs: number;
+    target: number | null;
+    lastOvers: LiveOver[];
+  };
+  football?: { minute: number; period: number; homeGoals: number; awayGoals: number; goals: LiveGoal[] };
+};
+export type LiveMarket = {
+  slot: number;
+  question: string;
+  closeAt: string;
+  resolvesAt: string;
+  status: "creating" | "open" | "proposed" | "failed";
+  outcome: "yes" | "no" | "void" | null;
+  pool: MarketPoolSummary | null;
+};
+export type LiveMatchSummary = LiveMatchState & {
+  id: string;
+  groupId: string;
+  startedAt: string;
+  current: LiveMarket | null;
+};
+export type LiveMatch = LiveMatchSummary & {
+  next: { question: string; opensAt: string } | null;
+  markets: LiveMarket[];
+};
+export type ExplorePool = MarketPoolSummary & { groupName: string };
+export type ExploreParlay = MarketParlaySummary & { groupName: string };
+/** A real match in progress from a live provider (score only; micro-pools run on replays). */
+export type LiveScore = { id: string; title: string; teams: string[]; scoreline: string; status: string; source: string };
+export type ExploreFeed = { live: LiveMatchSummary[]; scores: LiveScore[]; pools: ExplorePool[]; parlays: ExploreParlay[] };
+export type PublicStats = {
+  cluster: string;
+  asOf: string;
+  wallets: number;
+  groups: number;
+  publicGroups: number;
+  pools: number;
+  livePools: number;
+  parlays: number;
+  stakes: number;
+  tickets: number;
+  /** Test USDC staked or paid for tickets, minor units. */
+  volume: string;
+  /** Test USDC the program has paid out, minor units. */
+  paidOut: string;
+  liveMatches: number;
+  relayer: { address: string; sol: number; low: boolean };
+};

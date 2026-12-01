@@ -533,6 +533,17 @@ export function solanaChain(config: SolanaMarketsConfig) {
         createMintToInstruction(mint, ata(owner), relayer.publicKey, amount),
       ];
     },
+    /** Token account (idempotent) plus a mint of `amount` test USDC. The relayer is the mint authority. */
+    faucetIxs(owner: PublicKey, amount: bigint): TransactionInstruction[] {
+      return [
+        createAssociatedTokenAccountIdempotentInstruction(relayer.publicKey, ata(owner), owner, mint),
+        createMintToInstruction(mint, ata(owner), relayer.publicKey, amount),
+      ];
+    },
+    /** The relayer's SOL balance in lamports (it pays every fee and rent). */
+    async relayerLamports(): Promise<number> {
+      return connection.getBalance(relayer.publicKey, "confirmed");
+    },
     async balance(owner: PublicKey): Promise<bigint> {
       try {
         return (await getAccount(connection, ata(owner))).amount;
