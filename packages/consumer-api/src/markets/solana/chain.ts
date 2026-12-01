@@ -58,6 +58,62 @@ export type ChainPool = {
   createdAt: number;
 };
 export type ChainPosition = { address: string; owner: string; side: "yes" | "no"; stake: string; rentPayer: string };
+export type ChainContest = {
+  creator: string;
+  resolver: string;
+  nonce: string;
+  title: string;
+  legsHash: string;
+  nLegs: number;
+  entryFee: string;
+  sponsorTotal: string;
+  feeBps: number;
+  minEntries: number;
+  maxTeam: number;
+  perfectOnly: boolean;
+  createdAt: number;
+  closeAt: number;
+  objectionSecs: number;
+  resolveBy: number;
+  status: "open" | "proposed" | "disputed" | "final";
+  proposedYes: number;
+  proposedVoid: number;
+  proposedAt: number;
+  resultsYes: number;
+  resultsVoid: number;
+  cancelled: boolean;
+  noWinner: boolean;
+  finalizedAt: number;
+  entriesCreated: number;
+  lockedEntries: number;
+  scoredEntries: number;
+  maxScore: number;
+  winners: number;
+  entryPot: string;
+  fee: string;
+  feesCollected: boolean;
+  sponsorRefunded: boolean;
+  membersToClaim: number;
+  membersClaimed: number;
+  paidOut: string;
+  swept: boolean;
+};
+export type ChainEntry = {
+  address: string;
+  contest: string;
+  leader: string;
+  label: string;
+  /** u32 mask: bit i = Yes on leg i. */
+  picks: number;
+  members: string[];
+  shares: string[];
+  fundedMask: number;
+  claimedMask: number;
+  locked: boolean;
+  lockSeq: number;
+  scored: boolean;
+  score: number;
+};
 
 const enc = (s: string) => Buffer.from(s);
 const u64 = (n: bigint) => {
@@ -85,6 +141,10 @@ export function solanaChain(config: SolanaMarketsConfig) {
     vault: (owner: PublicKey) => PublicKey.findProgramAddressSync([enc("vault"), owner.toBuffer()], programId)[0],
     position: (pool: PublicKey, owner: PublicKey, side: 0 | 1) =>
       PublicKey.findProgramAddressSync([enc("position"), pool.toBuffer(), owner.toBuffer(), Buffer.from([side])], programId)[0],
+    contest: (creator: PublicKey, nonce: bigint) =>
+      PublicKey.findProgramAddressSync([enc("contest"), creator.toBuffer(), u64(nonce)], programId)[0],
+    entry: (contest: PublicKey, leader: PublicKey) =>
+      PublicKey.findProgramAddressSync([enc("entry"), contest.toBuffer(), leader.toBuffer()], programId)[0],
   };
   const ata = (owner: PublicKey) => getAssociatedTokenAddressSync(mint, owner, true);
   const explorer = (kind: "tx" | "address", value: string) =>
@@ -113,6 +173,76 @@ export function solanaChain(config: SolanaMarketsConfig) {
     paidOut: p.paidOut.toString(),
     swept: p.swept,
     createdAt: p.createdAt.toNumber(),
+  });
+
+  const toContest = (c: any): ChainContest => ({
+    creator: c.creator.toBase58(),
+    resolver: c.resolver.toBase58(),
+    nonce: c.nonce.toString(),
+    title: c.title,
+    legsHash: Buffer.from(c.legsHash).toString("hex"),
+    nLegs: c.nQuestions,
+    entryFee: c.entryFee.toString(),
+    sponsorTotal: c.sponsorTotal.toString(),
+    feeBps: c.feeBps,
+    minEntries: c.minEntries,
+    maxTeam: c.maxTeam,
+    perfectOnly: c.perfectOnly,
+    createdAt: c.createdAt.toNumber(),
+    closeAt: c.closeAt.toNumber(),
+    objectionSecs: c.objectionSecs,
+    resolveBy: c.resolveBy.toNumber(),
+    status: variant(c.status),
+    proposedYes: c.proposedYes,
+    proposedVoid: c.proposedVoid,
+    proposedAt: c.proposedAt.toNumber(),
+    resultsYes: c.resultsYes,
+    resultsVoid: c.resultsVoid,
+    cancelled: c.cancelled,
+    noWinner: c.noWinner,
+    finalizedAt: c.finalizedAt.toNumber(),
+    entriesCreated: c.entriesCreated,
+    lockedEntries: c.lockedEntries,
+    scoredEntries: c.scoredEntries,
+    maxScore: c.maxScore,
+    winners: c.winners,
+    entryPot: c.entryPot.toString(),
+    fee: c.fee.toString(),
+    feesCollected: c.feesCollected,
+    sponsorRefunded: c.sponsorRefunded,
+    membersToClaim: c.membersToClaim,
+    membersClaimed: c.membersClaimed,
+    paidOut: c.paidOut.toString(),
+    swept: c.swept,
+  });
+  const toEntry = (address: string, e: any): ChainEntry => ({
+    address,
+    contest: e.contest.toBase58(),
+    leader: e.leader.toBase58(),
+    label: e.label,
+    picks: e.answersYes,
+    members: e.members.slice(0, e.nMembers).map((m: PublicKey) => m.toBase58()),
+    shares: e.shares.slice(0, e.nMembers).map((x: { toString(): string }) => x.toString()),
+    fundedMask: e.fundedMask,
+    claimedMask: e.claimedMask,
+    locked: e.locked,
+    lockSeq: e.lockSeq,
+    scored: e.scored,
+    score: e.score,
+  });
+  const contestFunds = (contest: PublicKey, creator: PublicKey, treasury: PublicKey) => ({
+    payer: relayer.publicKey,
+    config: pda.config(),
+    contest,
+    vault: pda.vault(contest),
+    creator,
+    creatorToken: ata(creator),
+    treasury,
+    treasuryToken: ata(treasury),
+    mint,
+    tokenProgram: TOKEN_PROGRAM_ID,
+    associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+    systemProgram: SystemProgram.programId,
   });
 
   return {
@@ -144,6 +274,23 @@ export function solanaChain(config: SolanaMarketsConfig) {
     async allPools(): Promise<{ address: string; pool: ChainPool }[]> {
       const rows = await program.account.pool.all();
       return rows.map((r) => ({ address: r.publicKey.toBase58(), pool: toPool(r.account) }));
+    },
+    async readContests(addresses: string[]): Promise<(ChainContest | null)[]> {
+      if (!addresses.length) return [];
+      const rows = await program.account.contest.fetchMultiple(addresses.map((a) => new PublicKey(a)));
+      return rows.map((r) => (r ? toContest(r) : null));
+    },
+    async allContests(): Promise<{ address: string; contest: ChainContest }[]> {
+      const rows = await program.account.contest.all();
+      return rows.map((r) => ({ address: r.publicKey.toBase58(), contest: toContest(r.account) }));
+    },
+    async readEntries(contest: string): Promise<ChainEntry[]> {
+      const rows = await program.account.entry.all([{ memcmp: { offset: 8, bytes: contest } }]);
+      return rows.map((r) => toEntry(r.publicKey.toBase58(), r.account));
+    },
+    async readEntry(address: string): Promise<ChainEntry | null> {
+      const r = await program.account.entry.fetchNullable(new PublicKey(address));
+      return r ? toEntry(address, r) : null;
     },
     async treasury(): Promise<PublicKey> {
       return (await program.account.config.fetch(pda.config())).treasury;
@@ -257,6 +404,118 @@ export function solanaChain(config: SolanaMarketsConfig) {
           systemProgram: SystemProgram.programId,
         })
         .instruction();
+    },
+
+    // ------------------------------------------------- parlays (contests)
+    createContest(input: {
+      creator: PublicKey;
+      resolver: PublicKey;
+      nonce: bigint;
+      title: string;
+      legsHash: Uint8Array;
+      nLegs: number;
+      groupId: Uint8Array;
+      entryFee: bigint;
+      perfectOnly: boolean;
+      maxTeam: number;
+      minEntries: number;
+      closeAt: number;
+      objectionSecs: number;
+      resolveWindowSecs: number;
+    }) {
+      const contest = pda.contest(input.creator, input.nonce);
+      return program.methods
+        .createContest({
+          nonce: new BN(input.nonce.toString()),
+          title: input.title,
+          legsHash: Array.from(input.legsHash),
+          nQuestions: input.nLegs,
+          groupId: Array.from(input.groupId),
+          entryFee: new BN(input.entryFee.toString()),
+          feeBps: 0,
+          creatorShareBps: 0,
+          minEntries: input.minEntries,
+          maxTeam: input.maxTeam,
+          perfectOnly: input.perfectOnly,
+          closeAt: new BN(input.closeAt),
+          objectionSecs: input.objectionSecs,
+          resolveWindowSecs: input.resolveWindowSecs,
+          resolver: input.resolver,
+        })
+        .accountsStrict({
+          payer: relayer.publicKey,
+          creator: input.creator,
+          config: pda.config(),
+          contest,
+          vault: pda.vault(contest),
+          mint,
+          tokenProgram: TOKEN_PROGRAM_ID,
+          systemProgram: SystemProgram.programId,
+        })
+        .instruction();
+    },
+    createEntry(contest: PublicKey, leader: PublicKey, label: string, picks: number, members: PublicKey[], shares: bigint[]) {
+      return program.methods
+        .createEntry(label, picks, members, shares.map((x) => new BN(x.toString())))
+        .accountsStrict({
+          payer: relayer.publicKey,
+          leader,
+          contest,
+          entry: pda.entry(contest, leader),
+          systemProgram: SystemProgram.programId,
+        })
+        .instruction();
+    },
+    fundEntry(contest: PublicKey, entry: PublicKey, member: PublicKey) {
+      return program.methods
+        .fundEntry()
+        .accountsStrict({
+          member,
+          config: pda.config(),
+          contest,
+          entry,
+          memberToken: ata(member),
+          vault: pda.vault(contest),
+          mint,
+          tokenProgram: TOKEN_PROGRAM_ID,
+        })
+        .instruction();
+    },
+    proposeResults(contest: PublicKey, resolver: PublicKey, yes: number, voided: number) {
+      return program.methods.proposeResults(yes, voided).accountsStrict({ resolver, contest }).instruction();
+    },
+    objectResults(contest: PublicKey, entry: PublicKey, objector: PublicKey) {
+      return program.methods.objectResults().accountsStrict({ objector, contest, entry }).instruction();
+    },
+    finalizeContest(contest: PublicKey) {
+      return program.methods.finalizeContest().accountsStrict({ contest }).instruction();
+    },
+    scoreEntry(contest: PublicKey, entry: PublicKey) {
+      return program.methods.scoreEntry().accountsStrict({ contest, entry }).instruction();
+    },
+    claimMember(contest: PublicKey, entry: PublicKey, member: PublicKey) {
+      return program.methods
+        .claimMember()
+        .accountsStrict({
+          payer: relayer.publicKey,
+          member,
+          config: pda.config(),
+          contest,
+          entry,
+          memberToken: ata(member),
+          vault: pda.vault(contest),
+          mint,
+          tokenProgram: TOKEN_PROGRAM_ID,
+          associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+          systemProgram: SystemProgram.programId,
+        })
+        .instruction();
+    },
+    collectContestFees(contest: PublicKey, creator: PublicKey, treasury: PublicKey) {
+      return program.methods.collectContestFees().accountsStrict(contestFunds(contest, creator, treasury)).instruction();
+    },
+    sweepContest(contest: PublicKey, creator: PublicKey, treasury: PublicKey) {
+      return program.methods.sweepContest().accountsStrict(contestFunds(contest, creator, treasury)).instruction();
     },
 
     /** First-time wallets get their token account and 50 test USDC in the same transaction (devnet only). */

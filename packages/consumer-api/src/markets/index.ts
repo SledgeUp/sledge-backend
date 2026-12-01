@@ -6,7 +6,6 @@ import { EventParser } from "@anchor-lang/core";
 import { PublicKey } from "@solana/web3.js";
 import type { Hono } from "hono";
 import {
-  ConsumerError,
   marketConfirmInput,
   marketPoolInput,
   marketProposeInput,
@@ -21,7 +20,9 @@ import {
 } from "@vertigo/consumer-contracts";
 import type { Database, Tx } from "../db";
 import { socialAccess } from "../social";
+import { solanaParlays } from "./parlays";
 import { solanaChain, type ChainPool, type SolanaMarketsConfig } from "./solana/chain";
+import { fail, groupBytes, iso, newNonce, short, walletLabels } from "./util";
 
 export type { SolanaMarketsConfig } from "./solana/chain";
 type Env = { Variables: { actor: Principal | null } };
@@ -44,13 +45,6 @@ type PoolRow = {
   confirmed_at: Date | null;
 };
 
-const fail = (code: ConstructorParameters<typeof ConsumerError>[0], message: string): never => {
-  throw new ConsumerError(code, message);
-};
-const iso = (unix: number) => new Date(unix * 1000).toISOString();
-const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
-const groupBytes = (uuid: string) => Uint8Array.from(Buffer.from(uuid.replace(/-/g, ""), "hex"));
-const newNonce = () => (BigInt(Date.now()) << 12n) | BigInt(Math.floor(Math.random() * 4096));
 
 function status(p: ChainPool | null, now: number): MarketStatus {
   if (!p) return "pending";
@@ -77,19 +71,8 @@ export function solanaMarkets(config: SolanaMarketsConfig) {
     return r ?? fail("NOT_FOUND", "Pool not found.");
   }
 
-  /** Wallet -> display name for members of the group (others show a short address). */
-  async function labels(db: Tx, groupId: string): Promise<Map<string, { name: string; userId: string }>> {
-    const rows = (
-      await db.query<{ address: string; display_name: string; user_id: string }>(
-        `SELECT w.address, u.display_name, u.id AS user_id FROM consumer.wallet_links w
-         JOIN consumer.users u ON u.id=w.user_id
-         JOIN consumer.memberships m ON m.user_id=w.user_id AND m.group_id=$1 AND m.active
-         WHERE w.namespace='solana' AND w.network=$2 AND NOT w.revoked`,
-        [groupId, network],
-      )
-    ).rows;
-    return new Map(rows.map((r) => [r.address, { name: r.display_name, userId: r.user_id }]));
-  }
+  const labels = (db: Tx, groupId: string) => walletLabels(db, groupId, network);
+  const parlays = solanaParlays({ chain, network, appOrigin: config.appOrigin });
 
   function summary(row: PoolRow, p: ChainPool | null, now: number): MarketPoolSummary {
     return {
@@ -414,6 +397,8 @@ export function solanaMarkets(config: SolanaMarketsConfig) {
       });
       return c.json({ ok: true, data });
     });
+
+    parlays.mount(app, db);
   }
 
   /** Permissionless cranks for the job drain: finalize, void silent pools, pay everyone, sweep. */
@@ -450,7 +435,9 @@ export function solanaMarkets(config: SolanaMarketsConfig) {
       }
       if (positions.length === 0 && budget-- > 0) await run(`sweep ${address}`, async () => [await chain.sweep(key, treasury)]);
     }
-    return { done, failed };
+    // Parlays get their own budget so a busy pool list can't starve them.
+    const contests = await parlays.keeper(limit);
+    return { done: [...done, ...contests.done], failed: [...failed, ...contests.failed] };
   }
 
   return { mount, keeper, chain };

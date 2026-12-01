@@ -102,6 +102,11 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
       maxAge: 600,
     }),
   );
+  // Vercel Cron calls GET with `Authorization: Bearer $CRON_SECRET`; the drain is POST-only and
+  // checks CONSUMER_JOB_SECRET, so forward it unchanged. Set CRON_SECRET to the same value.
+  app.get("/api/v1/internal/jobs/drain", (c) =>
+    app.fetch(new Request(c.req.url, { method: "POST", headers: { authorization: c.req.header("authorization") ?? "" } })),
+  );
   app.all("/api/v1/*", async (c) => {
     const header = c.req.header("authorization");
     const token = header?.startsWith("Bearer ") ? header.slice(7).trim() : null;
