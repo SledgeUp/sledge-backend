@@ -37,3 +37,6 @@ deployments/local-*.json
 .vercel/
 .turbo/
 *.pid
+.e2e-shots/
+supabase/.temp/
+supabase/.branches/

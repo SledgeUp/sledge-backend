@@ -2,6 +2,7 @@ import { z } from "zod";
 export * from "./practice";
 export * from "./parlay";
 export * from "./economics";
+export * from "./markets";
 
 // Candidate B-owned social boundary; the joint financial contract is not frozen.
 export const socialVersion = "b1-social-0.1" as const;
@@ -36,18 +37,16 @@ export const teamInput = z.object({ name }).strict();
 export const teamMemberInput = z
   .object({ userId: id, version: z.number().int().positive() })
   .strict();
-export const accountRef = z
-  .object({
-    namespace: z.literal("eip155"),
-    network: z.literal("84532"),
-    address: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
-  })
-  .strict();
+import { accountRef } from "./accounts";
+export { accountRef, evmAccountRef, solanaAccountRef } from "./accounts";
 export const walletChallengeInput = accountRef;
 export const walletVerifyInput = z
   .object({
     challengeId: id,
-    signature: z.string().regex(/^0x[0-9a-fA-F]{130}$/),
+    // EVM: 65-byte hex signature. Solana: 64-byte ed25519 signature in base58.
+    signature: z
+      .string()
+      .regex(/^(0x[0-9a-fA-F]{130}|[1-9A-HJ-NP-Za-km-z]{64,90})$/),
   })
   .strict();
 export const draftPick = z

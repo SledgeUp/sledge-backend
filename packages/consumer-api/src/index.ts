@@ -8,3 +8,5 @@ export {
   type ChainAccount,
 } from "./wallet-proof";
 export { economics, overtimeVenue, reconcile, type EconomicsOptions, type VenuePort } from "./economics";
+export { solanaMarkets, type SolanaMarketsConfig } from "./markets";
+export { chainProof, solanaProof } from "./wallet-proof";
