@@ -11,8 +11,8 @@
   "scripts": {
     "dev": "pnpm --filter @vertigo/consumer-web dev",
     "build": "pnpm --filter @vertigo/consumer-web build",
-    "typecheck": "pnpm --filter @vertigo/consumer-contracts typecheck && pnpm --filter @vertigo/consumer-api typecheck && pnpm --filter @vertigo/consumer-web typecheck",
-    "test": "pnpm --filter @vertigo/consumer-api test",
+    "typecheck": "pnpm --filter @vertigo/prediction-core typecheck && pnpm --filter @vertigo/consumer-contracts typecheck && pnpm --filter @vertigo/consumer-api typecheck && pnpm --filter @vertigo/consumer-web typecheck",
+    "test": "pnpm --filter @vertigo/prediction-core test && pnpm --filter @vertigo/consumer-api test",
     "check": "pnpm typecheck && pnpm test && pnpm build",
     "consumer:dev": "pnpm dev",
     "consumer:build": "pnpm build",

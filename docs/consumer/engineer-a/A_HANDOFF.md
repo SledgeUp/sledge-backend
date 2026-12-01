@@ -1,7 +1,7 @@
 # Engineer A → Engineer B handoff: C1–C4 economics
 
 **From:** A · **To:** B · **Date:** 1 December 2026 · **Interface version:** `economics-0.1`, plus fixtures `a-c0-economics-0.1`
-**Branch:** `codex/consumer-a-c1-c4`, pushed to `SledgeUp/vertigo-archive` so we both start the Solana work from one common point.
+**Where it lives:** `SledgeUp/sledge-consumer`, the one repository B works in for the app and the EVM side. It was first merged in `vertigo-archive` (PR #1) as our common baseline, then ported here with history (`cherry picked from` lines).
 
 This closes Engineer A's brief ([ENGINEER_A.md](../ENGINEER_A.md)) as far as it can be closed without outside access. In short:
 - **Done:** A1 and A2 (all of A's C1 and C2 items).
@@ -117,6 +117,6 @@ DTOs live in `consumer-contracts/src/economics.ts`, a proposal for your shared-s
 ## 7. Decisions for us both (decision log)
 
 - Accept the economics-0.1 routes and DTOs as the C2 contract, or tell me what to change.
-- Approve the composition-root and `check-structure.mjs` edits on this branch. Both are your files, proposed here.
+- Approve the composition-root edits. (The Vertigo-only `check-structure.mjs` does not exist in this repository; `prediction-core` is covered by the root `typecheck`, `test` and the isolation check.)
 - Custom team contribution splits: needed for the pilot?
 - Where the remaining C3 work lives once we move to SledgeUp: Base vault (`sledge-evm`) versus Solana first.
