@@ -4,11 +4,13 @@ import { socialMigrations } from "./db/social-migrations";
 import { practiceMigrations } from "./db/practice-migrations";
 import { parlayMigrations } from "./db/parlay-migrations";
 import { economicsMigrations } from "./economics/migrations";
+import { marketMigrations } from "./db/market-migrations";
 export const migrationManifest: readonly { id: string; sql: string }[] = [
   ...socialMigrations,
   ...practiceMigrations,
   ...parlayMigrations,
   ...economicsMigrations,
+  ...marketMigrations,
 ];
 export async function migrate(db: Database) {
   await db.transaction(async (tx) => {

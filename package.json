@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@types/node": "24.10.1",
+    "playwright-core": "1.58.2",
     "prettier": "3.6.2",
     "tsx": "4.20.6",
     "typescript": "5.9.3",

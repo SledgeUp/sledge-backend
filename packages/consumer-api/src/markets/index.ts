@@ -1,0 +1,457 @@
+// Engineer A: Solana-settled pools, mounted through the composition root's `mountEconomics`
+// hook. Group access goes through B's `socialAccess` ports inside each request transaction;
+// money only moves on chain, in transactions the user's wallet signs.
+import { randomUUID } from "node:crypto";
+import { EventParser } from "@anchor-lang/core";
+import { PublicKey } from "@solana/web3.js";
+import type { Hono } from "hono";
+import {
+  ConsumerError,
+  marketConfirmInput,
+  marketPoolInput,
+  marketProposeInput,
+  marketStakeInput,
+  marketWalletInput,
+  type MarketPool,
+  type MarketPoolSummary,
+  type MarketPrepared,
+  type MarketReceipt,
+  type MarketStatus,
+  type Principal,
+} from "@vertigo/consumer-contracts";
+import type { Database, Tx } from "../db";
+import { socialAccess } from "../social";
+import { solanaChain, type ChainPool, type SolanaMarketsConfig } from "./solana/chain";
+
+export type { SolanaMarketsConfig } from "./solana/chain";
+type Env = { Variables: { actor: Principal | null } };
+type PoolRow = {
+  id: string;
+  group_id: string;
+  room_id: string | null;
+  creator_id: string;
+  creator_name: string;
+  address: string;
+  creator_wallet: string;
+  question: string;
+  criteria: string;
+  source: string;
+  category: string;
+  kind: "standard" | "live";
+  match_ref: string | null;
+  close_at: Date;
+  created_at: Date;
+  confirmed_at: Date | null;
+};
+
+const fail = (code: ConstructorParameters<typeof ConsumerError>[0], message: string): never => {
+  throw new ConsumerError(code, message);
+};
+const iso = (unix: number) => new Date(unix * 1000).toISOString();
+const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
+const groupBytes = (uuid: string) => Uint8Array.from(Buffer.from(uuid.replace(/-/g, ""), "hex"));
+const newNonce = () => (BigInt(Date.now()) << 12n) | BigInt(Math.floor(Math.random() * 4096));
+
+function status(p: ChainPool | null, now: number): MarketStatus {
+  if (!p) return "pending";
+  if (p.status === "open") return now < p.closeAt ? "open" : "closed";
+  return p.status;
+}
+
+export function solanaMarkets(config: SolanaMarketsConfig) {
+  const chain = solanaChain(config);
+  const network = config.cluster;
+  const actorOf = (c: { get: (k: "actor") => Principal | null }) =>
+    c.get("actor") ?? fail("AUTH_REQUIRED", "Sign in to continue.");
+  const wallet = (tx: Tx, actor: Principal, address: string) =>
+    socialAccess.authorizeWallet(tx, actor, { namespace: "solana", network, address });
+  const shareUrl = (address: string) => `${config.appOrigin}/pool/${address}`;
+
+  async function poolRow(db: Tx, id: string): Promise<PoolRow> {
+    const r = (
+      await db.query<PoolRow>(
+        `SELECT p.*, u.display_name AS creator_name FROM consumer.market_pools p JOIN consumer.users u ON u.id=p.creator_id WHERE p.id=$1`,
+        [id],
+      )
+    ).rows[0];
+    return r ?? fail("NOT_FOUND", "Pool not found.");
+  }
+
+  /** Wallet -> display name for members of the group (others show a short address). */
+  async function labels(db: Tx, groupId: string): Promise<Map<string, { name: string; userId: string }>> {
+    const rows = (
+      await db.query<{ address: string; display_name: string; user_id: string }>(
+        `SELECT w.address, u.display_name, u.id AS user_id FROM consumer.wallet_links w
+         JOIN consumer.users u ON u.id=w.user_id
+         JOIN consumer.memberships m ON m.user_id=w.user_id AND m.group_id=$1 AND m.active
+         WHERE w.namespace='solana' AND w.network=$2 AND NOT w.revoked`,
+        [groupId, network],
+      )
+    ).rows;
+    return new Map(rows.map((r) => [r.address, { name: r.display_name, userId: r.user_id }]));
+  }
+
+  function summary(row: PoolRow, p: ChainPool | null, now: number): MarketPoolSummary {
+    return {
+      id: row.id,
+      address: row.address,
+      groupId: row.group_id,
+      question: row.question,
+      category: row.category,
+      kind: row.kind,
+      status: status(p, now),
+      outcome: p?.outcome ?? "pending",
+      closeAt: p ? iso(p.closeAt) : row.close_at.toISOString(),
+      yesTotal: p?.yesTotal ?? "0",
+      noTotal: p?.noTotal ?? "0",
+      yesPeople: p?.yesPeople ?? 0,
+      noPeople: p?.noPeople ?? 0,
+      shareUrl: shareUrl(row.address),
+    };
+  }
+
+  async function detail(db: Tx, actor: Principal, row: PoolRow): Promise<MarketPool> {
+    const [[found], positions, names, mine] = await Promise.all([
+      chain.readPools([row.address]),
+      chain.readPositions(row.address),
+      labels(db, row.group_id),
+      db.query<{ address: string }>(
+        `SELECT address FROM consumer.wallet_links WHERE user_id=$1 AND namespace='solana' AND network=$2 AND NOT revoked`,
+        [actor.userId, network],
+      ),
+    ]);
+    const p = found ?? null;
+    const myWallets = new Set(mine.rows.map((r) => r.address));
+    const now = Math.floor(Date.now() / 1000);
+    const st = status(p, now);
+    // Position accounts close (rent refunded) when the keeper pays them, so a final pool's
+    // participants come from chain-verified stake receipts instead.
+    let rows = positions.map((pos) => ({ owner: pos.owner, side: pos.side, stake: pos.stake, label: names.get(pos.owner)?.name ?? short(pos.owner) }));
+    if (st === "final") {
+      const receipts = (
+        await db.query<{ wallet: string; side: "yes" | "no"; stake: string; display_name: string }>(
+          `SELECT r.wallet, r.side, sum(r.amount)::text AS stake, u.display_name FROM consumer.market_receipts r
+           JOIN consumer.users u ON u.id=r.user_id WHERE r.pool_id=$1 AND r.kind='stake' GROUP BY r.wallet, r.side, u.display_name`,
+          [row.id],
+        )
+      ).rows;
+      const onChain = new Set(rows.map((r) => r.owner + r.side));
+      rows = rows.concat(
+        receipts
+          .filter((r) => !onChain.has(r.wallet + r.side))
+          .map((r) => ({ owner: r.wallet, side: r.side, stake: r.stake, label: r.display_name })),
+      );
+    }
+    const myStake = { yes: 0n, no: 0n };
+    for (const pos of rows) if (myWallets.has(pos.owner)) myStake[pos.side] += BigInt(pos.stake);
+    const objectionEnds = p && p.status === "proposed" ? p.proposedAt + p.objectionSecs : null;
+    return {
+      ...summary(row, p, now),
+      roomId: row.room_id,
+      creatorName: row.creator_name,
+      criteria: row.criteria,
+      source: row.source,
+      matchRef: row.match_ref,
+      cluster: chain.cluster,
+      explorerUrl: chain.explorer("address", row.address),
+      proposed: p?.proposed ?? "pending",
+      settlement: p?.settlement ?? "pending",
+      objectionEndsAt: objectionEnds ? iso(objectionEnds) : null,
+      resolveBy: p ? iso(p.resolveBy) : row.close_at.toISOString(),
+      feeBps: p?.feeBps ?? 0,
+      minStake: p?.minStake ?? "0",
+      maxStake: p?.maxStake ?? "0",
+      resolver: p?.resolver ?? row.creator_wallet,
+      canPropose: !!p && st === "closed" && myWallets.has(p.resolver),
+      canObject: !!p && st === "proposed" && (myStake.yes > 0n || myStake.no > 0n) && objectionEnds! > now,
+      positions: rows
+        .map((pos) => ({
+          label: pos.label,
+          side: pos.side,
+          stake: pos.stake,
+          mine: myWallets.has(pos.owner),
+        }))
+        .sort((a, b) => Number(BigInt(b.stake) - BigInt(a.stake))),
+      myStake: { yes: myStake.yes.toString(), no: myStake.no.toString() },
+      paidOut: p?.paidOut ?? "0",
+      createdAt: row.created_at.toISOString(),
+    };
+  }
+
+  async function record(
+    db: Database,
+    actor: Principal,
+    row: PoolRow,
+    input: { signature: string; wallet: string; kind: "create" | "stake" | "propose" | "object" },
+  ) {
+    if (!(await chain.verifyTx(input.signature, input.wallet, row.address)))
+      fail("INVALID_INPUT", "That transaction is not confirmed for this pool and wallet.");
+    let side: "yes" | "no" | null = null;
+    let amount: string | null = null;
+    if (input.kind === "stake") {
+      // Read what actually happened from the program's Staked event, never from the client.
+      const tx = await chain.connection.getTransaction(input.signature, {
+        commitment: "confirmed",
+        maxSupportedTransactionVersion: 0,
+      });
+      const parser = new EventParser(chain.program.programId, chain.program.coder);
+      for (const ev of parser.parseLogs(tx?.meta?.logMessages ?? [])) {
+        if (ev.name !== "staked") continue;
+        const d = ev.data as { pool: PublicKey; owner: PublicKey; side: object; amount: { toString(): string } };
+        if (d.pool.toBase58() !== row.address || d.owner.toBase58() !== input.wallet) continue;
+        side = Object.keys(d.side)[0] === "yes" ? "yes" : "no";
+        amount = d.amount.toString();
+      }
+      if (!side) fail("INVALID_INPUT", "No stake by this wallet was found in that transaction.");
+    }
+    await db.transaction(async (tx) => {
+      await socialAccess.authorize(tx, actor, "group.read", row.group_id);
+      await wallet(tx, actor, input.wallet);
+      await tx.query(
+        `INSERT INTO consumer.market_receipts(id,pool_id,user_id,wallet,kind,side,amount,signature) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(signature) DO NOTHING`,
+        [randomUUID(), row.id, actor.userId, input.wallet, input.kind, side, amount, input.signature],
+      );
+      if (input.kind === "create")
+        await tx.query(
+          `UPDATE consumer.market_pools SET confirmed_at=COALESCE(confirmed_at,now()), create_signature=COALESCE(create_signature,$2) WHERE id=$1`,
+          [row.id, input.signature],
+        );
+    });
+  }
+
+  function mount(app: Hono<Env>, db: Database) {
+    app.get("/markets/config", (c) =>
+      c.json({
+        ok: true,
+        data: {
+          chain: "solana",
+          cluster: chain.cluster,
+          rpcUrl: config.cluster === "localnet" ? config.rpcUrl : undefined,
+          programId: chain.programId,
+          mint: chain.mint.toBase58(),
+          relayer: chain.relayer.toBase58(),
+        },
+      }),
+    );
+
+    app.get("/groups/:groupId/pools", async (c) => {
+      const actor = actorOf(c);
+      const groupId = c.req.param("groupId");
+      const rows = await db.transaction(async (tx) => {
+        await socialAccess.authorize(tx, actor, "group.read", groupId);
+        return (
+          await tx.query<PoolRow>(
+            `SELECT p.*, u.display_name AS creator_name FROM consumer.market_pools p JOIN consumer.users u ON u.id=p.creator_id WHERE p.group_id=$1 ORDER BY p.created_at DESC LIMIT 100`,
+            [groupId],
+          )
+        ).rows;
+      });
+      const chainPools = await chain.readPools(rows.map((r) => r.address));
+      const now = Math.floor(Date.now() / 1000);
+      // Unconfirmed creations that never reached the chain stay hidden after a few minutes.
+      const visible = rows
+        .map((r, i) => ({ r, p: chainPools[i] ?? null }))
+        .filter(({ r, p }) => p || Date.now() - r.created_at.getTime() < 5 * 60_000);
+      return c.json({ ok: true, data: visible.map(({ r, p }) => summary(r, p, now)) });
+    });
+
+    app.post("/groups/:groupId/pools", async (c) => {
+      const actor = actorOf(c);
+      const groupId = c.req.param("groupId");
+      const input = marketPoolInput.parse(await c.req.json());
+      const closeAt = Math.floor(Date.parse(input.closeAt) / 1000);
+      if (closeAt < Date.now() / 1000 + 60) fail("INVALID_INPUT", "Close time must be at least a minute away.");
+      const creator = new PublicKey(input.wallet.address);
+      const nonce = newNonce();
+      const address = chain.pda.pool(creator, nonce).toBase58();
+      const id = randomUUID();
+      await db.transaction(async (tx) => {
+        await socialAccess.authorize(tx, actor, "market.publish", groupId);
+        await wallet(tx, actor, input.wallet.address);
+        if (input.roomId) {
+          const room = await tx.query("SELECT 1 FROM consumer.rooms WHERE id=$1 AND group_id=$2", [input.roomId, groupId]);
+          if (!room.rows.length) fail("NOT_FOUND", "Room not found in this group.");
+        }
+        await tx.query(
+          `INSERT INTO consumer.market_pools(id,group_id,room_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,question,criteria,source,category,kind,match_ref,close_at)
+           VALUES($1,$2,$3,$4,'solana',$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,to_timestamp($16))`,
+          [id, groupId, input.roomId, actor.userId, chain.cluster, chain.programId, address, nonce.toString(), input.wallet.address,
+            input.question, input.criteria, input.source, input.category, input.kind, input.matchRef, closeAt],
+        );
+      });
+      const ix = await chain.createPool({
+        creator,
+        resolver: creator,
+        nonce,
+        kind: input.kind,
+        question: input.question,
+        groupId: groupBytes(groupId),
+        closeAt,
+        objectionSecs: Math.max(30, input.objectionMinutes * 60),
+        resolveWindowSecs: 2 * 86400,
+        minStake: BigInt(input.minStake),
+        maxStake: BigInt(input.maxStake),
+      });
+      const prepared: MarketPrepared & { id: string } = { id, address, transaction: await chain.sponsored([ix]), faucet: false };
+      return c.json({ ok: true, data: prepared });
+    });
+
+    app.get("/markets/by-address/:address", async (c) => {
+      const actor = actorOf(c);
+      const data = await db.transaction(async (tx) => {
+        const r = (
+          await tx.query<{ id: string; group_id: string }>(
+            "SELECT id, group_id FROM consumer.market_pools WHERE address=$1",
+            [c.req.param("address")],
+          )
+        ).rows[0];
+        if (!r) fail("NOT_FOUND", "Pool not found.");
+        await socialAccess.authorize(tx, actor, "group.read", r!.group_id);
+        return { id: r!.id, groupId: r!.group_id };
+      });
+      return c.json({ ok: true, data });
+    });
+
+    app.get("/pools/:id", async (c) => {
+      const actor = actorOf(c);
+      const data = await db.transaction(async (tx) => {
+        const row = await poolRow(tx, c.req.param("id"));
+        await socialAccess.authorize(tx, actor, "group.read", row.group_id);
+        return row;
+      });
+      return c.json({ ok: true, data: await detail(db, actor, data) });
+    });
+
+    app.post("/pools/:id/stake", async (c) => {
+      const actor = actorOf(c);
+      const input = marketStakeInput.parse(await c.req.json());
+      const row = await db.transaction(async (tx) => {
+        const r = await poolRow(tx, c.req.param("id"));
+        await socialAccess.authorize(tx, actor, "market.commit", r.group_id);
+        await wallet(tx, actor, input.wallet.address);
+        return r;
+      });
+      const owner = new PublicKey(input.wallet.address);
+      const amount = BigInt(input.amount);
+      const topUp = await chain.faucetTopUp(owner, amount);
+      const ix = await chain.stake(new PublicKey(row.address), owner, input.side === "yes" ? 0 : 1, amount);
+      const prepared: MarketPrepared = { address: row.address, transaction: await chain.sponsored([...topUp, ix]), faucet: topUp.length > 0 };
+      return c.json({ ok: true, data: prepared });
+    });
+
+    app.post("/pools/:id/propose", async (c) => {
+      const actor = actorOf(c);
+      const input = marketProposeInput.parse(await c.req.json());
+      const row = await db.transaction(async (tx) => {
+        const r = await poolRow(tx, c.req.param("id"));
+        await socialAccess.authorize(tx, actor, "group.read", r.group_id);
+        await wallet(tx, actor, input.wallet.address);
+        return r;
+      });
+      const [p] = await chain.readPools([row.address]);
+      if (!p || p.resolver !== input.wallet.address) fail("FORBIDDEN", "Only the pool's resolver can propose the result.");
+      const ix = await chain.propose(new PublicKey(row.address), new PublicKey(input.wallet.address), input.outcome);
+      return c.json({ ok: true, data: { address: row.address, transaction: await chain.sponsored([ix]), faucet: false } });
+    });
+
+    app.post("/pools/:id/object", async (c) => {
+      const actor = actorOf(c);
+      const input = marketWalletInput.parse(await c.req.json());
+      const row = await db.transaction(async (tx) => {
+        const r = await poolRow(tx, c.req.param("id"));
+        await socialAccess.authorize(tx, actor, "market.commit", r.group_id);
+        await wallet(tx, actor, input.wallet.address);
+        return r;
+      });
+      const positions = await chain.readPositions(row.address);
+      const mine = positions.find((pos) => pos.owner === input.wallet.address && BigInt(pos.stake) > 0n);
+      if (!mine) fail("FORBIDDEN", "Only people who staked can object.");
+      const ix = await chain.object(new PublicKey(row.address), new PublicKey(input.wallet.address), mine!.side === "yes" ? 0 : 1);
+      return c.json({ ok: true, data: { address: row.address, transaction: await chain.sponsored([ix]), faucet: false } });
+    });
+
+    app.post("/pools/:id/receipts", async (c) => {
+      const actor = actorOf(c);
+      const raw = await c.req.json();
+      const { signature } = marketConfirmInput.parse({ signature: raw.signature });
+      const { wallet: w } = marketWalletInput.parse({ wallet: raw.wallet });
+      const kind = ["create", "stake", "propose", "object"].includes(raw.kind) ? raw.kind : fail("INVALID_INPUT", "Unknown receipt kind.");
+      const row = await poolRow(db, c.req.param("id"));
+      await record(db, actor, row, { signature, wallet: w.address, kind });
+      return c.json({ ok: true, data: await detail(db, actor, row) });
+    });
+
+    app.get("/markets/receipts", async (c) => {
+      const actor = actorOf(c);
+      const rows = (
+        await db.query<{ id: string; pool_id: string; address: string; group_id: string; question: string; side: "yes" | "no"; amount: string; signature: string; created_at: Date }>(
+          `SELECT r.id, r.pool_id, p.address, p.group_id, p.question, r.side, r.amount::text AS amount, r.signature, r.created_at
+           FROM consumer.market_receipts r JOIN consumer.market_pools p ON p.id=r.pool_id
+           JOIN consumer.memberships m ON m.group_id=p.group_id AND m.user_id=r.user_id AND m.active
+           WHERE r.user_id=$1 AND r.kind='stake' ORDER BY r.created_at DESC LIMIT 100`,
+          [actor.userId],
+        )
+      ).rows;
+      const pools = await chain.readPools([...new Set(rows.map((r) => r.address))]);
+      const byAddress = new Map([...new Set(rows.map((r) => r.address))].map((a, i) => [a, pools[i] ?? null]));
+      const now = Math.floor(Date.now() / 1000);
+      const data: MarketReceipt[] = rows.map((r) => {
+        const p = byAddress.get(r.address) ?? null;
+        return {
+          id: r.id,
+          poolId: r.pool_id,
+          address: r.address,
+          groupId: r.group_id,
+          question: r.question,
+          side: r.side,
+          amount: r.amount,
+          signature: r.signature,
+          explorerUrl: chain.explorer("tx", r.signature),
+          status: status(p, now),
+          outcome: p?.outcome ?? "pending",
+          createdAt: r.created_at.toISOString(),
+        };
+      });
+      return c.json({ ok: true, data });
+    });
+  }
+
+  /** Permissionless cranks for the job drain: finalize, void silent pools, pay everyone, sweep. */
+  async function keeper(limit = 25) {
+    const now = Math.floor(Date.now() / 1000);
+    const done: string[] = [];
+    const failed: string[] = [];
+    let budget = limit;
+    const run = async (label: string, build: () => Promise<Parameters<typeof chain.send>[0]>) => {
+      try {
+        await chain.send(await build());
+        done.push(label);
+      } catch (e) {
+        failed.push(`${label}: ${e instanceof Error ? e.message.slice(0, 100) : String(e)}`);
+      }
+    };
+    const treasury = await chain.treasury();
+    for (const { address, pool } of await chain.allPools()) {
+      if (budget <= 0) break;
+      const key = new PublicKey(address);
+      let p = pool;
+      if ((p.status === "proposed" && now >= p.proposedAt + p.objectionSecs) || (p.status === "open" && now > p.resolveBy)) {
+        budget--;
+        await run(`finalize ${address}`, async () => [await chain.finalize(key)]);
+        p = (await chain.readPools([address]))[0] ?? p;
+      }
+      if (p.status !== "final" || p.swept) continue;
+      const positions = await chain.readPositions(address);
+      for (const pos of positions) {
+        if (budget-- <= 0) break;
+        await run(`claim ${pos.address}`, async () => [
+          await chain.claim(key, new PublicKey(pos.owner), pos.side === "yes" ? 0 : 1, new PublicKey(pos.rentPayer)),
+        ]);
+      }
+      if (positions.length === 0 && budget-- > 0) await run(`sweep ${address}`, async () => [await chain.sweep(key, treasury)]);
+    }
+    return { done, failed };
+  }
+
+  return { mount, keeper, chain };
+}

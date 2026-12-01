@@ -534,7 +534,7 @@ export function social(
           address = normalized.address,
           nonce = randomBytes(24).toString("hex");
         const message = [
-          "Vertigo: prove ownership of a funding wallet.",
+          "Sledge: prove ownership of a funding wallet.",
           "This signature does not authorize spending or sign-in.",
           origin,
           "Account: " + address,
@@ -894,7 +894,8 @@ export const socialAccess = {
         actor.userId,
         account.namespace,
         account.network,
-        account.address.toLowerCase(),
+        // EVM addresses are stored lowercase; Solana base58 addresses are case-sensitive.
+        account.namespace === "eip155" ? account.address.toLowerCase() : account.address,
       ],
     );
     if (!r) fail("FORBIDDEN", "Link and verify this wallet first.");
