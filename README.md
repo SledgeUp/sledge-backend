@@ -1,6 +1,6 @@
 # Sledge consumer
 
-The chain-neutral Sledge app: friend groups, rooms, teams and invites; native pari-mutuel pools and team competitions; collaborative parlays; receipts and recovery. Money moves through chain adapters behind shared ports. The Solana adapter is built on the [Sledge program](https://github.com/SledgeUp/sledge-protocol), and the Base adapter (escrow plus Overtime parlays) follows the C0 architecture in `docs/consumer/engineer-a/c0/`.
+The chain-neutral Sledge app: friend groups, rooms, teams and invites; native pari-mutuel pools and team competitions; collaborative parlays; receipts and recovery. Money moves through chain adapters behind shared ports. The Solana adapter is built on the [Sledge program](https://github.com/SledgeUp/sledge-svm), and the Base adapter (escrow plus Overtime parlays) follows the C0 architecture in `docs/consumer/engineer-a/c0/`.
 
 | Package | Owner | What it is |
 | --- | --- | --- |
@@ -26,6 +26,6 @@ This repository was split out of `PrathmeshRanjan/vertigo` on 1 December 2026 wi
 | --- | --- |
 | [vertigo-legacy](https://github.com/SledgeUp/vertigo-legacy) | The frozen ETHGlobal Mumbai system: Solidity contracts, legacy web/API/admin, LOPMM |
 | [vertigo-archive](https://github.com/SledgeUp/vertigo-archive) | An exact copy of the original repository (all 50 branches) plus every PR's description and reviews |
-| [sledge-protocol](https://github.com/SledgeUp/sledge-protocol) / [sledge-app](https://github.com/SledgeUp/sledge-app) | The Solana program, plus the Solana relayer, Blinks and keeper |
+| [sledge-svm](https://github.com/SledgeUp/sledge-svm) / [sledge-app](https://github.com/SledgeUp/sledge-app) | The Solana program, plus the Solana relayer, Blinks and keeper |
 
 Package names keep the `@vertigo/` scope for now, so imports did not change in the move. Renaming them to `@sledge/` is a follow-up.
