@@ -168,14 +168,18 @@ export function createConsumerApi(options: ApiOptions) {
       return;
     }
     const identity = await options.authenticate();
+    const guestToken =
+      method === "POST" && /^\/api\/v1\/streams\/[^/]+\/token$/.test(c.req.path);
     if (
       !identity &&
+      !guestToken &&
       !(
         method === "GET" &&
         (c.req.path === "/api/v1/groups" ||
           c.req.path === "/api/v1/practice/discover" ||
           c.req.path === "/api/v1/explore" ||
           c.req.path === "/api/v1/stats" ||
+          /^\/api\/v1\/streams\/[^/]+$/.test(c.req.path) ||
           /^\/api\/v1\/live\/[^/]+$/.test(c.req.path) ||
           /^\/api\/v1\/groups\/[^/]+$/.test(c.req.path))
       )

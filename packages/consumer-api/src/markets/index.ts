@@ -25,6 +25,7 @@ import { rate, socialAccess } from "../social";
 import { grantTopUp } from "./faucet";
 import { cricketDataScores } from "../live/cricketdata";
 import { LIVE_GROUP_ID, solanaLive } from "./live";
+import { solanaStreams, type LiveKitPort } from "./streams";
 import { solanaParlays } from "./parlays";
 import { solanaChain, type ChainPool, type SolanaMarketsConfig } from "./solana/chain";
 import { fail, groupBytes, iso, newNonce, short, walletLabels } from "./util";
@@ -59,7 +60,7 @@ function status(p: ChainPool | null, now: number): MarketStatus {
 
 export function solanaMarkets(
   config: SolanaMarketsConfig,
-  options: { jobSecret?: string; relayerMinSol?: number; cricketDataKey?: string } = {},
+  options: { jobSecret?: string; relayerMinSol?: number; cricketDataKey?: string; livekit?: LiveKitPort } = {},
 ) {
   const chain = solanaChain(config);
   const network = config.cluster;
@@ -83,6 +84,39 @@ export function solanaMarkets(
   const parlays = solanaParlays({ chain, network, appOrigin: config.appOrigin });
   const live = solanaLive({ chain, network, jobSecret: options.jobSecret, poolSummaries });
   const liveScores = cricketDataScores({ apiKey: options.cricketDataKey });
+  // Group live streams need LiveKit; without it the routes are simply not mounted.
+  const streams = options.livekit
+    ? solanaStreams({
+        livekit: options.livekit,
+        chain: {
+          network,
+          programId: chain.programId,
+          poolSummaries: (db, ids) => poolSummaries(db, ids),
+          poolResults: async (addresses) =>
+            (await chain.readPools(addresses)).map((p) =>
+              p ? { settlement: p.settlement, outcome: p.outcome, yesTotal: p.yesTotal, noTotal: p.noTotal, feeBps: p.feeBps } : null,
+            ),
+          createPool: async ({ creator, question, groupId, closeAt }) => {
+            const key = new PublicKey(creator);
+            const nonce = newNonce();
+            const ix = await chain.createPool({
+              creator: key,
+              resolver: key,
+              nonce,
+              kind: "live",
+              question,
+              groupId: groupBytes(groupId),
+              closeAt,
+              objectionSecs: 60,
+              resolveWindowSecs: 3600,
+              minStake: 1_000_000n,
+              maxStake: 50_000_000n,
+            });
+            return { address: chain.pda.pool(key, nonce).toBase58(), nonce: nonce.toString(), transaction: await chain.sponsored([ix]) };
+          },
+        },
+      })
+    : null;
 
   /** The relayer pays every fee and rent; report its SOL and flag it when low. Cached 30s. */
   let relayerCache: { at: number; value: PublicStats["relayer"] } | null = null;
@@ -257,7 +291,7 @@ export function solanaMarkets(
         await socialAccess.authorize(tx, actor, "group.read", groupId);
         return (
           await tx.query<PoolRow>(
-            `SELECT p.*, u.display_name AS creator_name FROM consumer.market_pools p JOIN consumer.users u ON u.id=p.creator_id WHERE p.group_id=$1 ORDER BY p.created_at DESC LIMIT 100`,
+            `SELECT p.*, u.display_name AS creator_name FROM consumer.market_pools p JOIN consumer.users u ON u.id=p.creator_id WHERE p.group_id=$1 AND p.stream_id IS NULL ORDER BY p.created_at DESC LIMIT 100`,
             [groupId],
           )
         ).rows;
@@ -434,6 +468,7 @@ export function solanaMarkets(
 
     parlays.mount(app, db);
     live.mount(app, db);
+    streams?.mount(app, db);
 
     // Public, signed-out: live rooms plus open pools and parlays from public groups.
     app.get("/explore", async (c) => {
@@ -441,16 +476,17 @@ export function solanaMarkets(
         await db.query<PoolRow & { group_name: string }>(
           `SELECT p.*, u.display_name AS creator_name, g.name AS group_name FROM consumer.market_pools p
            JOIN consumer.groups g ON g.id=p.group_id JOIN consumer.users u ON u.id=p.creator_id
-           WHERE g.visibility='public' AND p.cluster=$1 AND p.confirmed_at IS NOT NULL AND p.group_id<>$2
+           WHERE g.visibility='public' AND p.cluster=$1 AND p.confirmed_at IS NOT NULL AND p.group_id<>$2 AND p.stream_id IS NULL
            ORDER BY p.created_at DESC LIMIT 40`,
           [network, LIVE_GROUP_ID],
         )
       ).rows;
-      const [chainPools, liveRooms, publicParlays, scores] = await Promise.all([
+      const [chainPools, liveRooms, publicParlays, scores, liveStreams] = await Promise.all([
         chain.readPools(rows.map((r) => r.address)),
         live.summaries(db),
         parlays.publicSummaries(db),
         liveScores(),
+        streams ? streams.summaries(db) : Promise.resolve([]),
       ]);
       const now = Math.floor(Date.now() / 1000);
       const pools = rows
@@ -458,7 +494,7 @@ export function solanaMarkets(
         .filter((p) => p.status !== "pending")
         .sort((a, b) => Number(b.status === "open") - Number(a.status === "open"))
         .slice(0, 24);
-      const data: ExploreFeed = { live: liveRooms, scores, pools, parlays: publicParlays };
+      const data: ExploreFeed = { streams: liveStreams, live: liveRooms, scores, pools, parlays: publicParlays };
       return c.json({ ok: true, data });
     });
 

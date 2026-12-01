@@ -9,6 +9,7 @@ import {
   chainProof,
   createConsumerApi,
   economics,
+  liveKit,
   overtimeVenue,
   postgres,
   solanaMarkets,
@@ -86,7 +87,15 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
             relayerSecret: env.SLEDGE_RELAYER_SECRET,
             appOrigin: frontend,
           },
-          { jobSecret: env.CONSUMER_JOB_SECRET, relayerMinSol: Number(env.RELAYER_MIN_SOL ?? 2), cricketDataKey: env.CRICKETDATA_API_KEY },
+          {
+            jobSecret: env.CONSUMER_JOB_SECRET,
+            relayerMinSol: Number(env.RELAYER_MIN_SOL ?? 2),
+            cricketDataKey: env.CRICKETDATA_API_KEY,
+            livekit:
+              env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
+                ? liveKit({ url: env.LIVEKIT_URL, apiKey: env.LIVEKIT_API_KEY, apiSecret: env.LIVEKIT_API_SECRET, serverUrl: env.LIVEKIT_HTTP_URL })
+                : undefined,
+          },
         )
       : null;
 

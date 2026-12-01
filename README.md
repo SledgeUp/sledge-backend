@@ -58,6 +58,16 @@ API=http://localhost:4000 CONSUMER_JOB_SECRET=... pnpm live:start football --sec
 
 Set `CONSUMER_ENVIRONMENT=testnet` (and the same on the frontend) to run Solana markets only, without B's sandbox practice features.
 
+### Group live streams
+
+A group owner or host goes live from the browser, using their camera or screen through LiveKit WebRTC.
+- **Quick bets.** The host fires bets during the stream: short Solana pools, 1–5 minutes, linked to the stream. The host resolves them on stream; the objection window and arbiter apply as usual.
+- **Viewers.** Anyone can watch a public group's stream signed out. Signed-in viewers can also chat and react. The host can remove someone, who is then refused a room token.
+- **`GET /streams/:id`** returns viewers, the current and recent bets, a leaderboard and win events.
+- **Explore** lists live streams from public groups.
+- **Configuration.** Set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`. Without them, streams are off.
+- **Local dev server:** `docker run --rm -p 7880:7880 -p 7881:7881 -p 7882:7882/udp livekit/livekit-server:v1.13.11 --dev --bind 0.0.0.0 --node-ip 127.0.0.1`, with `devkey` / `secret`.
+
 ### Parlays
 
 A parlay is a Sledge program contest with 2–10 Yes/No legs (the app cap; the program allows 32).

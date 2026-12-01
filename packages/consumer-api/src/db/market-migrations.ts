@@ -169,4 +169,39 @@ DO $$ BEGIN
 END $$;
 `,
   },
+  {
+    id: "streams_0001_group_streams",
+    sql: `
+CREATE TABLE consumer.streams (
+ id uuid PRIMARY KEY,
+ group_id uuid NOT NULL REFERENCES consumer.groups(id),
+ host_id uuid NOT NULL REFERENCES consumer.users(id),
+ host_wallet text NOT NULL,
+ title text NOT NULL,
+ room text NOT NULL UNIQUE,
+ status text NOT NULL DEFAULT 'live' CHECK (status IN ('live','ended')),
+ cluster text NOT NULL,
+ started_at timestamptz NOT NULL DEFAULT now(),
+ ended_at timestamptz,
+ peak_viewers integer NOT NULL DEFAULT 0
+);
+CREATE UNIQUE INDEX streams_one_live_per_group ON consumer.streams(group_id) WHERE status='live';
+CREATE INDEX streams_live ON consumer.streams(cluster, status, started_at DESC);
+CREATE TABLE consumer.stream_bans (
+ stream_id uuid NOT NULL REFERENCES consumer.streams(id),
+ user_id uuid NOT NULL REFERENCES consumer.users(id),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY (stream_id, user_id)
+);
+ALTER TABLE consumer.market_pools ADD COLUMN stream_id uuid REFERENCES consumer.streams(id);
+CREATE INDEX market_pools_stream ON consumer.market_pools(stream_id, created_at DESC) WHERE stream_id IS NOT NULL;
+REVOKE ALL ON consumer.streams, consumer.stream_bans FROM PUBLIC;
+DO $$ BEGIN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='consumer_runtime') THEN
+  GRANT SELECT, INSERT, UPDATE ON consumer.streams TO consumer_runtime;
+  GRANT SELECT, INSERT ON consumer.stream_bans TO consumer_runtime;
+ END IF;
+END $$;
+`,
+  },
 ];
