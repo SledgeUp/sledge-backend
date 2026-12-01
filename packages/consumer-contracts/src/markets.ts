@@ -387,7 +387,13 @@ export type ExplorePool = MarketPoolSummary & { groupName: string };
 export type ExploreParlay = MarketParlaySummary & { groupName: string };
 /** A real match in progress from a live provider (score only; micro-pools run on replays). */
 export type LiveScore = { id: string; title: string; teams: string[]; scoreline: string; status: string; source: string };
-export type ExploreFeed = { live: LiveMatchSummary[]; scores: LiveScore[]; pools: ExplorePool[]; parlays: ExploreParlay[] };
+export type ExploreFeed = {
+  streams: StreamSummary[];
+  live: LiveMatchSummary[];
+  scores: LiveScore[];
+  pools: ExplorePool[];
+  parlays: ExploreParlay[];
+};
 export type PublicStats = {
   cluster: string;
   asOf: string;
@@ -405,4 +411,59 @@ export type PublicStats = {
   paidOut: string;
   liveMatches: number;
   relayer: { address: string; sol: number; low: boolean };
+};
+
+// ---------------------------------------------------------------------------
+// Group live streams (Twitch-style). A group owner or host goes live from their camera or screen
+// (LiveKit WebRTC), fires quick bets that viewers back without leaving the stream, and resolves
+// them on stream; viewers who staked can object. Chat and reactions travel as LiveKit data.
+// ---------------------------------------------------------------------------
+
+export const streamStartInput = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(3)
+      .refine(byteMax(80), "Keep the title under 80 characters."),
+    wallet: solanaAccountRef,
+  })
+  .strict();
+export const streamBetInput = z
+  .object({
+    question: z
+      .string()
+      .trim()
+      .min(5)
+      .refine(byteMax(160), "Keep the question under 160 characters."),
+    closeInSeconds: z.number().int().min(60).max(300),
+    wallet: solanaAccountRef,
+  })
+  .strict();
+export const streamRemoveInput = z.object({ userId: uuid }).strict();
+
+/** Credentials to join the stream's LiveKit room. Guests watch and read chat only. */
+export type StreamToken = { url: string; token: string; identity: string; canChat: boolean; isHost: boolean };
+export type StreamStart = StreamToken & { id: string };
+export type StreamLeader = { label: string; net: string; wins: number };
+export type StreamWin = { id: string; question: string; outcome: "yes" | "no"; winners: { label: string; gross: string }[] };
+export type StreamSummary = {
+  id: string;
+  groupId: string;
+  groupName: string;
+  title: string;
+  hostName: string;
+  status: "live" | "ended";
+  startedAt: string;
+  viewers: number;
+  current: MarketPoolSummary | null;
+};
+export type MarketStream = StreamSummary & {
+  endedAt: string | null;
+  isHost: boolean;
+  /** Signed in and either a member or able to join (public group). */
+  canBet: boolean;
+  bets: MarketPoolSummary[];
+  leaderboard: StreamLeader[];
+  wins: StreamWin[];
 };
