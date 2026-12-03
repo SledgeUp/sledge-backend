@@ -47,6 +47,11 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
   const environment = env.CONSUMER_ENVIRONMENT ?? "sandbox";
   if (!["sandbox", "testnet"].includes(environment)) throw new Error("CONSUMER_ENVIRONMENT must be sandbox or testnet");
   const sandbox = environment === "sandbox";
+  const mode=env.CONSUMER_ANALYTICS_MODE??"off";
+  if(mode!=="off"&&mode!=="pilot")throw new Error("Invalid analytics mode.");
+  const operatorIds=(env.CONSUMER_OPERATOR_USER_IDS??"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
+  if(operatorIds.some(id=>! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)))throw new Error("Invalid operator ID configuration.");
+  const care={operatorIds,analytics:{enabled:mode==="pilot",environment:environment as "sandbox"|"testnet"}};
   const verify =
     deps.verify ??
     (env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY ? supabaseVerifier(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY) : async () => null);
@@ -89,6 +94,7 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
           },
           {
             jobSecret: env.CONSUMER_JOB_SECRET,
+            analytics: care.analytics,
             relayerMinSol: Number(env.RELAYER_MIN_SOL ?? 2),
             cricketDataKey: env.CRICKETDATA_API_KEY,
             livekit:
@@ -138,6 +144,7 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
     const api = createConsumerApi({
       db: database,
       practiceEnabled: sandbox,
+      care,
       // B's write guard compares the Origin header with the frontend's exact origin.
       origin: frontend,
       authenticate: async () => (token ? verify(token) : null),

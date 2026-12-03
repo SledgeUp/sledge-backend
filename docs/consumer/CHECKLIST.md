@@ -39,7 +39,7 @@ Updated 1 December 2026. Track delivered work against the [team plan](TEAM_BUILD
 ## C4 — closed-pilot release
 
 - [ ] A: economic/concurrency, worker, provider failure and reconciliation tests; recovery. (Partial: idempotency, conservation, repeated drains, zero-mismatch reconciliation; operator tools and restore rehearsal open)
-- [ ] B: mobile/accessibility, privacy, moderation, onboarding, deployment and cohort measurement.
+- [x] B: independent mobile/accessibility, privacy, moderation, onboarding, deployment configuration and cohort-measurement implementation preserved and ported. [B4 evidence](engineer-b/B4_IMPLEMENTATION.md). Joint acceptance and authenticated hosted walkthrough remain open.
 - [ ] Both: integrated release checks and support/restore rehearsal; 4–6-week cohort observation.
 - [ ] Both: separate funded release approval after actual provider/rail and ownership lifecycle evidence.
 

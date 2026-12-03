@@ -431,7 +431,8 @@ async function notice(tx: Tx, row: Row, event: string, message: string) {
     SELECT r.id,r.uid,$1,$2,$3 FROM jsonb_to_recordset($4::jsonb) AS r(id uuid,uid uuid)
     JOIN consumer.memberships m ON m.user_id=r.uid AND m.group_id=$1 AND m.active
     LEFT JOIN consumer.practice_preferences p ON p.user_id=r.uid
-    WHERE p.notifications IS DISTINCT FROM false ON CONFLICT(user_id,fact_id) DO NOTHING`,
+    LEFT JOIN consumer.account_preferences ap ON ap.user_id=r.uid
+    WHERE p.notifications IS DISTINCT FROM false AND ap.notifications IS DISTINCT FROM false ON CONFLICT(user_id,fact_id) DO NOTHING`,
     [
       row.group_id,
       "practice:" + row.id + ":" + event,

@@ -28,6 +28,11 @@ import {
   practicePreferenceInput,
   parlayAction,
   parlayReceiptAction,
+  carePreferencesInput,
+  careCaseInput,
+  careCaseAction,
+  pilotAssignmentInput,
+  moderationReasonInput,
 } from "@vertigo/consumer-contracts";
 import type { Database } from "./db";
 import { resolvePrincipal, social, type VerifiedIdentity } from "./social";
@@ -35,6 +40,7 @@ import { fixtureCatalog } from "./catalog";
 import type { WalletProofAdapter } from "./wallet-proof";
 import { practice } from "./practice";
 import { parlayPractice } from "./parlay";
+import {care,type CareOptions} from "./care";
 
 type Env = { Variables: { actor: Principal | null } };
 const statuses: Record<
@@ -61,6 +67,7 @@ export type ApiOptions = {
   readPublicCatalog?: () => Promise<Catalog>;
   walletProof?: WalletProofAdapter;
   mountEconomics?: (app: Hono<Env>, db: Database) => void;
+  care?:CareOptions;
 };
 export function createConsumerApi(options: ApiOptions) {
   const app = new Hono<Env>().basePath("/api/v1");
@@ -72,7 +79,8 @@ export function createConsumerApi(options: ApiOptions) {
       );
     return options.db;
   };
-  const s = () => social(db(), options.origin, options.walletProof);
+  const s = () => social(db(), options.origin, options.walletProof,options.care?.analytics);
+  const support=()=>care(db(),options.care);
   const p = () => {
     if (!options.practiceEnabled)
       throw new ConsumerError(
@@ -231,7 +239,7 @@ export function createConsumerApi(options: ApiOptions) {
       !!options.db &&
       !!(
         await db().query(
-          "SELECT 1 FROM consumer.migrations WHERE id='social_0001' AND EXISTS (SELECT 1 FROM consumer.migrations WHERE id='social_0003_parlay_practice') AND (NOT $1::boolean OR EXISTS (SELECT 1 FROM consumer.migrations WHERE id='social_0002_practice'))",
+          "SELECT 1 FROM consumer.migrations WHERE id='social_0001' AND EXISTS (SELECT 1 FROM consumer.migrations WHERE id='social_0004_care') AND EXISTS (SELECT 1 FROM consumer.migrations WHERE id='social_0003_parlay_practice') AND EXISTS (SELECT 1 FROM consumer.migrations WHERE id='markets_0001_solana_pools') AND (NOT $1::boolean OR EXISTS (SELECT 1 FROM consumer.migrations WHERE id='social_0002_practice'))",
           [!!options.practiceEnabled],
         )
       ).rows.length;
@@ -241,7 +249,7 @@ export function createConsumerApi(options: ApiOptions) {
       ok: true,
       data: {
         ready: true,
-        version: options.practiceEnabled ? "b3-practice-0.1" : "b1-social-0.1",
+        version: options.practiceEnabled ? "b4-practice-0.1" : "b4-social-0.1",
       },
     });
   });
@@ -306,17 +314,18 @@ export function createConsumerApi(options: ApiOptions) {
       data: await s().joinPublic(actor(c), id.parse(c.req.param("id"))),
     }),
   );
-  app.post("/groups/:id/members/:userId/role", async (c) =>
-    c.json({
+  app.post("/groups/:id/members/:userId/role", async (c) => {
+    const b=await body(c,roleInput);
+    return c.json({
       ok: true,
       data: await s().changeRole(
         actor(c),
         id.parse(c.req.param("id")),
         id.parse(c.req.param("userId")),
-        (await body(c, roleInput)).role,
+        b.role,b.reason,
       ),
-    }),
-  );
+    });
+  });
   app.post("/groups/:id/members/:userId/remove", async (c) =>
     c.json({
       ok: true,
@@ -324,6 +333,7 @@ export function createConsumerApi(options: ApiOptions) {
         actor(c),
         id.parse(c.req.param("id")),
         id.parse(c.req.param("userId")),
+        (await body(c,moderationReasonInput)).reason,
       ),
     }),
   );
@@ -349,7 +359,7 @@ export function createConsumerApi(options: ApiOptions) {
   app.post("/invites/:id/revoke", async (c) =>
     c.json({
       ok: true,
-      data: await s().revokeInvite(actor(c), id.parse(c.req.param("id"))),
+      data: await s().revokeInvite(actor(c), id.parse(c.req.param("id")),(await body(c,moderationReasonInput)).reason),
     }),
   );
   app.get("/invites/:token/preview", async (c) =>
@@ -508,6 +518,17 @@ export function createConsumerApi(options: ApiOptions) {
   app.get("/inbox", async (c) =>
     c.json({ ok: true, data: await s().inbox(actor(c)) }),
   );
+  app.get("/care/settings",async c=>c.json({ok:true,data:await support().settings(actor(c))}));
+  app.patch("/care/settings",async c=>c.json({ok:true,data:await support().updateSettings(actor(c),await body(c,carePreferencesInput))}));
+  app.get("/care/cases",async c=>c.json({ok:true,data:await support().cases(actor(c))}));
+  app.post("/care/cases",async c=>c.json({ok:true,data:await support().create(actor(c),await body(c,careCaseInput))},201));
+  app.post("/care/cases/:id/actions",async c=>c.json({ok:true,data:await support().change(actor(c),id.parse(c.req.param("id")),await body(c,careCaseAction),"reporter")}));
+  app.get("/care/export",async c=>c.json({ok:true,data:await support().export(actor(c))}));
+  app.get("/care/groups/:id",async c=>c.json({ok:true,data:await support().groupQueue(actor(c),id.parse(c.req.param("id")))}));
+  app.post("/care/group-cases/:id/actions",async c=>c.json({ok:true,data:await support().change(actor(c),id.parse(c.req.param("id")),await body(c,careCaseAction),"host")}));
+  app.get("/care/operator",async c=>c.json({ok:true,data:await support().operatorQueue(actor(c))}));
+  app.post("/care/operator/cases/:id/actions",async c=>c.json({ok:true,data:await support().change(actor(c),id.parse(c.req.param("id")),await body(c,careCaseAction),"operator")}));
+  app.post("/care/operator/cohort",async c=>{const b=await body(c,pilotAssignmentInput);return c.json({ok:true,data:await support().assign(actor(c),b.userId,b.cohort)});});
   app.get("/parlay/drafts/:id", async (c) => {
     const service = parlay(),
       principal = actor(c),

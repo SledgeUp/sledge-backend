@@ -18,6 +18,9 @@ import type {
   Draft,
 } from "@vertigo/consumer-contracts";
 import { fixtureCatalog } from "./catalog";
+import { randomUUID } from "node:crypto";
+import { recordConsumerFact } from "./analytics";
+import { ownedMarketReceipts, ownedParlayReceipts } from "./markets/receipts";
 
 // Auth is injected only by the test process; the deployed route always verifies Supabase.
 const origin = "http://127.0.0.1:3200";
@@ -1642,4 +1645,177 @@ describe("B1 consumer integration against embedded PostgreSQL", () => {
     expect(r.status).toBe(200);
     expect((await r.json()).data.processed).toBe(0);
   });
+});
+
+describe("B4 account care, moderation and pilot readiness",()=>{
+ const report=(groupId:string,shareWithHost=false,details="A test report about the group rules.")=>({requestId:randomUUID(),kind:"report",category:"abuse",targetType:"group",targetId:groupId,groupId,details,shareWithHost});
+ const personal=(details="I need help accessing my test account.")=>({requestId:randomUUID(),kind:"support",category:"account",targetType:"account",targetId:null,groupId:null,details,shareWithHost:false});
+ const closure=()=>({requestId:randomUUID(),kind:"closure",category:"deletion",targetType:"account",targetId:null,groupId:null,details:"Please review this test account for deletion.",shareWithHost:false,confirmation:"REQUEST DELETION"});
+ const elevated=async(subject:string,operatorId:string,path:string,method="GET",data?:unknown,enabled=false,environment:"sandbox"|"testnet"="sandbox")=>{
+   const app=createConsumerApi({db,origin,practiceEnabled:environment==="sandbox",authenticate:async()=>({subject,sessionId:"session"}),care:{operatorIds:[operatorId],analytics:{enabled,environment}}});
+   const r=await app.request("/api/v1"+path,{method,headers:{origin,"content-type":"application/json"},body:method==="GET"?undefined:JSON.stringify(data??{})});
+   return {status:r.status,...await r.json(),headers:r.headers};
+ };
+ it("private and explicitly shared reports, scoped moderation and append-only audit",async()=>{
+   const gid=await practiceGroup("care-host",["care-reporter","care-peer"]);
+   const privateCase=await success("care-reporter","/care/cases","POST",report(gid));
+   const input=report(gid,true,"This report was explicitly shared with the group host.");
+   const shared=await success("care-reporter","/care/cases","POST",input);
+   expect((await success("care-reporter","/care/cases","POST",input)).id).toBe(shared.id);
+   expect((await api("care-peer","/care/groups/"+gid)).status).toBe(403);
+   expect((await api("outsider","/care/groups/"+gid)).status).toBe(404);
+   expect((await api("outsider","/care/cases","POST",report(gid))).status).toBe(404);
+   expect((await api("care-reporter","/care/cases","POST",{...report(gid),targetId:randomUUID()})).status).toBe(400);
+   const queue=await success("care-host","/care/groups/"+gid);
+   expect(queue.cases).toHaveLength(1);
+   expect(queue.cases[0].id).toBe(shared.id);
+   expect(queue.cases[0]).not.toHaveProperty("ownerId");
+   expect((await api("care-host","/care/group-cases/"+privateCase.id+"/actions","POST",{version:1,status:"in-review",note:"Private case access"})).status).toBe(404);
+   expect((await api("care-peer","/care/group-cases/"+shared.id+"/actions","POST",{version:1,status:"in-review",note:"Unauthorized member"})).status).toBe(403);
+   expect((await api("care-host","/care/group-cases/"+shared.id+"/actions","POST",{version:1,status:"resolved",note:"Premature closure"})).status).toBe(409);
+   const reviewed=await success("care-host","/care/group-cases/"+shared.id+"/actions","POST",{version:1,status:"in-review",note:"Reviewing the shared concern."});
+   expect(reviewed).not.toHaveProperty("ownerId");
+   expect((await api("care-host","/care/group-cases/"+shared.id+"/actions","POST",{version:1,status:"resolved",note:"Stale update"})).status).toBe(409);
+   await success("care-host","/care/group-cases/"+shared.id+"/actions","POST",{version:reviewed.version,status:"resolved",note:"Reviewed and explained the group rule."});
+   const userId=(await success("care-reporter","/me")).id;
+   await success("care-host","/groups/"+gid+"/members/"+userId+"/remove","POST",{reason:"Synthetic moderation test."});
+   expect((await api("care-reporter","/groups/"+gid)).status).toBe(404);
+   const mine=await success("care-reporter","/care/cases");
+   expect(mine.find((c:{id:string})=>c.id===shared.id)).toMatchObject({status:"resolved",version:3});
+   expect(mine.find((c:{id:string})=>c.id===privateCase.id).status).toBe("received");
+   expect((await success("care-host","/care/groups/"+gid)).audit).toContainEqual(expect.objectContaining({action:"remove-member",targetId:userId,reason:"Synthetic moderation test."}));
+   expect((await db.query("SELECT has_table_privilege('consumer_runtime','consumer.care_case_notes','UPDATE') AS allowed")).rows[0]?.allowed).toBe(false);
+   expect((await db.query("SELECT has_table_privilege('consumer_runtime','consumer.group_moderation_audit','DELETE') AS allowed")).rows[0]?.allowed).toBe(false);
+ });
+ it("personal receipt support, own-only export and deletion review preserve records after removal",async()=>{
+   const gid=await practiceGroup("care-export-host",["care-export-user"]);
+   const round=await createRound("care-export-host",gid,practiceTerms());
+   await enter("care-export-host",round.id,"yes");
+   await enter("care-export-user",round.id,"no");
+   const own=(await success("care-export-user","/practice/receipts") as PracticeReceipt[])[0]!;
+   const other=(await success("care-export-host","/practice/receipts") as PracticeReceipt[])[0]!;
+   const ownHelp={...personal("Please review my own practice receipt."),category:"receipt",targetType:"receipt",targetId:own.id};
+   const help=await success("care-export-user","/care/cases","POST",ownHelp);
+   expect((await api("care-export-user","/care/cases","POST",{...ownHelp,requestId:randomUUID(),targetId:other.id})).status).toBe(404);
+   const {id:did}=await success("care-export-host","/drafts","POST",{groupId:gid,name:"Private collaboration"});
+   const uid=(await success("care-export-user","/me")).id;
+   await success("care-export-host","/drafts/"+did+"/collaborators","POST",{userId:uid});
+   const p={sourceId:"test",marketId:"host-only-pick",criteriaVersion:"1",outcomeId:"yes"};
+   const q={sourceId:"test",marketId:"my-own-pick",criteriaVersion:"1",outcomeId:"no"};
+   await success("care-export-host","/drafts/"+did+"/revisions","POST",{revision:1,picks:[p]});
+   await success("care-export-user","/drafts/"+did+"/revisions","POST",{revision:2,picks:[p,q]});
+   await success("care-export-host","/groups/"+gid+"/members/"+uid+"/remove","POST");
+   const exportResponse=await api("care-export-user","/care/export");
+   expect(exportResponse.status).toBe(200);
+   expect(exportResponse.headers.get("cache-control")).toContain("no-store");
+   expect(exportResponse.data.practiceReceipts).toHaveLength(1);
+   expect(exportResponse.data.practiceReceipts[0].id).toBe(own.id);
+   expect(JSON.stringify(exportResponse.data)).not.toContain(other.id);
+   expect(JSON.stringify(exportResponse.data)).not.toContain("host-only-pick");
+   expect(JSON.stringify(exportResponse.data)).toContain("my-own-pick");
+   expect(exportResponse.data.profile).not.toHaveProperty("auth_subject");
+   expect(exportResponse.data.cases[0].id).toBe(help.id);
+   expect((await api(null,"/care/export")).status).toBe(401);
+   expect((await api("care-export-user","/care/cases","POST",{...closure(),confirmation:"DELETE"})).status).toBe(400);
+   const c=await success("care-export-user","/care/cases","POST",closure());
+   expect((await success("care-export-user","/care/cases","POST",closure())).id).toBe(c.id);
+   expect((await success("care-export-user","/care/settings")).closurePending).toBe(true);
+   const operatorId=(await success("care-operator","/me")).id;
+   expect((await elevated("care-export-user",operatorId,"/care/operator")).status).toBe(403);
+   expect((await elevated("care-operator",operatorId,"/care/operator/cases/"+c.id+"/actions","POST",{version:1,status:"resolved",note:"Attempt to erase"})).status).toBe(409);
+   expect((await elevated("care-operator",operatorId,"/care/operator/cases/"+c.id+"/actions","POST",{version:1,status:"in-review",note:"Retention review required."})).status).toBe(200);
+   expect((await success("care-export-user","/me")).id).toBe(uid);
+   expect((await success("care-export-user","/practice/receipts"))[0].id).toBe(own.id);
+   expect((await success("care-export-user","/care/cases/"+c.id+"/actions","POST",{version:2,status:"cancelled",note:"I withdraw this test request."})).status).toBe("cancelled");
+   expect((await success("care-export-user","/care/settings")).closurePending).toBe(false);
+   expect((await api("care-export-host","/care/cases/"+c.id+"/actions","POST",{version:3,status:"cancelled",note:"Other user"})).status).toBe(404);
+ });
+ it("onboarding preferences, notification opt-out and operator-only pilot facts",async()=>{
+   const operatorId=(await success("care-operator","/me")).id;
+   const pilotId=(await success("care-pilot","/me")).id, internalId=(await success("care-internal","/me")).id;
+   const initial=await success("care-pilot","/care/settings");
+   expect(initial).toMatchObject({onboardingDismissed:false,analyticsConsent:false,notifications:true,operator:false});
+   expect((await success("care-pilot","/care/settings","PATCH",{onboardingDismissed:true,analyticsConsent:true,notifications:false})).onboardingDismissed).toBe(true);
+   await success("care-internal","/care/settings","PATCH",{analyticsConsent:true});
+   expect((await elevated("care-pilot",operatorId,"/care/operator/cohort","POST",{userId:pilotId,cohort:"pilot"},true)).status).toBe(403);
+   expect((await elevated("care-operator",operatorId,"/care/operator/cohort","POST",{userId:pilotId,cohort:"pilot"},true)).status).toBe(200);
+   await elevated("care-operator",operatorId,"/care/operator/cohort","POST",{userId:internalId,cohort:"internal"},true);
+   const g=(await elevated("care-pilot",operatorId,"/groups","POST",{name:"Pilot social group",visibility:"private"},true)).data;
+   await elevated("care-internal",operatorId,"/groups","POST",{name:"Internal QA group",visibility:"private"},true);
+   const inv=(await elevated("care-pilot",operatorId,"/groups/"+g.id+"/invites","POST",{maxUses:1,hours:24},true)).data;
+   const friend="care-pilot-joiner";
+   await success(friend,"/care/settings","PATCH",{notifications:false});
+   await success(friend,"/invites/"+inv.token+"/accept","POST");
+   expect(await success(friend,"/inbox")).toEqual([]);
+   const draft=(await elevated("care-pilot",operatorId,"/drafts","POST",{groupId:g.id,name:"Fixture selection"},true)).data;
+   await elevated("care-pilot",operatorId,"/drafts/"+draft.id+"/revisions","POST",{revision:1,picks:[{sourceId:"vertigo-fixture",marketId:"cricket-180",criteriaVersion:"1",outcomeId:"yes"}]},true);
+   await db.transaction(async tx=>{
+     await recordConsumerFact(tx,{enabled:true,environment:"sandbox"},{userId:pilotId,groupId:g.id,event:"receipt_settled",factKey:"fixture:ignored",provenance:"fixture",mode:"individual"});
+     await recordConsumerFact(tx,{enabled:true,environment:"sandbox"},{userId:pilotId,groupId:g.id,event:"receipt_settled",factKey:"fake:ignored",provenance:"authoritative",mode:"individual"});
+     for(let i=0;i<2;i++)await recordConsumerFact(tx,{enabled:true,environment:"testnet"},{userId:pilotId,groupId:g.id,event:"receipt_settled",factKey:"synthetic-authoritative-fact",provenance:"authoritative",mode:"individual"});
+   });
+   const stats=(await elevated("care-operator",operatorId,"/care/operator","GET",undefined,true)).data.analytics;
+   expect(stats).toMatchObject({enabled:true,enrolled:1,consented:1});
+   expect(stats.counts.map((c:{event:string})=>c.event).sort()).toEqual(["draft_created","group_created","invite_created"]);
+   const actual=(await elevated("care-operator",operatorId,"/care/operator","GET",undefined,true,"testnet")).data.analytics;
+   expect(actual.counts).toEqual([expect.objectContaining({event:"receipt_settled",events:1,users:1,provenance:"authoritative",mode:"individual"})]);
+   expect((await elevated("care-operator",operatorId,"/care/operator")).data.analytics.enabled).toBe(false);
+   await success("care-pilot","/care/settings","PATCH",{analyticsConsent:false});
+   expect((await elevated("care-operator",operatorId,"/care/operator","GET",undefined,true)).data.analytics.counts).toEqual([]);
+   expect((await db.query("SELECT count(*)::int AS n FROM consumer.analytics_facts WHERE user_id=$1",[pilotId])).rows[0]?.n).toBe(0);
+ });
+  it("preserves own Solana receipt history, report scope and export after membership removal", async()=>{
+    const gid=await practiceGroup("solana-care-host",["solana-care-member"]);
+    const host=(await success("solana-care-host","/me")).id;
+    const owner=(await success("solana-care-member","/me")).id;
+    const pool=randomUUID(), mine=randomUUID(), other=randomUUID();
+    // Synthetic rows standing in for chain-verified receipts. No Solana RPC or real stakes.
+    await db.query(`INSERT INTO consumer.market_pools(id,group_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,question,criteria,source,category,kind,close_at,confirmed_at)
+      VALUES($1,$2,$3,'solana','devnet','synthetic-program','synthetic-pool',1,'synthetic-creator','Sample Solana question','Synthetic criteria','Synthetic source','Cricket','standard',now()+interval '1 day',now())`,[pool,gid,host]);
+    for(const [id,user,signature] of [[mine,owner,"synthetic-owner-stake"],[other,host,"synthetic-other-stake"]]){
+      await db.query(`INSERT INTO consumer.market_receipts(id,pool_id,user_id,wallet,kind,side,amount,signature)
+       VALUES($1,$2,$3,'synthetic-wallet','stake','yes',1000000,$4)`,[id,pool,user,signature]);
+    }
+    const reportInput={requestId:randomUUID(),kind:"report",category:"other",targetType:"round",targetId:pool,groupId:gid,details:"Synthetic Solana pool report.",shareWithHost:false};
+    expect((await api("solana-care-member","/care/cases","POST",reportInput)).status).toBe(201);
+    expect((await api("outsider","/care/cases","POST",{...reportInput,requestId:randomUUID()})).status).toBe(404);
+    await success("solana-care-host","/groups/"+gid+"/members/"+owner+"/remove","POST");
+    expect((await api("solana-care-member","/groups/"+gid)).status).toBe(404);
+    expect((await ownedMarketReceipts(db,owner,"devnet")).map(r=>r.id)).toEqual([mine]);
+    expect(await ownedMarketReceipts(db,owner,"localnet")).toEqual([]);
+    const parlay=randomUUID(), myTicket=randomUUID(), otherTicket=randomUUID();
+    await db.query(`INSERT INTO consumer.market_parlays(id,group_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,title,mode,entry_fee,max_team,leg_count,legs_hash,close_at,confirmed_at)
+      VALUES($1,$2,$3,'solana','devnet','synthetic-program','synthetic-parlay',2,'synthetic-creator','Sample parlay','perfect',1000000,2,2,'synthetic-hash',now()+interval '1 day',now())`,[parlay,gid,host]);
+    for(const [ticket,user,signature] of [[myTicket,owner,"synthetic-owner-ticket"],[otherTicket,host,"synthetic-other-ticket"]]){
+      await db.query(`INSERT INTO consumer.market_parlay_receipts(id,parlay_id,user_id,wallet,kind,entry,amount,signature)
+       VALUES($1,$2,$3,'synthetic-wallet','ticket','synthetic-entry',1000000,$4)`,[ticket,parlay,user,signature]);
+    }
+    expect((await ownedParlayReceipts(db,owner,"devnet")).map(r=>r.id)).toEqual([myTicket]);
+    expect(await ownedParlayReceipts(db,owner,"localnet")).toEqual([]);
+    const help={...personal("Please check my Solana sample receipt."),category:"receipt",targetType:"receipt",targetId:mine};
+    expect((await api("solana-care-member","/care/cases","POST",help)).status).toBe(201);
+    expect((await api("solana-care-member","/care/cases","POST",{...help,requestId:randomUUID(),targetId:other})).status).toBe(404);
+    const exported=await success("solana-care-member","/care/export");
+    expect(exported.solanaReceipts.map((r:{id:string})=>r.id)).toEqual([mine]);
+    expect(JSON.stringify(exported)).not.toContain(other);
+    expect(exported.solanaParlayReceipts.map((r:{id:string})=>r.id)).toEqual([myTicket]);
+    expect(JSON.stringify(exported)).not.toContain(otherTicket);
+  });
+ it("restores synthetic database backup, verifies migration checksums and receipt/case access",async()=>{
+   const dump=await pg.dumpDataDir("gzip");
+   const restored=new PGlite({loadDataDir:dump});
+   try{
+     const copy:Database={...txAdapter(restored),transaction:fn=>restored.transaction(p=>fn(txAdapter(p)))};
+     await migrate(copy);
+     const expected=(await db.query("SELECT id,checksum FROM consumer.migrations ORDER BY id")).rows;
+     expect((await copy.query("SELECT id,checksum FROM consumer.migrations ORDER BY id")).rows).toEqual(expected);
+     for(const table of ["users","groups","memberships","draft_revisions","practice_receipts","parlay_receipts","care_cases","care_case_notes","group_moderation_audit"]){
+       expect((await copy.query("SELECT count(*)::int AS n FROM consumer."+table)).rows).toEqual((await db.query("SELECT count(*)::int AS n FROM consumer."+table)).rows);
+     }
+     const reader=createConsumerApi({db:copy,origin,practiceEnabled:true,authenticate:async()=>({subject:"care-export-user",sessionId:"session"})});
+     expect((await reader.request("/api/v1/health")).status).toBe(200);
+     expect((await (await reader.request("/api/v1/practice/receipts")).json()).data).toHaveLength(1);
+     expect((await (await reader.request("/api/v1/care/cases")).json()).data).toHaveLength(2);
+   }finally{await restored.close();}
+ },30000);
 });

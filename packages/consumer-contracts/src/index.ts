@@ -1,6 +1,7 @@
 import { z } from "zod";
 export * from "./practice";
 export * from "./parlay";
+export * from "./care";
 export * from "./economics";
 export * from "./markets";
 
@@ -28,7 +29,7 @@ export const inviteInput = z
   .strict();
 export const inviteToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const roleInput = z
-  .object({ role: z.enum(["host", "member"]) })
+  .object({ role: z.enum(["host", "member"]), reason:z.string().trim().min(3).max(500).optional() })
   .strict();
 export const roomInput = z
   .object({ name, description: description.default("") })

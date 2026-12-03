@@ -99,6 +99,18 @@ Checkpoint table doesn't certify readiness simply because a date/milestone passe
 
 ## Historical decisions retained
 
+### Founder decisions after A's handoff — 1 December 2026
+
+The founder accepted the following recommendations for Sledge. These are approved directions, **not** evidence that the joint gates have passed.
+
+- D02–D05: Accept A's `economics-0.1` handoff as the integration baseline. Before the shared C2 interface is frozen, correct reviewer conflicts (no financial exposure), scope private financial read models, reconcile explicit stake review/version acknowledgement, and validate cancellation/refund, independent resolution and former-member receipt access. The prior B2 practice adapter remains a labeled rehearsal until replaced by authoritative reads.
+- D02/D03: Equal team contributions remain the default; optional unequal contributions are part of the intended MVP and must be individually approved and frozen with ownership weights. Preserve the independent 60/40 fixture, deterministic rounding and funding conservation.
+- D06: Solana devnet is the immediate hackathon priority; Base remains an intended separately replaceable adapter afterwards. Do not rewrite social identities, group IDs, economic references or shared schemas around a single chain. Non-redeemable sandbox credits, devnet test tokens and future real assets remain isolated.
+- D03/C3: Apply for Overtime's API access in parallel; a venue API key is not permission to execute, custody pooled money, or imply joint ownership. The authenticated quote/intent/reservation/reconciliation implementation, supported ownership evidence and any necessary vault/audit are still open.
+- D08: PR #46's merged legacy cleanup and refreshed inventory preserve resolution and claim paths. Archiving repositories does not authorize resolving events, moving reserves, revoking names or destroying access. Outstanding obligations remain accessible.
+
+Source: [A's economics handoff](engineer-a/A_HANDOFF.md). The sandbox implementation is now in sledge-backend. The Base funded adapter and external execution remain open; C1–C4 joint sign-off is still pending.
+
 - **16 November 2026 D01:** user selected cricket and football; specific competition/hosts not selected.
 - **17 November 2026:** founder confirmed social sports groups + recurring matchdays + genuine joint pricing; A delivered independent and joint pricing benchmarks and legacy/venue inventory, merged by 22 November at `2536c89`. This was valid evidence for the preceding plan, not an implemented consumer product. No exact mechanism/parameters were approved then.
 - **22 November 2026 confirmed product direction:** proceed with custom pools, external venue-executed collaborative parlays and participant/sponsor-funded competitions. Rejected bespoke opposite-parlay liquidity as a default; don't depend on new external funding providers or platform underwriting to quote arbitrary combos. Use an existing supported venue where possible. Actual live funding/ownership route remains D03/D06; sports distribution remains D01. Retain previous research and original legacy rights, financial integrity and honest execution. Product scope choices are not dictated by local law in this plan; actual release prerequisites still need approval.
