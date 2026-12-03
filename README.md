@@ -20,6 +20,8 @@ pnpm dev                                       # http://localhost:4000
 pnpm check                                     # typecheck + prediction-core, API and server tests
 ```
 
+For support, moderation, pilot analytics and account data export configuration, see [B4 implementation](docs/consumer/engineer-b/B4_IMPLEMENTATION.md) and the [session handoff](docs/consumer/SESSION_HANDOFF.md).
+
 ### Solana devnet
 
 The program [`6r2eQFQ…kaQR3`](https://explorer.solana.com/address/6r2eQFQed2DD9PzfgQ3cf5SUkQC5JS4tsfgLw1xkaQR3?cluster=devnet) and the test USDC mint [`CLtCRJ2…wm2F`](https://explorer.solana.com/address/CLtCRJ2tAqnGaVZ1hoFbVVrHKZ77nNkp4RvMypvnwm2F?cluster=devnet) are live, and `.env.example` points at them.

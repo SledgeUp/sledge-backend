@@ -2,6 +2,7 @@ export { createConsumerApi, type ApiOptions } from "./app";
 export { postgres, type Database, type Tx } from "./db";
 export { socialAccess, notifyMember, type VerifiedIdentity } from "./social";
 export { migrate, migrationManifest } from "./migrations";
+export {recordConsumerFact,type AnalyticsFact,type AnalyticsOptions} from "./analytics";
 export {
   baseEoaProof,
   type WalletProofAdapter,

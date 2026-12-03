@@ -46,6 +46,20 @@ describe("sledge-backend server", () => {
     expect(await r.json()).toMatchObject({ ok: true, sandbox: true, solana: null });
   });
 
+  it("mounts care and gates operators and analytics through server configuration", async () => {
+    const identity = await call("/api/v1/me", { token: "t-care-operator" });
+    const { data: { id } } = await identity.json();
+    expect((await call("/api/v1/care/operator", { token: "t-care-operator" })).status).toBe(403);
+    const configured = createServer(
+      { FRONTEND_ORIGIN: FRONTEND, CONSUMER_ENVIRONMENT: "testnet", CONSUMER_OPERATOR_USER_IDS: id, CONSUMER_ANALYTICS_MODE: "pilot" },
+      { db, verify: async () => ({ subject: "test|care-operator", sessionId: "s" }) },
+    );
+    const r = await configured.fetch(new Request("http://api.test/api/v1/care/operator", { headers: { authorization: "Bearer t-care-operator" } }));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ ok: true, data: { analytics: { enabled: true, enrolled: 0 } } });
+    expect(() => createServer({ FRONTEND_ORIGIN: FRONTEND, CONSUMER_ANALYTICS_MODE: "invalid" })).toThrow();
+  });
+
   it("answers CORS preflight only for the frontend origin", async () => {
     const ok = await call("/api/v1/me", { method: "OPTIONS", headers: { "access-control-request-method": "POST", "access-control-request-headers": "authorization,content-type" } });
     expect(ok.status).toBe(204);

@@ -268,6 +268,8 @@ export type MarketParlay = MarketParlaySummary & {
   canSetResults: boolean;
   canPropose: boolean;
   canObject: boolean;
+  /** Aggregate from all tickets. Individual tickets are only returned to their owners. */
+  aliveTickets?: number;
   tickets: MarketTicket[];
   maxScore: number | null;
   winners: number;

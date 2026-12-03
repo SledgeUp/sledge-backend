@@ -28,7 +28,9 @@ import { LIVE_GROUP_ID, solanaLive } from "./live";
 import { solanaStreams, type LiveKitPort } from "./streams";
 import { solanaParlays } from "./parlays";
 import { solanaChain, type ChainPool, type SolanaMarketsConfig } from "./solana/chain";
-import { fail, groupBytes, iso, newNonce, short, walletLabels } from "./util";
+import { fail, groupBytes, iso, newNonce } from "./util";
+import { ownedMarketReceipts } from "./receipts";
+import { recordConsumerFact, type AnalyticsOptions } from "../analytics";
 
 export type { SolanaMarketsConfig } from "./solana/chain";
 type Env = { Variables: { actor: Principal | null } };
@@ -60,7 +62,7 @@ function status(p: ChainPool | null, now: number): MarketStatus {
 
 export function solanaMarkets(
   config: SolanaMarketsConfig,
-  options: { jobSecret?: string; relayerMinSol?: number; cricketDataKey?: string; livekit?: LiveKitPort } = {},
+  options: { jobSecret?: string; relayerMinSol?: number; cricketDataKey?: string; livekit?: LiveKitPort; analytics?: AnalyticsOptions } = {},
 ) {
   const chain = solanaChain(config);
   const network = config.cluster;
@@ -80,7 +82,6 @@ export function solanaMarkets(
     return r ?? fail("NOT_FOUND", "Pool not found.");
   }
 
-  const labels = (db: Tx, groupId: string) => walletLabels(db, groupId, network);
   const parlays = solanaParlays({ chain, network, appOrigin: config.appOrigin });
   const live = solanaLive({ chain, network, jobSecret: options.jobSecret, poolSummaries });
   const liveScores = cricketDataScores({ apiKey: options.cricketDataKey });
@@ -161,10 +162,9 @@ export function solanaMarkets(
   }
 
   async function detail(db: Tx, actor: Principal, row: PoolRow): Promise<MarketPool> {
-    const [[found], positions, names, mine] = await Promise.all([
+    const [[found], positions, mine] = await Promise.all([
       chain.readPools([row.address]),
       chain.readPositions(row.address),
-      labels(db, row.group_id),
       db.query<{ address: string }>(
         `SELECT address FROM consumer.wallet_links WHERE user_id=$1 AND namespace='solana' AND network=$2 AND NOT revoked`,
         [actor.userId, network],
@@ -176,20 +176,20 @@ export function solanaMarkets(
     const st = status(p, now);
     // Position accounts close (rent refunded) when the keeper pays them, so a final pool's
     // participants come from chain-verified stake receipts instead.
-    let rows = positions.map((pos) => ({ owner: pos.owner, side: pos.side, stake: pos.stake, label: names.get(pos.owner)?.name ?? short(pos.owner) }));
+    let rows = positions.filter(pos=>myWallets.has(pos.owner)).map((pos) => ({ owner: pos.owner, side: pos.side, stake: pos.stake, label: "You" }));
     if (st === "final") {
       const receipts = (
-        await db.query<{ wallet: string; side: "yes" | "no"; stake: string; display_name: string }>(
-          `SELECT r.wallet, r.side, sum(r.amount)::text AS stake, u.display_name FROM consumer.market_receipts r
-           JOIN consumer.users u ON u.id=r.user_id WHERE r.pool_id=$1 AND r.kind='stake' GROUP BY r.wallet, r.side, u.display_name`,
-          [row.id],
+        await db.query<{ wallet: string; side: "yes" | "no"; stake: string }>(
+          `SELECT r.wallet, r.side, sum(r.amount)::text AS stake FROM consumer.market_receipts r
+           WHERE r.pool_id=$1 AND r.user_id=$2 AND r.kind='stake' GROUP BY r.wallet,r.side`,
+          [row.id,actor.userId],
         )
       ).rows;
       const onChain = new Set(rows.map((r) => r.owner + r.side));
       rows = rows.concat(
         receipts
           .filter((r) => !onChain.has(r.wallet + r.side))
-          .map((r) => ({ owner: r.wallet, side: r.side, stake: r.stake, label: r.display_name })),
+          .map((r) => ({ owner: r.wallet, side: r.side, stake: r.stake, label: "You" })),
       );
     }
     const myStake = { yes: 0n, no: 0n };
@@ -257,10 +257,12 @@ export function solanaMarkets(
     await db.transaction(async (tx) => {
       await socialAccess.authorize(tx, actor, "group.read", row.group_id);
       await wallet(tx, actor, input.wallet);
-      await tx.query(
-        `INSERT INTO consumer.market_receipts(id,pool_id,user_id,wallet,kind,side,amount,signature) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(signature) DO NOTHING`,
+      const inserted=await tx.query(
+        `INSERT INTO consumer.market_receipts(id,pool_id,user_id,wallet,kind,side,amount,signature) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(signature) DO NOTHING RETURNING id`,
         [randomUUID(), row.id, actor.userId, input.wallet, input.kind, side, amount, input.signature],
       );
+      if(inserted.rows.length&&input.kind==="stake"&&network==="devnet")
+        await recordConsumerFact(tx,options.analytics,{userId:actor.userId,groupId:row.group_id,event:"native_entry_confirmed",factKey:"solana:stake:"+input.signature,provenance:"authoritative",mode:"native"});
       if (input.kind === "create")
         await tx.query(
           `UPDATE consumer.market_pools SET confirmed_at=COALESCE(confirmed_at,now()), create_signature=COALESCE(create_signature,$2) WHERE id=$1`,
@@ -434,15 +436,7 @@ export function solanaMarkets(
 
     app.get("/markets/receipts", async (c) => {
       const actor = actorOf(c);
-      const rows = (
-        await db.query<{ id: string; pool_id: string; address: string; group_id: string; question: string; side: "yes" | "no"; amount: string; signature: string; created_at: Date }>(
-          `SELECT r.id, r.pool_id, p.address, p.group_id, p.question, r.side, r.amount::text AS amount, r.signature, r.created_at
-           FROM consumer.market_receipts r JOIN consumer.market_pools p ON p.id=r.pool_id
-           JOIN consumer.memberships m ON m.group_id=p.group_id AND m.user_id=r.user_id AND m.active
-           WHERE r.user_id=$1 AND r.kind='stake' ORDER BY r.created_at DESC LIMIT 100`,
-          [actor.userId],
-        )
-      ).rows;
+      const rows = await ownedMarketReceipts(db, actor.userId, network);
       const pools = await chain.readPools([...new Set(rows.map((r) => r.address))]);
       const byAddress = new Map([...new Set(rows.map((r) => r.address))].map((a, i) => [a, pools[i] ?? null]));
       const now = Math.floor(Date.now() / 1000);

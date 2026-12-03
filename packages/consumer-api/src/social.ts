@@ -14,6 +14,8 @@ import {
 } from "@vertigo/consumer-contracts";
 import type { Database, Tx } from "./db";
 import { baseEoaProof, type WalletProofAdapter } from "./wallet-proof";
+import {recordConsumerFact,type AnalyticsOptions} from "./analytics";
+import type {AnalyticsEvent} from "@vertigo/consumer-contracts";
 
 const hash = (value: string) =>
   createHash("sha256").update(value).digest("hex");
@@ -126,7 +128,8 @@ export async function notifyMember(
 ) {
   await tx.query(
     `INSERT INTO consumer.inbox(id,user_id,group_id,fact_id,message)
-    SELECT $1,$2,$3,$4,$5 WHERE $3::uuid IS NULL OR EXISTS(SELECT 1 FROM consumer.memberships WHERE group_id=$3 AND user_id=$2 AND active)
+    SELECT $1,$2,$3,$4,$5 WHERE ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM consumer.memberships WHERE group_id=$3 AND user_id=$2 AND active))
+    AND NOT EXISTS(SELECT 1 FROM consumer.account_preferences WHERE user_id=$2 AND NOT notifications)
     ON CONFLICT(user_id,fact_id) DO NOTHING`,
     [randomUUID(), input.userId, input.groupId, input.factId, input.message],
   );
@@ -135,7 +138,10 @@ export function social(
   db: Database,
   origin: string,
   walletProof: WalletProofAdapter = baseEoaProof,
+  analytics?:AnalyticsOptions,
 ) {
+  const fact=(tx:Tx,a:Actor,event:AnalyticsEvent,groupId:string,key:string)=>recordConsumerFact(tx,analytics,{userId:a.userId,groupId,event,factKey:event+":"+key,provenance:"social",mode:"none"});
+  const audit=(tx:Tx,a:Actor,groupId:string,targetId:string,action:string,reason:string)=>tx.query("INSERT INTO consumer.group_moderation_audit(id,group_id,actor_id,target_id,action,reason) VALUES($1,$2,$3,$4,$5,$6)",[randomUUID(),groupId,a.userId,targetId,action,reason]);
   return {
     async profile(actor: Actor): Promise<Profile> {
       const row = await first<Profile>(
@@ -209,6 +215,7 @@ export function social(
           "INSERT INTO consumer.memberships(group_id,user_id,role) VALUES($1,$2,'owner')",
           [id, actor.userId],
         );
+        await fact(tx,actor,"group_created",id,id);
         return { id };
       });
     },
@@ -250,6 +257,7 @@ export function social(
         )
           fail("FORBIDDEN", "A host must invite you back.");
         await join(tx, id, actor.userId);
+        await fact(tx,actor,"public_group_joined",id,id);
         return { id };
       });
     },
@@ -258,6 +266,7 @@ export function social(
       id: string,
       userId: string,
       role: "host" | "member",
+      reason="Role updated by group owner",
     ) {
       return db.transaction(async (tx) => {
         owner(await memberGroup(tx, id, actor, true, true));
@@ -267,10 +276,11 @@ export function social(
           "UPDATE consumer.memberships SET role=$1 WHERE group_id=$2 AND user_id=$3",
           [role, id, userId],
         );
+        await audit(tx,actor,id,userId,"change-role",reason);
         return { id };
       });
     },
-    async removeMember(actor: Actor, id: string, userId: string) {
+    async removeMember(actor: Actor, id: string, userId: string,reason="Membership removed by host") {
       return db.transaction(async (tx) => {
         const g = await memberGroup(tx, id, actor, true, true);
         host(g);
@@ -299,6 +309,7 @@ export function social(
           "DELETE FROM consumer.draft_collaborators WHERE user_id=$2 AND draft_id IN (SELECT id FROM consumer.drafts WHERE group_id=$1)",
           [id, userId],
         );
+        await audit(tx,actor,id,userId,"remove-member",reason);
         return { id };
       });
     },
@@ -318,6 +329,7 @@ export function social(
           VALUES($1,$2,$3,$4,now()+($5::integer*interval '1 hour'),$6) RETURNING expires_at AS "expiresAt"`,
           [inviteId, id, hash(token), actor.userId, input.hours, input.maxUses],
         );
+        await fact(tx,actor,"invite_created",id,inviteId);
         return {
           id: inviteId,
           token,
@@ -337,7 +349,7 @@ export function social(
         ).rows;
       });
     },
-    async revokeInvite(actor: Actor, inviteId: string) {
+    async revokeInvite(actor: Actor, inviteId: string,reason="Invite revoked by host") {
       return db.transaction(async (tx) => {
         const r = await first<{ group_id: string }>(
           tx,
@@ -346,9 +358,10 @@ export function social(
         );
         if (!r) fail("NOT_FOUND", "Invite not found.");
         host(await memberGroup(tx, r.group_id, actor, true, true));
-        await tx.query("UPDATE consumer.invites SET revoked=true WHERE id=$1", [
+        const update=await tx.query("UPDATE consumer.invites SET revoked=true WHERE id=$1 AND NOT revoked RETURNING id", [
           inviteId,
         ]);
+        if(update.rows.length)await audit(tx,actor,r.group_id,inviteId,"revoke-invite",reason);
         return { id: inviteId };
       });
     },
@@ -408,6 +421,7 @@ export function social(
           factId: "invite:" + i.id,
           message: "You joined a new group.",
         });
+        await fact(tx,actor,"invite_accepted",ref.group_id,i.id);
         return { id: ref.group_id };
       });
     },
@@ -620,6 +634,7 @@ export function social(
           "INSERT INTO consumer.draft_revisions(draft_id,revision,digest,picks) VALUES($1,1,$2,'[]'::jsonb)",
           [id, digest],
         );
+        await fact(tx,actor,"draft_created",groupId,id);
         return { id };
       });
     },
@@ -658,6 +673,7 @@ export function social(
             factId: "draft:" + id,
             message: "You were invited to a shared draft.",
           });
+          await fact(tx,actor,"draft_contributor_invited",d.group_id,id+":"+userId);
         }
         return { id };
       });
@@ -724,6 +740,8 @@ export function social(
           id,
           v,
         ]);
+        if(digest!==d.digest&&next.length&&!next.some(p=>p.sourceId==="vertigo-fixture"||p.sourceId==="vertigo-native-practice"))
+          await fact(tx,actor,"draft_revised",d.groupId,id+":"+v);
         return { ...d, revision: v, digest, picks: next };
       });
     },
@@ -737,7 +755,7 @@ export function social(
     },
     async readInbox(actor: Actor, id: string) {
       const r = await db.query(
-        "UPDATE consumer.inbox SET read_at=COALESCE(read_at,now()) WHERE id=$1 AND user_id=$2 RETURNING id",
+        "UPDATE consumer.inbox i SET read_at=COALESCE(read_at,now()) WHERE id=$1 AND user_id=$2 AND (group_id IS NULL OR EXISTS(SELECT 1 FROM consumer.memberships m WHERE m.group_id=i.group_id AND m.user_id=$2 AND m.active)) RETURNING id",
         [id, actor.userId],
       );
       if (!r.rows.length) fail("NOT_FOUND", "Notification not found.");

@@ -30,6 +30,7 @@ import { grantTopUp } from "./faucet";
 import { estimates, maskToPicks, masksToResults, ownerPayout, picksToMask, prizePot, resultsToMasks, tally, type LegResult } from "./parlay-math";
 import type { ChainContest, ChainEntry, SolanaChain } from "./solana/chain";
 import { fail, groupBytes, iso, myWallets, newNonce, short, walletLabels } from "./util";
+import { ownedParlayReceipts } from "./receipts";
 
 type Env = { Variables: { actor: Principal | null } };
 type ParlayRow = {
@@ -208,7 +209,8 @@ export function solanaParlays(opts: {
       canPropose: isResolver && st === "closed" && legs.every((l) => l.outcome !== null),
       canObject:
         st === "proposed" && objectionEnds! > now && tickets.some((t) => t.locked && t.owners.some((o) => o.mine && o.funded)),
-      tickets,
+      aliveTickets: tickets.filter(t=>t.alive).length,
+      tickets: tickets.filter(t=>t.mine),
       maxScore: c && c.status === "final" && c.scoredEntries > 0 ? c.maxScore : null,
       winners: c?.winners ?? 0,
       paidOut: c?.paidOut ?? "0",
@@ -468,15 +470,7 @@ export function solanaParlays(opts: {
 
     app.get("/markets/parlay-receipts", async (c) => {
       const actor = actorOf(c);
-      const rows = (
-        await db.query<{ id: string; parlay_id: string; address: string; group_id: string; title: string; kind: "ticket" | "fund"; entry: string | null; amount: string; signature: string; created_at: Date }>(
-          `SELECT r.id, r.parlay_id, p.address, p.group_id, p.title, r.kind, r.entry, r.amount::text AS amount, r.signature, r.created_at
-           FROM consumer.market_parlay_receipts r JOIN consumer.market_parlays p ON p.id=r.parlay_id
-           JOIN consumer.memberships m ON m.group_id=p.group_id AND m.user_id=r.user_id AND m.active
-           WHERE r.user_id=$1 AND r.kind IN ('ticket','fund') ORDER BY r.created_at DESC LIMIT 100`,
-          [actor.userId],
-        )
-      ).rows;
+      const rows = await ownedParlayReceipts(db, actor.userId, network);
       const addresses = [...new Set(rows.map((r) => r.address))];
       const contests = await chain.readContests(addresses);
       const byAddress = new Map(addresses.map((a, i) => [a, contests[i] ?? null]));
