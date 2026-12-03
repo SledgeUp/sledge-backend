@@ -41,6 +41,7 @@ import type { WalletProofAdapter } from "./wallet-proof";
 import { practice } from "./practice";
 import { parlayPractice } from "./parlay";
 import {care,type CareOptions} from "./care";
+import { mountChat } from "./chat";
 
 type Env = { Variables: { actor: Principal | null } };
 const statuses: Record<
@@ -646,6 +647,7 @@ export function createConsumerApi(options: ApiOptions) {
       ),
     }),
   );
+  if (options.db) mountChat(app, options.db);
   if (options.db) options.mountEconomics?.(app, options.db);
   return app;
 }

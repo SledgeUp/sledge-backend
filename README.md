@@ -70,6 +70,16 @@ A group owner or host goes live from the browser, using their camera or screen t
 - **Configuration.** Set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`. Without them, streams are off.
 - **Local dev server:** `docker run --rm -p 7880:7880 -p 7881:7881 -p 7882:7882/udp livekit/livekit-server:v1.13.11 --dev --bind 0.0.0.0 --node-ip 127.0.0.1`, with `devkey` / `secret`.
 
+### Group chat
+
+Each group has Discord-style text channels: `#general` (the whole group) and one channel per group room.
+- **Messages.** `GET /groups/:id/messages?roomId=&after=` returns the newest 50, or only messages after a cursor so clients can poll cheaply. Recently removed ids come back too. `POST /groups/:id/messages` takes `{ body, roomId }` (up to 500 characters).
+- **Who can do what.** Members post. Anyone signed in can read a public group, while private groups stay hidden from outsiders. Authors remove their own messages, and owners and hosts remove any (`POST /messages/:id/remove`).
+- **Limits.** At most 5 messages per 10 seconds, and 600 per hour.
+- **Sledge cards.** When a pool or parlay is confirmed or a host goes live, Sledge posts a card into the channel, in the same transaction. The keeper posts a result card when an announced pool settles. Each card posts once. Cards carry a snapshot only; clients take live odds from the group's pool list, so reading chat never touches the chain.
+- **Rail badges.** `GET /chat/heads` returns, for each of my groups, the newest message number and whether someone is live.
+- **Deploying.** Run `pnpm migrate` (`chat_0001_group_messages`) before deploying the server, because pool receipts now write cards.
+
 ### Parlays
 
 A parlay is a Sledge program contest with 2–10 Yes/No legs (the app cap; the program allows 32).

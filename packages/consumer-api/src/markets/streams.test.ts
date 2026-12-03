@@ -50,7 +50,7 @@ const streams = solanaStreams({
       return new Map(
         ids.map((id) => [
           id,
-          { id, address: "a", groupId: "g", question: "Wicket this over?", category: "Stream", kind: "live", status: "open", outcome: "pending", closeAt: new Date().toISOString(), yesTotal: "0", noTotal: "0", yesPeople: 0, noPeople: 0, shareUrl: "" },
+          { id, address: "a", groupId: "g", question: "Wicket this over?", category: "Stream", kind: "live", status: "open", outcome: "pending", closeAt: new Date().toISOString(), yesTotal: "0", noTotal: "0", yesPeople: 0, noPeople: 0, shareUrl: "", roomId: null, createdAt: new Date().toISOString() },
         ]),
       );
     },
@@ -97,6 +97,9 @@ describe("group live streams", () => {
     expect(r.data).toMatchObject({ url: "ws://livekit.test", isHost: true, canChat: true, identity: `u:${ids.host}` });
     expect(tokens.at(-1)).toMatchObject({ publish: true, data: true });
     streamId = r.data.id;
+    // Going live announces the stream in the group chat, once.
+    const cards = (await db.query<{ kind: string; ref_id: string; meta: { title: string } }>("SELECT kind, ref_id, meta FROM consumer.group_messages WHERE group_id=$1", [publicGroup])).rows;
+    expect(cards).toEqual([expect.objectContaining({ kind: "stream", ref_id: streamId, meta: expect.objectContaining({ kind: "stream", title: "Final over watch-along" }) })]);
     // Viewer counts are cached for 5 s, so populate the room before the first read.
     inRoom.set(`sledge-${streamId}`, [`u:${ids.host}`, "g:abc", `u:${ids.viewer}`]);
     const live = await api("viewer", `/groups/${publicGroup}/stream`);
