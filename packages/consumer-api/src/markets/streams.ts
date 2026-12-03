@@ -20,6 +20,7 @@ import type { Database, Tx } from "../db";
 import { socialAccess } from "../social";
 import { standings, type StreamPool } from "./streams-math";
 import { fail } from "./util";
+import { postCard } from "../chat";
 
 type Env = { Variables: { actor: Principal | null } };
 
@@ -221,6 +222,13 @@ export function solanaStreams(opts: { livekit: LiveKitPort; chain: StreamChain }
           `INSERT INTO consumer.streams(id,group_id,host_id,host_wallet,title,room,cluster) VALUES($1,$2,$3,$4,$5,$6,$7)`,
           [streamId, groupId, actor.userId, input.wallet.address, input.title, `sledge-${streamId}`, chain.network],
         );
+        await postCard(tx, {
+          groupId,
+          roomId: null,
+          kind: "stream",
+          refId: streamId,
+          embed: { kind: "stream", title: input.title, hostName: await displayName(tx, actor.userId) },
+        });
         return { id: streamId, room: `sledge-${streamId}` };
       });
       const identity = identityOf(actor.userId);

@@ -31,6 +31,7 @@ import { estimates, maskToPicks, masksToResults, ownerPayout, picksToMask, prize
 import type { ChainContest, ChainEntry, SolanaChain } from "./solana/chain";
 import { fail, groupBytes, iso, myWallets, newNonce, short, walletLabels } from "./util";
 import { ownedParlayReceipts } from "./receipts";
+import { postCard } from "../chat";
 
 type Env = { Variables: { actor: Principal | null } };
 type ParlayRow = {
@@ -459,11 +460,27 @@ export function solanaParlays(opts: {
           `INSERT INTO consumer.market_parlay_receipts(id,parlay_id,user_id,wallet,kind,entry,amount,signature) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(signature) DO NOTHING`,
           [randomUUID(), row.id, actor.userId, w, input.kind, entry, amount, input.signature],
         );
-        if (input.kind === "create")
+        if (input.kind === "create") {
           await tx.query(
             `UPDATE consumer.market_parlays SET confirmed_at=COALESCE(confirmed_at,now()), create_signature=COALESCE(create_signature,$2) WHERE id=$1`,
             [row.id, input.signature],
           );
+          await postCard(tx, {
+            groupId: row.group_id,
+            roomId: null,
+            kind: "parlay",
+            refId: row.id,
+            embed: {
+              kind: "parlay",
+              title: row.title,
+              legCount: row.leg_count,
+              entryFee: row.entry_fee,
+              closeAt: row.close_at.toISOString(),
+              address: row.address,
+              creatorName: row.creator_name,
+            },
+          });
+        }
       });
       return c.json({ ok: true, data: await detail(db, actor, row) });
     });

@@ -100,6 +100,8 @@ export type MarketPoolSummary = Pick<
   | "yesPeople"
   | "noPeople"
   | "shareUrl"
+  | "roomId"
+  | "createdAt"
 >;
 /** A transaction the Sledge relayer already signed as fee payer; the wallet adds its signature. */
 export type MarketPrepared = { transaction: string; address: string; faucet: boolean };

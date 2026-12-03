@@ -27,6 +27,7 @@ import { cricketDataScores } from "../live/cricketdata";
 import { LIVE_GROUP_ID, solanaLive } from "./live";
 import { solanaStreams, type LiveKitPort } from "./streams";
 import { solanaParlays } from "./parlays";
+import { announceSettled, postCard, type SettledPool } from "../chat";
 import { solanaChain, type ChainPool, type SolanaMarketsConfig } from "./solana/chain";
 import { fail, groupBytes, iso, newNonce } from "./util";
 import { ownedMarketReceipts } from "./receipts";
@@ -51,6 +52,7 @@ type PoolRow = {
   close_at: Date;
   created_at: Date;
   confirmed_at: Date | null;
+  stream_id?: string | null;
 };
 
 
@@ -158,6 +160,8 @@ export function solanaMarkets(
       yesPeople: p?.yesPeople ?? 0,
       noPeople: p?.noPeople ?? 0,
       shareUrl: shareUrl(row.address),
+      roomId: row.room_id,
+      createdAt: row.created_at.toISOString(),
     };
   }
 
@@ -263,11 +267,30 @@ export function solanaMarkets(
       );
       if(inserted.rows.length&&input.kind==="stake"&&network==="devnet")
         await recordConsumerFact(tx,options.analytics,{userId:actor.userId,groupId:row.group_id,event:"native_entry_confirmed",factKey:"solana:stake:"+input.signature,provenance:"authoritative",mode:"native"});
-      if (input.kind === "create")
+      if (input.kind === "create") {
         await tx.query(
           `UPDATE consumer.market_pools SET confirmed_at=COALESCE(confirmed_at,now()), create_signature=COALESCE(create_signature,$2) WHERE id=$1`,
           [row.id, input.signature],
         );
+        // Announce the new pool in the group chat (stream bets live in the stream; live-room
+        // micro-pools would flood the public Sledge Live group).
+        if (!row.stream_id && row.group_id !== LIVE_GROUP_ID)
+          await postCard(tx, {
+            groupId: row.group_id,
+            roomId: row.room_id,
+            kind: "pool",
+            refId: row.id,
+            embed: {
+              kind: "pool",
+              question: row.question,
+              category: row.category,
+              closeAt: row.close_at.toISOString(),
+              address: row.address,
+              creatorName: row.creator_name,
+              poolKind: row.kind,
+            },
+          });
+      }
     });
   }
 
@@ -535,7 +558,7 @@ export function solanaMarkets(
   }
 
   /** Permissionless cranks for the job drain: finalize, void silent pools, pay everyone, sweep. */
-  async function keeper(limit = 25) {
+  async function keeper(limit = 25, db?: Database) {
     const now = Math.floor(Date.now() / 1000);
     const done: string[] = [];
     const failed: string[] = [];
@@ -549,6 +572,7 @@ export function solanaMarkets(
       }
     };
     const treasury = await chain.treasury();
+    const finals: SettledPool[] = [];
     for (const { address, pool } of await chain.allPools()) {
       if (budget <= 0) break;
       const key = new PublicKey(address);
@@ -558,6 +582,8 @@ export function solanaMarkets(
         await run(`finalize ${address}`, async () => [await chain.finalize(key)]);
         p = (await chain.readPools([address]))[0] ?? p;
       }
+      if (p.status === "final" && p.outcome !== "pending")
+        finals.push({ address, outcome: p.outcome, yesTotal: p.yesTotal, noTotal: p.noTotal, yesPeople: p.yesPeople, noPeople: p.noPeople });
       if (p.status !== "final" || p.swept) continue;
       const positions = await chain.readPositions(address);
       for (const pos of positions) {
@@ -568,6 +594,8 @@ export function solanaMarkets(
       }
       if (positions.length === 0 && budget-- > 0) await run(`sweep ${address}`, async () => [await chain.sweep(key, treasury)]);
     }
+    // Result cards for pools that were announced in a group chat (never blocks the cranks).
+    if (db) await announceSettled(db, finals).catch((e) => console.warn("Chat result cards failed", e instanceof Error ? e.message : e));
     // Parlays get their own budget so a busy pool list can't starve them.
     const contests = await parlays.keeper(limit);
     const relayer = await relayerStatus().catch(() => null);

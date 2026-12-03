@@ -160,7 +160,7 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
               economics: sandbox ? await econ.drain(database!) : null,
               // Live rooms first, so a micro-pool opens or is proposed before the keeper settles.
               live: solana ? await solana.liveTick(database!) : null,
-              solana: solana ? await solana.keeper() : null,
+              solana: solana ? await solana.keeper(25, database!) : null,
             })
           : undefined,
     });
