@@ -435,6 +435,9 @@ export function care(db: Database, options: CareOptions = {}) {
         const analytics = await q(
           'SELECT event,provenance,mode,environment,occurred_at AS "occurredAt" FROM consumer.analytics_facts WHERE user_id=$1',
         );
+        const chatMessages = await q(
+          'SELECT id,group_id AS "groupId",room_id AS "roomId",body,created_at AS "createdAt" FROM consumer.group_messages WHERE user_id=$1 AND deleted_at IS NULL ORDER BY seq',
+        );
         const cases = await views(
           tx,
           (
@@ -460,6 +463,7 @@ export function care(db: Database, options: CareOptions = {}) {
           parlayReceipts: sanitizedParlay,
           solanaReceipts,
           solanaParlayReceipts,
+          chatMessages,
           analytics,
           cases,
           note: "Consumer records only; future provider and financial export adapters require integration. Authentication-provider account data is managed separately.",
