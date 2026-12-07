@@ -3,6 +3,7 @@
 // with a pick on every leg, alone or co-owned with up to four friends who each fund a share.
 // The resolver records live leg results here, proposes them on-chain once every leg is in, and
 // the keeper finalizes, scores every ticket and pays out. Money only moves on chain.
+import type { ResolutionService } from "../resolution/service";
 import { randomUUID } from "node:crypto";
 import { PublicKey } from "@solana/web3.js";
 import type { Hono } from "hono";
@@ -78,6 +79,7 @@ export function solanaParlays(opts: {
   chain: SolanaChain;
   network: "devnet" | "localnet";
   appOrigin: string;
+  resolution?: Pick<ResolutionService, "recordObjection">;
 }) {
   const { chain, network } = opts;
   const actorOf = (c: { get: (k: "actor") => Principal | null }) => c.get("actor") ?? fail("AUTH_REQUIRED", "Sign in to continue.");
@@ -456,10 +458,14 @@ export function solanaParlays(opts: {
       await db.transaction(async (tx) => {
         await socialAccess.authorize(tx, actor, "group.read", row.group_id);
         await wallet(tx, actor, w);
-        await tx.query(
-          `INSERT INTO consumer.market_parlay_receipts(id,parlay_id,user_id,wallet,kind,entry,amount,signature) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(signature) DO NOTHING`,
+        const inserted = await tx.query(
+          `INSERT INTO consumer.market_parlay_receipts(id,parlay_id,user_id,wallet,kind,entry,amount,signature) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(signature) DO NOTHING RETURNING id`,
           [randomUUID(), row.id, actor.userId, w, input.kind, entry, amount, input.signature],
         );
+        if (inserted.rows.length && input.kind === "object" && opts.resolution) {
+          const who = (await tx.query<{ display_name: string }>("SELECT display_name FROM consumer.users WHERE id=$1", [actor.userId])).rows[0];
+          await opts.resolution.recordObjection(tx, { parlayId: row.id, groupId: row.group_id, roomId: null }, actor.userId, who?.display_name ?? "A member", input.reason ?? null, input.signature);
+        }
         if (input.kind === "create") {
           await tx.query(
             `UPDATE consumer.market_parlays SET confirmed_at=COALESCE(confirmed_at,now()), create_signature=COALESCE(create_signature,$2) WHERE id=$1`,

@@ -7,6 +7,7 @@ import { careMigrations } from "./db/care-migrations";
 import { economicsMigrations } from "./economics/migrations";
 import { marketMigrations } from "./db/market-migrations";
 import { chatMigrations } from "./db/chat-migrations";
+import { resolutionMigrations } from "./db/resolution-migrations";
 export const migrationManifest: readonly { id: string; sql: string }[] = [
   ...socialMigrations,
   ...practiceMigrations,
@@ -15,6 +16,7 @@ export const migrationManifest: readonly { id: string; sql: string }[] = [
   ...economicsMigrations,
   ...marketMigrations,
   ...chatMigrations,
+  ...resolutionMigrations,
 ];
 export async function migrate(db: Database) {
   await db.transaction(async (tx) => {
