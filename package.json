@@ -18,7 +18,8 @@
     "bootstrap": "tsx scripts/bootstrap.ts",
     "smoke:devnet": "tsx scripts/devnet-smoke.ts",
     "smoke:parlay": "tsx scripts/devnet-smoke-parlay.ts",
-    "live:start": "tsx scripts/live-start.ts"
+    "live:start": "tsx scripts/live-start.ts",
+    "keeper:schedule": "tsx scripts/keeper-cron.ts"
   },
   "devDependencies": {
     "@solana/spl-token": "0.4.15",
