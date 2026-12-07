@@ -4,7 +4,7 @@ The Sledge API and everything behind it: groups, rooms, teams and invites (B's s
 
 | Package | What it is |
 | --- | --- |
-| `packages/server` | HTTP server (Hono). CORS for the frontend origin; Supabase access tokens arrive as `Authorization: Bearer`; mounts the API at `/api/v1`, the Solana Actions (Blinks) at `/api/actions/pool/:address`, and a public chain read at `/api/public/pools/:address`. Runs on Node locally (`pnpm dev`, port 4000) and on Vercel (`api/index.ts`, `vercel.json` with a 5-minute job-drain cron) |
+| `packages/server` | HTTP server (Hono). CORS for the frontend origin; Supabase access tokens arrive as `Authorization: Bearer`; mounts the API at `/api/v1`, the Solana Actions (Blinks) at `/api/actions/pool/:address`, and a public chain read at `/api/public/pools/:address`. Runs on Node locally (`pnpm dev`, port 4000) and on Vercel as one bundled function (`src/vercel.ts`, built by `scripts/build-vercel.mjs`; Supabase Cron drives the keeper, see Hosting) |
 | `packages/consumer-api` | API routes and domain. Social access ports and migrations (B), `economics/` (A: ledger, pools, contests, resolution, jobs, Overtime venue port), `markets/` (A: Solana adapter, relayer, faucet, keeper), wallet proofs (Base EOA and Solana ed25519) |
 | `packages/consumer-contracts` | Shared request/response schemas and the browser `request()` client. The frontend installs it as a git dependency pinned to a commit of this repo |
 | `packages/prediction-core` | Pure payout rules (pools, competitions, joint positions). Reproduces all C0 fixtures |
@@ -98,6 +98,17 @@ RPC=https://api.devnet.solana.com MINT=<mint> pnpm smoke:parlay
 `pnpm smoke:devnet` runs a full pool lifecycle on devnet through the adapter. Fresh wallets with zero SOL create a pool and stake both sides; the relayer pays the fees and the first stake mints test USDC. The creator proposes, and the keeper finalizes and pays out. Both scripts read `RELAYER_KEYPAIR` (default `~/.config/sledge/relayer.json`); `bootstrap` also reads `ADMIN_KEYPAIR` (default `~/.config/solana/id.json`).
 
 Package names keep the `@vertigo/` scope for now.
+
+**Hosting (Vercel + Supabase).** The server deploys as a Vercel project with root directory `packages/server`; the frontend is its own Vercel project.
+
+1. In the Supabase project, create the runtime role (`CREATE ROLE consumer_runtime LOGIN PASSWORD '…'`) and enable Web3 (Solana) sign-in. Set the Site URL to the app origin, and add `<app>/` and `<app>/auth/callback` to the redirect URLs.
+2. Run `pnpm migrate` as the database owner **before** deploying the server.
+3. Set the server env from `packages/server/.env.example`. `CONSUMER_DATABASE_URL` is the runtime role through the transaction pooler (port 6543), and `FRONTEND_ORIGIN` is the app's exact origin.
+4. Schedule the keeper. Vercel only runs the server on request, so Supabase Cron calls the job drain. The secret stays in Supabase Vault.
+
+```sh
+CONSUMER_MIGRATION_DATABASE_URL=<owner> API=https://<api> CONSUMER_JOB_SECRET=<secret> pnpm keeper:schedule
+```
 
 ## Sledge repositories
 
