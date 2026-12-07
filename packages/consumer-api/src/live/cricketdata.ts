@@ -1,6 +1,6 @@
 // Engineer A: live cricket scores from CricketData.org (https://cricketdata.org), used only when
 // CRICKETDATA_API_KEY is set. The free plan allows about 100 requests a day, so results are cached
-// for two minutes. This feeds the "Live scores" strip on Explore; automatic micro-pools run on
+// for 15 minutes. This feeds the "Live scores" strip on Explore; automatic micro-pools run on
 // replays until a provider with ball-by-ball data is connected.
 import type { LiveScore } from "@vertigo/consumer-contracts";
 
@@ -33,7 +33,7 @@ export function parseCurrentMatches(body: unknown): LiveScore[] {
 
 export function cricketDataScores(options: { apiKey?: string; fetch?: typeof fetch; ttlMs?: number } = {}) {
   const get = options.fetch ?? fetch;
-  const ttl = options.ttlMs ?? 120_000;
+  const ttl = options.ttlMs ?? 900_000;
   let cache: { at: number; scores: LiveScore[] } | null = null;
   return async function liveScores(): Promise<LiveScore[]> {
     if (!options.apiKey) return [];

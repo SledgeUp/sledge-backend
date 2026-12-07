@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { solanaAccountRef } from "./accounts";
+import { poolResolutionInput, type MarketResolution, type ResolutionEvent } from "./resolution";
 
 // Engineer A: native pools settled by the Sledge program on Solana. Amounts are integer
 // minor-unit strings (test USDC, 6 decimals); never JS numbers for money.
@@ -25,6 +26,8 @@ export const marketPoolInput = z
     kind: z.enum(["standard", "live"]),
     matchRef: z.string().trim().max(80).nullable(),
     wallet: solanaAccountRef,
+    /** Auto-resolve from official data: the Sledge resolver proposes, with evidence. */
+    resolution: poolResolutionInput.optional(),
   })
   .strict()
   .superRefine((v, ctx) => {
@@ -83,6 +86,10 @@ export type MarketPool = {
   myStake: { yes: string; no: string };
   paidOut: string;
   createdAt: string;
+  /** Present when the pool auto-resolves from official data. */
+  resolution: MarketResolution | null;
+  /** Proposals, objections (with reasons) and arbiter decisions, oldest first. */
+  resolutionEvents: ResolutionEvent[];
 };
 export type MarketPoolSummary = Pick<
   MarketPool,
@@ -191,6 +198,8 @@ export const parlayReceiptInput = z
     signature: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,90}$/),
     wallet: solanaAccountRef,
     kind: z.enum(["create", "ticket", "fund", "propose", "object"]),
+    /** Why the member objects (objections only). */
+    reason: z.string().trim().max(300).optional(),
     /** The ticket (entry account) for ticket and fund receipts. */
     entry: z
       .string()

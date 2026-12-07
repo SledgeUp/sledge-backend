@@ -91,12 +91,16 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
             mint: env.SLEDGE_MINT,
             relayerSecret: env.SLEDGE_RELAYER_SECRET,
             appOrigin: frontend,
+            arbiterSecret: env.ARBITER_SECRET,
           },
           {
             jobSecret: env.CONSUMER_JOB_SECRET,
             analytics: care.analytics,
             relayerMinSol: Number(env.RELAYER_MIN_SOL ?? 2),
             cricketDataKey: env.CRICKETDATA_API_KEY,
+            footballDataToken: env.FOOTBALL_DATA_TOKEN,
+            operatorIds,
+            disputeTimeoutHours: env.DISPUTE_TIMEOUT_HOURS ? Number(env.DISPUTE_TIMEOUT_HOURS) : undefined,
             livekit:
               env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
                 ? liveKit({ url: env.LIVEKIT_URL, apiKey: env.LIVEKIT_API_KEY, apiSecret: env.LIVEKIT_API_SECRET, serverUrl: env.LIVEKIT_HTTP_URL })
@@ -158,9 +162,11 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
         database && (sandbox || solana)
           ? async () => ({
               economics: sandbox ? await econ.drain(database!) : null,
-              // Live rooms first, so a micro-pool opens or is proposed before the keeper settles.
+              // Live rooms first, so a micro-pool opens or is proposed before the keeper settles; the
+              // resolver runs last (leased, at most one at a time) so it never delays payouts.
               live: solana ? await solana.liveTick(database!) : null,
               solana: solana ? await solana.keeper(25, database!) : null,
+              resolution: solana ? await solana.resolutionTick(database!) : null,
             })
           : undefined,
     });

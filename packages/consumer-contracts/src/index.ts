@@ -5,6 +5,7 @@ export * from "./care";
 export * from "./economics";
 export * from "./markets";
 export * from "./chat";
+export * from "./resolution";
 
 // Candidate B-owned social boundary; the joint financial contract is not frozen.
 export const socialVersion = "b1-social-0.1" as const;

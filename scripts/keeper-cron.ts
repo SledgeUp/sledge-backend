@@ -7,12 +7,19 @@
  *   CONSUMER_MIGRATION_DATABASE_URL=... API=https://<api> CONSUMER_JOB_SECRET=... pnpm keeper:schedule
  *   KEEPER_INTERVAL="10 seconds" ...   (default "5 seconds"; pg_cron accepts 1-59 seconds or cron syntax)
  *   ... pnpm keeper:schedule --stop    (removes the job)
+ *   ... pnpm keeper:schedule --replays (also restarts the cricket and football replay rooms
+ *       every hour, so a live room is always open on Explore)
  */
 import { postgres } from "../packages/consumer-api/src/db";
 
 const JOB = "sledge-keeper";
 const CLEANUP = "sledge-keeper-cleanup";
 const SECRET = "sledge_job_secret";
+// Hourly replay restarts; each run lasts just under an hour (40 overs x 88 s; ~125 min x 28 s).
+const REPLAYS = [
+  { job: "sledge-replay-cricket", schedule: "0 * * * *", body: { fixture: "cricsheet-1415755", overSeconds: 88 } },
+  { job: "sledge-replay-football", schedule: "14 * * * *", body: { fixture: "statsbomb-3869685", secondsPerMinute: 28 } },
+];
 
 const url = process.env.CONSUMER_MIGRATION_DATABASE_URL;
 if (!url)
@@ -22,7 +29,7 @@ if (!url)
 const stop = process.argv.includes("--stop");
 const db = postgres(url);
 try {
-  for (const name of [JOB, CLEANUP]) {
+  for (const name of [JOB, CLEANUP, ...REPLAYS.map((r) => r.job)]) {
     await db
       .query("SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname = $1", [
         name,
@@ -73,6 +80,18 @@ try {
     console.log(
       `Scheduled ${JOB} (job ${job.rows[0]?.id}) every ${interval}: POST ${api}/api/v1/internal/jobs/drain`,
     );
+    if (process.argv.includes("--replays")) {
+      for (const r of REPLAYS) {
+        const start = `SELECT net.http_post(
+          url := '${api}/api/v1/internal/live/start',
+          headers := jsonb_build_object('content-type', 'application/json', 'authorization',
+            'Bearer ' || (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = '${SECRET}')),
+          body := '${JSON.stringify(r.body)}'::jsonb,
+          timeout_milliseconds := 30000)`;
+        await db.query("SELECT cron.schedule($1, $2, $3)", [r.job, r.schedule, start]);
+        console.log(`Scheduled ${r.job} at "${r.schedule}"`);
+      }
+    }
   }
 } finally {
   await db.close();

@@ -19,6 +19,11 @@ import {
   type MarketStatus,
   type Principal,
   type PublicStats,
+  arbitrateInput,
+  describeRule,
+  parlayArbitrateInput,
+  type ResolutionFixtures,
+  type ResolutionRule,
 } from "@vertigo/consumer-contracts";
 import type { Database, Tx } from "../db";
 import { rate, socialAccess } from "../social";
@@ -32,6 +37,9 @@ import { solanaChain, type ChainPool, type SolanaMarketsConfig } from "./solana/
 import { fail, groupBytes, iso, newNonce } from "./util";
 import { ownedMarketReceipts } from "./receipts";
 import { recordConsumerFact, type AnalyticsOptions } from "../analytics";
+import { footballData } from "../resolution/football-data";
+import { resolutionService, type OracleAttester } from "../resolution/service";
+import { ruleMatchId } from "../resolution/rules";
 
 export type { SolanaMarketsConfig } from "./solana/chain";
 type Env = { Variables: { actor: Principal | null } };
@@ -64,7 +72,17 @@ function status(p: ChainPool | null, now: number): MarketStatus {
 
 export function solanaMarkets(
   config: SolanaMarketsConfig,
-  options: { jobSecret?: string; relayerMinSol?: number; cricketDataKey?: string; livekit?: LiveKitPort; analytics?: AnalyticsOptions } = {},
+  options: {
+    jobSecret?: string;
+    relayerMinSol?: number;
+    cricketDataKey?: string;
+    livekit?: LiveKitPort;
+    analytics?: AnalyticsOptions;
+    footballDataToken?: string;
+    operatorIds?: readonly string[];
+    disputeTimeoutHours?: number;
+    oracle?: OracleAttester;
+  } = {},
 ) {
   const chain = solanaChain(config);
   const network = config.cluster;
@@ -84,7 +102,16 @@ export function solanaMarkets(
     return r ?? fail("NOT_FOUND", "Pool not found.");
   }
 
-  const parlays = solanaParlays({ chain, network, appOrigin: config.appOrigin });
+  const provider = footballData({ token: options.footballDataToken });
+  const resolution = resolutionService({
+    chain,
+    provider,
+    liveGroupId: LIVE_GROUP_ID,
+    oracle: options.oracle,
+    disputeTimeoutHours: options.disputeTimeoutHours,
+    operatorIds: options.operatorIds,
+  });
+  const parlays = solanaParlays({ chain, network, appOrigin: config.appOrigin, resolution });
   const live = solanaLive({ chain, network, jobSecret: options.jobSecret, poolSummaries });
   const liveScores = cricketDataScores({ apiKey: options.cricketDataKey });
   // Group live streams need LiveKit; without it the routes are simply not mounted.
@@ -199,6 +226,7 @@ export function solanaMarkets(
     const myStake = { yes: 0n, no: 0n };
     for (const pos of rows) if (myWallets.has(pos.owner)) myStake[pos.side] += BigInt(pos.stake);
     const objectionEnds = p && p.status === "proposed" ? p.proposedAt + p.objectionSecs : null;
+    const res = await resolution.view(db, row.id);
     return {
       ...summary(row, p, now),
       roomId: row.room_id,
@@ -229,6 +257,8 @@ export function solanaMarkets(
       myStake: { yes: myStake.yes.toString(), no: myStake.no.toString() },
       paidOut: p?.paidOut ?? "0",
       createdAt: row.created_at.toISOString(),
+      resolution: res.resolution,
+      resolutionEvents: res.events,
     };
   }
 
@@ -236,7 +266,7 @@ export function solanaMarkets(
     db: Database,
     actor: Principal,
     row: PoolRow,
-    input: { signature: string; wallet: string; kind: "create" | "stake" | "propose" | "object" },
+    input: { signature: string; wallet: string; kind: "create" | "stake" | "propose" | "object"; reason?: string | null },
   ) {
     if (!(await chain.verifyTx(input.signature, input.wallet, row.address)))
       fail("INVALID_INPUT", "That transaction is not confirmed for this pool and wallet.");
@@ -265,6 +295,10 @@ export function solanaMarkets(
         `INSERT INTO consumer.market_receipts(id,pool_id,user_id,wallet,kind,side,amount,signature) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(signature) DO NOTHING RETURNING id`,
         [randomUUID(), row.id, actor.userId, input.wallet, input.kind, side, amount, input.signature],
       );
+      if (inserted.rows.length && input.kind === "object" && !row.stream_id) {
+        const who = (await tx.query<{ display_name: string }>("SELECT display_name FROM consumer.users WHERE id=$1", [actor.userId])).rows[0];
+        await resolution.recordObjection(tx, { poolId: row.id, groupId: row.group_id, roomId: row.room_id }, actor.userId, who?.display_name ?? "A member", input.reason ?? null, input.signature);
+      }
       if(inserted.rows.length&&input.kind==="stake"&&network==="devnet")
         await recordConsumerFact(tx,options.analytics,{userId:actor.userId,groupId:row.group_id,event:"native_entry_confirmed",factKey:"solana:stake:"+input.signature,provenance:"authoritative",mode:"native"});
       if (input.kind === "create") {
@@ -334,7 +368,31 @@ export function solanaMarkets(
       const actor = actorOf(c);
       const groupId = c.req.param("groupId");
       const input = marketPoolInput.parse(await c.req.json());
-      const closeAt = Math.floor(Date.parse(input.closeAt) / 1000);
+      let closeAt = Math.floor(Date.parse(input.closeAt) / 1000);
+      let { question, criteria, source, category, matchRef } = input;
+      // Auto-resolve: the fixture or team is checked against the provider, the pool closes no later
+      // than kickoff, the rule text is written here (never by the client) and Sledge is the resolver.
+      let rule: ResolutionRule | null = null;
+      if (input.resolution) {
+        if (!provider.configured) fail("UNAVAILABLE", "Auto-resolution is not available right now.");
+        const r = input.resolution.rule;
+        if (r.type === "football_match_result") {
+          const m = (await provider.match(db, r.matchId, 600).catch(() => fail("INVALID_INPUT", "That fixture isn't available."))).body;
+          if (!["SCHEDULED", "TIMED"].includes(m.status) || Date.parse(m.utcDate) <= Date.now() + 60_000) fail("INVALID_INPUT", "That match has already started.");
+          rule = { ...r, home: m.homeTeam.shortName ?? m.homeTeam.name, away: m.awayTeam.shortName ?? m.awayTeam.name, kickoff: new Date(m.utcDate).toISOString() };
+          closeAt = Math.min(closeAt, Math.floor(Date.parse(m.utcDate) / 1000));
+          matchRef = `football-data:${r.matchId}`;
+        } else {
+          const table = (await provider.standings(db, 600)).body.standings.find((t) => t.type === "TOTAL")?.table ?? [];
+          const row = table.find((t) => t.team.id === r.teamId) ?? fail("INVALID_INPUT", "That team isn't in the Premier League table.");
+          rule = { ...r, team: row.team.shortName ?? row.team.name };
+          closeAt = Math.floor(Date.parse(r.asOf) / 1000);
+          matchRef = `football-data:PL-table`;
+        }
+        ({ question, criteria } = describeRule(rule));
+        source = "football-data.org";
+        category = "Football";
+      }
       if (closeAt < Date.now() / 1000 + 60) fail("INVALID_INPUT", "Close time must be at least a minute away.");
       const creator = new PublicKey(input.wallet.address);
       const nonce = newNonce();
@@ -351,21 +409,23 @@ export function solanaMarkets(
           `INSERT INTO consumer.market_pools(id,group_id,room_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,question,criteria,source,category,kind,match_ref,close_at)
            VALUES($1,$2,$3,$4,'solana',$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,to_timestamp($16))`,
           [id, groupId, input.roomId, actor.userId, chain.cluster, chain.programId, address, nonce.toString(), input.wallet.address,
-            input.question, input.criteria, input.source, input.category, input.kind, input.matchRef, closeAt],
+            question, criteria, source, category, input.kind, matchRef, closeAt],
         );
+        if (rule) await resolution.bind(tx, id, rule);
       });
       const ix = await chain.createPool({
         creator,
-        resolver: creator,
+        resolver: rule ? chain.relayer : creator,
         nonce,
         kind: input.kind,
-        question: input.question,
+        question,
         groupId: groupBytes(groupId),
         closeAt,
         objectionSecs: Math.max(30, input.objectionMinutes * 60),
-        resolveWindowSecs: 2 * 86400,
+        resolveWindowSecs: rule ? 3 * 86400 : 2 * 86400,
         minStake: BigInt(input.minStake),
         maxStake: BigInt(input.maxStake),
+        matchId: rule ? ruleMatchId(rule) : 0n,
       });
       const prepared: MarketPrepared & { id: string } = { id, address, transaction: await chain.sponsored([ix]), faucet: false };
       return c.json({ ok: true, data: prepared });
@@ -453,8 +513,48 @@ export function solanaMarkets(
       const { wallet: w } = marketWalletInput.parse({ wallet: raw.wallet });
       const kind = ["create", "stake", "propose", "object"].includes(raw.kind) ? raw.kind : fail("INVALID_INPUT", "Unknown receipt kind.");
       const row = await poolRow(db, c.req.param("id"));
-      await record(db, actor, row, { signature, wallet: w.address, kind });
+      const reason = kind === "object" && typeof raw.reason === "string" ? raw.reason.slice(0, 300) : null;
+      await record(db, actor, row, { signature, wallet: w.address, kind, reason });
       return c.json({ ok: true, data: await detail(db, actor, row) });
+    });
+
+    // ---------------------------------------------------------- event resolution
+    // Fixtures and the current table for auto-resolve templates (cached; one shared provider quota).
+    app.get("/resolution/fixtures", async (c) => {
+      actorOf(c);
+      if (!provider.configured) return c.json({ ok: true, data: { available: false, matches: [], table: [] } satisfies ResolutionFixtures });
+      const [pl, cl, standings] = await Promise.all([
+        provider.upcoming(db, "PL", 10).catch(() => []),
+        provider.upcoming(db, "CL", 10).catch(() => []),
+        provider.standings(db, 600).catch(() => null),
+      ]);
+      const table = standings?.body.standings.find((t) => t.type === "TOTAL")?.table ?? [];
+      const data: ResolutionFixtures = {
+        available: true,
+        matches: [...pl.map((m) => ({ m, competition: "PL" as const })), ...cl.map((m) => ({ m, competition: "CL" as const }))]
+          .sort((a, b) => Date.parse(a.m.utcDate) - Date.parse(b.m.utcDate))
+          .slice(0, 40)
+          .map(({ m, competition }) => ({
+            matchId: m.id,
+            competition,
+            home: m.homeTeam.shortName ?? m.homeTeam.name,
+            away: m.awayTeam.shortName ?? m.awayTeam.name,
+            kickoff: new Date(m.utcDate).toISOString(),
+            status: m.status,
+          })),
+        table: table.map((t) => ({ teamId: t.team.id, team: t.team.shortName ?? t.team.name, tla: t.team.tla ?? "", position: t.position, points: t.points })),
+      };
+      return c.json({ ok: true, data });
+    });
+    // Operators settle disputed (or stalled) pools and parlays with the Sledge arbiter key.
+    app.get("/ops/disputes", async (c) => c.json({ ok: true, data: await resolution.disputes(db, actorOf(c).userId) }));
+    app.post("/ops/pools/:id/arbitrate", async (c) => {
+      const input = arbitrateInput.parse(await c.req.json());
+      return c.json({ ok: true, data: await resolution.arbitratePool(db, actorOf(c).userId, c.req.param("id"), input.outcome, input.note) });
+    });
+    app.post("/ops/parlays/:id/arbitrate", async (c) => {
+      const input = parlayArbitrateInput.parse(await c.req.json());
+      return c.json({ ok: true, data: await resolution.arbitrateParlay(db, actorOf(c).userId, c.req.param("id"), input.decision, input.note) });
     });
 
     app.get("/markets/receipts", async (c) => {
@@ -606,5 +706,6 @@ export function solanaMarkets(
   /** Live rooms: open the next micro-pools and propose finished ones (needs the database). */
   const liveTick = (db: Database) => live.tick(db);
 
-  return { mount, keeper, liveTick, relayerStatus, chain };
+  const resolutionTick = (db: Database) => resolution.tick(db);
+  return { mount, keeper, liveTick, resolutionTick, relayerStatus, chain };
 }

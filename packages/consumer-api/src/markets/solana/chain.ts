@@ -16,7 +16,7 @@ import {
   PublicKey,
   SystemProgram,
   Transaction,
-  type TransactionInstruction,
+  TransactionInstruction,
 } from "@solana/web3.js";
 import idl from "./idl.json";
 import type { Sledge } from "./idl-types";
@@ -30,6 +30,8 @@ export type SolanaMarketsConfig = {
   relayerSecret: string;
   /** Public origin used for share links and Blinks. */
   appOrigin: string;
+  /** JSON byte array of the Sledge arbiter key (config.arbiter); settles disputed pools. */
+  arbiterSecret?: string;
 };
 
 export type ChainOutcome = "yes" | "no" | "void";
@@ -128,11 +130,14 @@ function keypair(secret: string): Keypair {
   return Keypair.fromSecretKey(raw.startsWith("[") ? Uint8Array.from(JSON.parse(raw)) : Buffer.from(raw, "base64"));
 }
 
+const MEMO_PROGRAM_ID = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
+
 export function solanaChain(config: SolanaMarketsConfig) {
   const connection = new Connection(config.rpcUrl, "confirmed");
   const programId = new PublicKey(config.programId);
   const mint = new PublicKey(config.mint);
   const relayer = keypair(config.relayerSecret);
+  const arbiter = config.arbiterSecret ? keypair(config.arbiterSecret) : null;
   const program = new Program<Sledge>({ ...(idl as Sledge), address: programId.toBase58() } as Sledge, { connection } as Provider);
   const pda = {
     config: () => PublicKey.findProgramAddressSync([enc("config")], programId)[0],
@@ -249,6 +254,7 @@ export function solanaChain(config: SolanaMarketsConfig) {
     connection,
     program,
     relayer: relayer.publicKey,
+    arbiter: arbiter?.publicKey ?? null,
     mint,
     pda,
     explorer,
@@ -309,6 +315,8 @@ export function solanaChain(config: SolanaMarketsConfig) {
       resolveWindowSecs: number;
       minStake: bigint;
       maxStake: bigint;
+      /** On-chain commitment to the resolution rule (first 8 bytes of its SHA-256); 0 = none. */
+      matchId?: bigint;
     }) {
       const pool = pda.pool(input.creator, input.nonce);
       return program.methods
@@ -317,7 +325,7 @@ export function solanaChain(config: SolanaMarketsConfig) {
           kind: { [input.kind]: {} } as never,
           question: input.question,
           groupId: Array.from(input.groupId),
-          matchId: new BN(0),
+          matchId: new BN((input.matchId ?? 0n).toString()),
           closeAt: new BN(input.closeAt),
           objectionSecs: input.objectionSecs,
           resolveWindowSecs: input.resolveWindowSecs,
@@ -368,6 +376,20 @@ export function solanaChain(config: SolanaMarketsConfig) {
     },
     finalize(pool: PublicKey) {
       return program.methods.finalize().accountsStrict({ pool }).instruction();
+    },
+    /** Arbiter decision on a pool (Disputed, or Open after close). Signed by the arbiter key. */
+    arbitrate(pool: PublicKey, outcome: ChainOutcome) {
+      if (!arbiter) throw new Error("The Sledge arbiter key is not configured.");
+      return program.methods.arbitrate({ [outcome]: {} } as never).accountsStrict({ arbiter: arbiter.publicKey, config: pda.config(), pool }).instruction();
+    },
+    /** Arbiter decision on a parlay: per-leg YES and VOID bitmasks. */
+    arbitrateContest(contest: PublicKey, yes: number, voidMask: number) {
+      if (!arbiter) throw new Error("The Sledge arbiter key is not configured.");
+      return program.methods.arbitrateContest(yes, voidMask).accountsStrict({ arbiter: arbiter.publicKey, config: pda.config(), contest }).instruction();
+    },
+    /** SPL Memo: commits text (e.g. an evidence hash) to the transaction, signed by the relayer. */
+    memo(text: string) {
+      return new TransactionInstruction({ programId: MEMO_PROGRAM_ID, keys: [{ pubkey: relayer.publicKey, isSigner: true, isWritable: false }], data: Buffer.from(text, "utf8") });
     },
     claim(pool: PublicKey, owner: PublicKey, side: 0 | 1, rentReceiver: PublicKey) {
       return program.methods
@@ -559,12 +581,13 @@ export function solanaChain(config: SolanaMarketsConfig) {
       tx.partialSign(relayer);
       return tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64");
     },
-    /** Relayer-only transactions (permissionless cranks). */
-    async send(ixs: TransactionInstruction[]): Promise<string> {
+    /** Relayer-paid transactions (cranks, resolver proposals); `asArbiter` adds the arbiter's signature. */
+    async send(ixs: TransactionInstruction[], opts: { asArbiter?: boolean } = {}): Promise<string> {
       const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
       const tx = new Transaction({ feePayer: relayer.publicKey, blockhash, lastValidBlockHeight });
       tx.add(ComputeBudgetProgram.setComputeUnitLimit({ units: 300_000 }), ...ixs);
-      tx.sign(relayer);
+      if (opts.asArbiter && !arbiter) throw new Error("The Sledge arbiter key is not configured.");
+      tx.sign(...(opts.asArbiter && arbiter ? [relayer, arbiter] : [relayer]));
       const sig = await connection.sendRawTransaction(tx.serialize());
       await connection.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
       return sig;
