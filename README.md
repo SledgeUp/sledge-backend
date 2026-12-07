@@ -4,7 +4,7 @@ The Sledge API and everything behind it: groups, rooms, teams and invites (B's s
 
 | Package | What it is |
 | --- | --- |
-| `packages/server` | HTTP server (Hono). CORS for the frontend origin; Supabase access tokens arrive as `Authorization: Bearer`; mounts the API at `/api/v1`, the Solana Actions (Blinks) at `/api/actions/pool/:address`, and a public chain read at `/api/public/pools/:address`. Runs on Node locally (`pnpm dev`, port 4000) and on Vercel (`api/index.ts`; Supabase Cron drives the keeper, see Hosting) |
+| `packages/server` | HTTP server (Hono). CORS for the frontend origin; Supabase access tokens arrive as `Authorization: Bearer`; mounts the API at `/api/v1`, the Solana Actions (Blinks) at `/api/actions/pool/:address`, and a public chain read at `/api/public/pools/:address`. Runs on Node locally (`pnpm dev`, port 4000) and on Vercel as one bundled function (`src/vercel.ts`, built by `scripts/build-vercel.mjs`; Supabase Cron drives the keeper, see Hosting) |
 | `packages/consumer-api` | API routes and domain. Social access ports and migrations (B), `economics/` (A: ledger, pools, contests, resolution, jobs, Overtime venue port), `markets/` (A: Solana adapter, relayer, faucet, keeper), wallet proofs (Base EOA and Solana ed25519) |
 | `packages/consumer-contracts` | Shared request/response schemas and the browser `request()` client. The frontend installs it as a git dependency pinned to a commit of this repo |
 | `packages/prediction-core` | Pure payout rules (pools, competitions, joint positions). Reproduces all C0 fixtures |
