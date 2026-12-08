@@ -1,4 +1,28 @@
+import type { MarketPoolPoint } from "@vertigo/consumer-contracts";
 import type { Tx } from "../db";
+
+/**
+ * Running Yes/No totals after each chain-verified stake receipt, oldest first. Totals are summed
+ * over every stake; only the latest `limit` points are returned. No user or wallet is exposed.
+ */
+export async function poolStakeHistory(db: Tx, poolId: string, limit = 200): Promise<MarketPoolPoint[]> {
+  const rows = (
+    await db.query<{ at: Date; side: "yes" | "no"; amount: string; yes: string; no: string }>(
+      `SELECT at, side, amount, yes, no FROM (
+         SELECT r.created_at AS at, r.side, r.amount::text AS amount,
+           (sum(CASE WHEN r.side='yes' THEN r.amount ELSE 0 END) OVER w)::text AS yes,
+           (sum(CASE WHEN r.side='no' THEN r.amount ELSE 0 END) OVER w)::text AS no,
+           row_number() OVER w AS n
+         FROM consumer.market_receipts r
+         WHERE r.pool_id=$1 AND r.kind='stake' AND r.side IS NOT NULL AND r.amount IS NOT NULL
+         WINDOW w AS (ORDER BY r.created_at, r.id ROWS UNBOUNDED PRECEDING)
+         ORDER BY n DESC LIMIT $2
+       ) h ORDER BY n`,
+      [poolId, limit],
+    )
+  ).rows;
+  return rows.map((r) => ({ at: new Date(r.at).toISOString(), side: r.side, amount: r.amount, yes: r.yes, no: r.no }));
+}
 
 export type OwnedMarketReceipt = {
   id: string;

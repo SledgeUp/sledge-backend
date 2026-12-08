@@ -35,7 +35,7 @@ import { solanaParlays } from "./parlays";
 import { announceSettled, postCard, type SettledPool } from "../chat";
 import { solanaChain, type ChainPool, type SolanaMarketsConfig } from "./solana/chain";
 import { fail, groupBytes, iso, newNonce } from "./util";
-import { ownedMarketReceipts } from "./receipts";
+import { ownedMarketReceipts, poolStakeHistory } from "./receipts";
 import { recordConsumerFact, type AnalyticsOptions } from "../analytics";
 import { footballData } from "../resolution/football-data";
 import { resolutionService, type OracleAttester } from "../resolution/service";
@@ -226,7 +226,7 @@ export function solanaMarkets(
     const myStake = { yes: 0n, no: 0n };
     for (const pos of rows) if (myWallets.has(pos.owner)) myStake[pos.side] += BigInt(pos.stake);
     const objectionEnds = p && p.status === "proposed" ? p.proposedAt + p.objectionSecs : null;
-    const res = await resolution.view(db, row.id);
+    const [res, history] = await Promise.all([resolution.view(db, row.id), poolStakeHistory(db, row.id)]);
     return {
       ...summary(row, p, now),
       roomId: row.room_id,
@@ -259,6 +259,7 @@ export function solanaMarkets(
       createdAt: row.created_at.toISOString(),
       resolution: res.resolution,
       resolutionEvents: res.events,
+      history,
     };
   }
 
