@@ -50,6 +50,8 @@ export const marketConfirmInput = z
 export type MarketStatus = "pending" | "open" | "closed" | "proposed" | "disputed" | "final";
 export type MarketOutcome = "pending" | "yes" | "no" | "void";
 export type MarketPosition = { label: string; side: "yes" | "no"; stake: string; mine: boolean };
+/** One chain-verified stake and the pool's running totals after it (no identities). */
+export type MarketPoolPoint = { at: string; side: "yes" | "no"; amount: string; yes: string; no: string };
 export type MarketPool = {
   id: string;
   address: string;
@@ -90,6 +92,8 @@ export type MarketPool = {
   resolution: MarketResolution | null;
   /** Proposals, objections (with reasons) and arbiter decisions, oldest first. */
   resolutionEvents: ResolutionEvent[];
+  /** Running Yes/No totals after each recorded stake, oldest first (the latest 200). */
+  history: MarketPoolPoint[];
 };
 export type MarketPoolSummary = Pick<
   MarketPool,
