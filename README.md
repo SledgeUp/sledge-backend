@@ -1,15 +1,25 @@
 # Sledge backend
 
-The Sledge API and everything behind it: groups, rooms, teams and invites (B's social layer), sandbox economics (ledger, native pools, competitions, resolution, jobs), and the **chain adapters**. The SVM adapter (Sledge program on Solana) is live; the EVM adapter for Base is next. [sledge-frontend](https://github.com/SledgeUp/sledge-frontend) talks only to this API.
+The Hono API behind Sledge on **Solana devnet with test USDC**. It handles group access and chat, embedded watch-alongs, wallet linking, fee sponsorship and test-token funding, verified receipts, official football results and settlement jobs.
+
+[Try Sledge](https://sledgeup.vercel.app/app) · [Technical walkthrough](https://gist.github.com/ManiBAJPAI22/37969499448b5dad114098309824e5bb) · [Program on Solana Explorer](https://explorer.solana.com/address/6r2eQFQed2DD9PzfgQ3cf5SUkQC5JS4tsfgLw1xkaQR3?cluster=devnet) · [API health](https://sledge-api.vercel.app/api/v1/health)
+
+The frontend submits wallet-authorized transactions through Solana Wallet Standard. The backend verifies the signed wallet-link challenge and rereads confirmed transactions before recording receipts or stake history. Helius provides RPC access. Supabase provides Auth, Postgres and the scheduled job that checks official results and drives permissionless settlement.
+
+- **One ticket, two owners.** Two rehearsal wallets funded a 10 test USDC ticket that hit all three picks. It was the only funded ticket and each owner received 5. [Host payout](https://explorer.solana.com/tx/5dksbeNRceVwMHEeCpM5a7PTdno2bCiqH4JgRyLFwpKnjuz92mXxMv62TgoCaPcHdoYGjyxG9KpBTBztMJcptbrW?cluster=devnet) · [Friend payout](https://explorer.solana.com/tx/3ndaAfkivuUg1jKWmDie7HTpDTt76bhbJrbCDu7vuNCwsWkJcrW1UEWDAHFpNX6q7WRfKrsxEbPv43DoD8v2qEWw?cluster=devnet)
+- **Custom pool.** Two wallets backed opposite sides with 5 each. The creator proposed Yes and the keeper paid 10 test USDC to the winning wallet. [Pool payout](https://explorer.solana.com/tx/58UVBy8oWbcwPBcjYmMvyn1sANccGQ8QdNzqXmAkTRACXSiA4XmeUYBa8HHKTtLNas2Wu92gVK2GBLJxkQGWiAgN?cluster=devnet)
+- **Official football data.** The Feyenoord proposal includes a SHA-256 evidence hash in its Solana transaction memo. [Proposal](https://explorer.solana.com/tx/9XB3UFH2wuNoZYdVfVh2tYdt9pku14279Y4SKC1WY7g3Y1xe3F3P5VGyPcf6nCH8Z1jz7oPygHah5wjJpCp1vst?cluster=devnet)
+
+## Code map
 
 | Package | What it is |
 | --- | --- |
 | `packages/server` | HTTP server (Hono). CORS for the frontend origin; Supabase access tokens arrive as `Authorization: Bearer`; mounts the API at `/api/v1`, the Solana Actions (Blinks) at `/api/actions/pool/:address`, and a public chain read at `/api/public/pools/:address`. Runs on Node locally (`pnpm dev`, port 4000) and on Vercel as one bundled function (`src/vercel.ts`, built by `scripts/build-vercel.mjs`; Supabase Cron drives the keeper, see Hosting) |
-| `packages/consumer-api` | API routes and domain. Social access ports and migrations (B), `economics/` (A: ledger, pools, contests, resolution, jobs, Overtime venue port), `markets/` (A: Solana adapter, relayer, faucet, keeper), wallet proofs (Base EOA and Solana ed25519) |
+| `packages/consumer-api` | API routes and domain. Group access and migrations, sandbox economics, the Solana market adapter, resolution, relayer, faucet, keeper, and wallet proofs |
 | `packages/consumer-contracts` | Shared request/response schemas and the browser `request()` client. The frontend installs it as a git dependency pinned to a commit of this repo |
 | `packages/prediction-core` | Pure payout rules (pools, competitions, joint positions). Reproduces all C0 fixtures |
 | `docs/consumer/` | Team plan, shared contract, decision log, checklist, A's C0 and handoff, B's B1–B3 guides |
-| `supabase/` | Local Supabase config (Auth with Solana and Ethereum Web3 sign-in, Postgres) |
+| `supabase/` | Local Supabase config (Sign in with Solana and Postgres) |
 
 ```sh
 pnpm install --frozen-lockfile
@@ -114,8 +124,6 @@ CONSUMER_MIGRATION_DATABASE_URL=<owner> API=https://<api> CONSUMER_JOB_SECRET=<s
 
 | Repository | Role |
 | --- | --- |
-| **sledge-backend** (this) | API, ledger, economics, chain adapters |
-| [sledge-frontend](https://github.com/SledgeUp/sledge-frontend) | Web app |
-| [sledge-svm](https://github.com/SledgeUp/sledge-svm) | Solana program |
-| [sledge-evm](https://github.com/SledgeUp/sledge-evm) | EVM contracts (Engineer B) |
-| [vertigo-legacy](https://github.com/SledgeUp/vertigo-legacy) / [vertigo-archive](https://github.com/SledgeUp/vertigo-archive) | Frozen hackathon apps / full history |
+| [Frontend](https://github.com/SledgeUp/sledge-frontend) | Groups, match rooms, pools, parlays and watch-alongs |
+| [Backend](https://github.com/SledgeUp/sledge-backend) | API, receipt verification, sponsored fees, resolution and settlement jobs |
+| [Solana program](https://github.com/SledgeUp/sledge-svm) | On-chain vaults, stakes, funding, scoring and payouts |
