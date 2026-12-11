@@ -91,6 +91,20 @@ beforeAll(async () => {
 afterAll(() => pg.close());
 
 describe("group live streams", () => {
+  it("rejects replay streams and their new bets with replay creation disabled", async () => {
+    const replayGroup = (await api("host", "/groups", "POST", { name: "Replay guard", visibility: "private" })).data.id;
+    const r = await api("host", `/groups/${replayGroup}/streams`, "POST", { title: "REPLAY · scoreboard", wallet: WALLET });
+    expect(r.status).toBe(403);
+    const created = await api("host", `/groups/${replayGroup}/streams`, "POST", { title: "Temporary stream", wallet: WALLET });
+    expect(created.status).toBe(200);
+    await db.query("UPDATE consumer.streams SET title='REPLAY · scoreboard' WHERE id=$1", [created.data.id]);
+    const count = built;
+    expect((await api("host", `/streams/${created.data.id}/bets`, "POST", { question: "Will a wicket fall?", closeInSeconds: 120, wallet: WALLET })).status).toBe(403);
+    expect(built).toBe(count);
+    expect((await api("host", `/streams/${created.data.id}/end`, "POST")).status).toBe(200);
+    tokens.length = 0; closed.length = 0;
+  });
+
   it("lets the group host go live with a publisher token, once per group", async () => {
     const r = await api("host", `/groups/${publicGroup}/streams`, "POST", { title: "Final over watch-along", wallet: WALLET });
     expect(r.status, JSON.stringify(r.error)).toBe(200);

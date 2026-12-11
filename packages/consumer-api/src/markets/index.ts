@@ -39,6 +39,7 @@ import { ownedMarketReceipts, poolStakeHistory } from "./receipts";
 import { recordConsumerFact, type AnalyticsOptions } from "../analytics";
 import { footballData } from "../resolution/football-data";
 import { resolutionService, type OracleAttester } from "../resolution/service";
+import { marketActivity } from "./stats";
 import { ruleMatchId } from "../resolution/rules";
 
 export type { SolanaMarketsConfig } from "./solana/chain";
@@ -74,6 +75,7 @@ export function solanaMarkets(
   config: SolanaMarketsConfig,
   options: {
     jobSecret?: string;
+    replayPoolsEnabled?: boolean;
     relayerMinSol?: number;
     cricketDataKey?: string;
     livekit?: LiveKitPort;
@@ -112,12 +114,13 @@ export function solanaMarkets(
     operatorIds: options.operatorIds,
   });
   const parlays = solanaParlays({ chain, network, appOrigin: config.appOrigin, resolution });
-  const live = solanaLive({ chain, network, jobSecret: options.jobSecret, poolSummaries });
+  const live = solanaLive({ chain, network, jobSecret: options.jobSecret, replayPoolsEnabled: options.replayPoolsEnabled, poolSummaries });
   const liveScores = cricketDataScores({ apiKey: options.cricketDataKey });
   // Group live streams need LiveKit; without it the routes are simply not mounted.
   const streams = options.livekit
     ? solanaStreams({
         livekit: options.livekit,
+        replayPoolsEnabled: options.replayPoolsEnabled,
         chain: {
           network,
           programId: chain.programId,
@@ -621,34 +624,33 @@ export function solanaMarkets(
     app.get("/stats", async (c) => {
       if (statsCache && Date.now() - statsCache.at < 60_000) return c.json({ ok: true, data: statsCache.data });
       const one = async (sql: string, params: unknown[]) => (await db.query<{ n: string }>(sql, params)).rows[0]?.n ?? "0";
-      const [wallets, groups, publicGroups, pools, livePools, parlayCount, stakes, tickets, liveMatches, staked, ticketed] = await Promise.all([
+      const [wallets, groups, publicGroups, liveMatches, activity, relayer] = await Promise.all([
         one("SELECT count(DISTINCT address)::text AS n FROM consumer.wallet_links WHERE namespace='solana' AND network=$1 AND NOT revoked", [network]),
         one("SELECT count(*)::text AS n FROM consumer.groups WHERE id<>$1", [LIVE_GROUP_ID]),
         one("SELECT count(*)::text AS n FROM consumer.groups WHERE visibility='public' AND id<>$1", [LIVE_GROUP_ID]),
-        one("SELECT count(*)::text AS n FROM consumer.market_pools WHERE cluster=$1 AND confirmed_at IS NOT NULL", [network]),
-        one("SELECT count(*)::text AS n FROM consumer.market_pools WHERE cluster=$1 AND confirmed_at IS NOT NULL AND group_id=$2", [network, LIVE_GROUP_ID]),
-        one("SELECT count(*)::text AS n FROM consumer.market_parlays WHERE cluster=$1 AND confirmed_at IS NOT NULL", [network]),
-        one("SELECT count(*)::text AS n FROM consumer.market_receipts r JOIN consumer.market_pools p ON p.id=r.pool_id WHERE p.cluster=$1 AND r.kind='stake'", [network]),
-        one("SELECT count(*)::text AS n FROM consumer.market_parlay_receipts r JOIN consumer.market_parlays p ON p.id=r.parlay_id WHERE p.cluster=$1 AND r.kind='ticket'", [network]),
         one("SELECT count(*)::text AS n FROM consumer.live_matches WHERE cluster=$1", [network]),
-        one("SELECT COALESCE(sum(r.amount),0)::text AS n FROM consumer.market_receipts r JOIN consumer.market_pools p ON p.id=r.pool_id WHERE p.cluster=$1 AND r.kind='stake'", [network]),
-        one("SELECT COALESCE(sum(r.amount),0)::text AS n FROM consumer.market_parlay_receipts r JOIN consumer.market_parlays p ON p.id=r.parlay_id WHERE p.cluster=$1 AND r.kind IN ('ticket','fund')", [network]),
+        marketActivity(db, network),
+        relayerStatus(),
       ]);
-      const [allPools, allContests, relayer] = await Promise.all([chain.allPools(), chain.allContests(), relayerStatus()]);
-      const paidOut =
-        allPools.reduce((a, p) => a + BigInt(p.pool.paidOut), 0n) + allContests.reduce((a, k) => a + BigInt(k.contest.paidOut), 0n);
+      const [pools, contests] = await Promise.all([
+        chain.readPools([...activity.ordinaryPools]),
+        chain.readContests([...activity.confirmedParlays]),
+      ]);
+      const paidOut = pools.reduce((a, p) => a + BigInt(p?.paidOut ?? 0), 0n) +
+        contests.reduce((a, p) => a + BigInt(p?.paidOut ?? 0), 0n);
       const data: PublicStats = {
         cluster: network,
         asOf: new Date().toISOString(),
         wallets: Number(wallets),
         groups: Number(groups),
         publicGroups: Number(publicGroups),
-        pools: Number(pools),
-        livePools: Number(livePools),
-        parlays: Number(parlayCount),
-        stakes: Number(stakes),
-        tickets: Number(tickets),
-        volume: (BigInt(staked) + BigInt(ticketed)).toString(),
+        scope: "standard-pools-and-parlays",
+        pools: activity.ordinaryPools.size,
+        livePools: activity.excludedPools,
+        parlays: activity.confirmedParlays.size,
+        stakes: activity.stakes,
+        tickets: activity.tickets,
+        volume: activity.volume,
         paidOut: paidOut.toString(),
         liveMatches: Number(liveMatches),
         relayer,

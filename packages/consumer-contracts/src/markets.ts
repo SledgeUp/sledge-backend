@@ -412,12 +412,15 @@ export type ExploreFeed = {
   parlays: ExploreParlay[];
 };
 export type PublicStats = {
+  /** Ordinary confirmed pools and confirmed parlays; short-format pool activity is excluded. */
+  scope: "standard-pools-and-parlays";
   cluster: string;
   asOf: string;
   wallets: number;
   groups: number;
   publicGroups: number;
   pools: number;
+  /** Confirmed short-format pools excluded from activity totals. */
   livePools: number;
   parlays: number;
   stakes: number;

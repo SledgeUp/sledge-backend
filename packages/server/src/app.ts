@@ -95,6 +95,7 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
           },
           {
             jobSecret: env.CONSUMER_JOB_SECRET,
+            replayPoolsEnabled: env.SLEDGE_REPLAY_POOLS_ENABLED === "1",
             analytics: care.analytics,
             relayerMinSol: Number(env.RELAYER_MIN_SOL ?? 2),
             cricketDataKey: env.CRICKETDATA_API_KEY,

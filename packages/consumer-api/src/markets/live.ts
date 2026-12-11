@@ -48,6 +48,7 @@ export function solanaLive(opts: {
   chain: SolanaChain;
   network: "devnet" | "localnet";
   jobSecret?: string;
+  replayPoolsEnabled?: boolean;
   /** Builds pool summaries (chain-enriched) for the given market_pools ids. */
   poolSummaries: (db: Tx, ids: string[]) => Promise<Map<string, MarketPoolSummary>>;
 }) {
@@ -91,7 +92,7 @@ export function solanaLive(opts: {
         pool: r.pool_id ? pools.get(r.pool_id) ?? null : null,
       }));
       const current = list.filter((x) => x.status === "open" && Date.parse(x.closeAt) > Date.now()).at(-1) ?? null;
-      const upcoming = slots.find((s) => s.opensAt > t);
+      const upcoming = opts.replayPoolsEnabled ? slots.find((s) => s.opensAt > t) : undefined;
       return {
         ...state,
         id: m.id,
@@ -129,6 +130,7 @@ export function solanaLive(opts: {
     app.post("/internal/live/start", async (c) => {
       const header = c.req.header("authorization") ?? "";
       if (!opts.jobSecret || header !== "Bearer " + opts.jobSecret) fail("FORBIDDEN", "Not authorized.");
+      if (!opts.replayPoolsEnabled) fail("FORBIDDEN", "Replay pools are disabled.");
       const input = liveStartInput.parse(await c.req.json());
       const f = FIXTURES[input.fixture]!;
       const startedAt = input.startAt ? Math.floor(Date.parse(input.startAt) / 1000) : now();
@@ -159,7 +161,7 @@ export function solanaLive(opts: {
       const { f, slots } = slotsFor(m);
       const have = existing.get(m.id) ?? [];
       const { create, propose } = plan(slots, have, t);
-      for (const s of create) {
+      for (const s of opts.replayPoolsEnabled ? create : []) {
         try {
           await openPool(db, m, f.sport, s);
           done.push(`open ${m.id.slice(0, 8)}:${s.slot}`);

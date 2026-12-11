@@ -7,6 +7,7 @@
  *   CONSUMER_MIGRATION_DATABASE_URL=... API=https://<api> CONSUMER_JOB_SECRET=... pnpm keeper:schedule
  *   KEEPER_INTERVAL="10 seconds" ...   (default "5 seconds"; pg_cron accepts 1-59 seconds or cron syntax)
  *   ... pnpm keeper:schedule --stop    (removes the job)
+ *   ... pnpm keeper:schedule --stop-replays (keeps settlement running)
  *   ... pnpm keeper:schedule --replays (also restarts the cricket and football replay rooms
  *       every hour, so a live room is always open on Explore)
  */
@@ -27,16 +28,18 @@ if (!url)
     "CONSUMER_MIGRATION_DATABASE_URL (database owner) is required.",
   );
 const stop = process.argv.includes("--stop");
+const stopReplays = process.argv.includes("--stop-replays");
 const db = postgres(url);
 try {
-  for (const name of [JOB, CLEANUP, ...REPLAYS.map((r) => r.job)]) {
-    await db
-      .query("SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname = $1", [
-        name,
-      ])
-      .catch(() => undefined);
+  const names = stopReplays ? REPLAYS.map((r) => r.job) : [JOB, CLEANUP, ...REPLAYS.map((r) => r.job)];
+  for (const name of names) {
+    const removal = db.query("SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname = $1", [name]);
+    if (stopReplays) await removal;
+    else await removal.catch(() => undefined);
   }
-  if (stop) {
+  if (stopReplays) {
+    console.log("Replay restart jobs removed. Settlement keeper is still scheduled.");
+  } else if (stop) {
     console.log(`Removed ${JOB}.`);
   } else {
     const api = new URL(process.env.API ?? "").origin;

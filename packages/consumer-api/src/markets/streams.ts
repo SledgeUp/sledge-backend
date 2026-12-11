@@ -91,7 +91,7 @@ const SELECT_STREAM = `SELECT s.*, g.name AS group_name, g.visibility, u.display
 
 const identityOf = (userId: string) => `u:${userId}`;
 
-export function solanaStreams(opts: { livekit: LiveKitPort; chain: StreamChain }) {
+export function solanaStreams(opts: { livekit: LiveKitPort; chain: StreamChain; replayPoolsEnabled?: boolean }) {
   const { livekit, chain } = opts;
   const guestLimit = new Map<string, { count: number; reset: number }>();
   const viewerCache = new Map<string, { at: number; n: number }>();
@@ -209,6 +209,7 @@ export function solanaStreams(opts: { livekit: LiveKitPort; chain: StreamChain }
       const actor = actorOf(c);
       const groupId = c.req.param("groupId");
       const input = streamStartInput.parse(await c.req.json());
+      if (!opts.replayPoolsEnabled && /^replay\b/i.test(input.title.trim())) fail("FORBIDDEN", "Replay streams are disabled.");
       const { id, room } = await db.transaction(async (tx) => {
         await socialAccess.authorize(tx, actor, "market.publish", groupId);
         await socialAccess.authorizeWallet(tx, actor, { namespace: "solana", network: chain.network, address: input.wallet.address });
@@ -313,6 +314,7 @@ export function solanaStreams(opts: { livekit: LiveKitPort; chain: StreamChain }
       const input = streamBetInput.parse(await c.req.json());
       const s = await streamRow(db, c.req.param("id"));
       if (s.host_id !== actor.userId) fail("FORBIDDEN", "Only the host can fire bets.");
+      if (!opts.replayPoolsEnabled && /^replay\b/i.test(s.title.trim())) fail("FORBIDDEN", "Replay pools are disabled.");
       if (s.status !== "live") fail("CONFLICT", "This stream has ended.");
       const closeAt = Math.floor(Date.now() / 1000) + input.closeInSeconds;
       const poolId = randomUUID();
