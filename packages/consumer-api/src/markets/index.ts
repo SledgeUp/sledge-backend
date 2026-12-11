@@ -45,6 +45,7 @@ import { marketActivity } from "./stats";
 import { ruleMatchId } from "../resolution/rules";
 import { solanaOperations, type OperationRow } from "./operations";
 import { poolEntitlement, solanaSettlements } from "./settlements";
+import { solanaOpsDesk, type OpsDeskOptions } from "./opsdesk";
 import { checkEffect } from "./effects";
 
 export type { SolanaMarketsConfig } from "./solana/chain";
@@ -89,6 +90,11 @@ export function solanaMarkets(
     operatorIds?: readonly string[];
     disputeTimeoutHours?: number;
     oracle?: OracleAttester;
+    /** Shown in keeper health and alerts. */
+    deployment?: OpsDeskOptions["deployment"];
+    keeperIntervalSeconds?: number;
+    /** Discord-style webhook for keeper alerts (team channel). */
+    alertWebhookUrl?: string;
   } = {},
 ) {
   const chain = solanaChain(config);
@@ -120,7 +126,25 @@ export function solanaMarkets(
   });
   const ops = solanaOperations({ chain, network });
   const settlements = solanaSettlements({ chain, network });
-  const parlays = solanaParlays({ chain, network, appOrigin: config.appOrigin, resolution, ops, settlements });
+  const opsdesk = solanaOpsDesk({
+    chain,
+    network,
+    settlements,
+    relayerStatus: () => relayerStatus(),
+    options: {
+      operatorIds: options.operatorIds,
+      disputeTimeoutHours: options.disputeTimeoutHours,
+      deployment: options.deployment,
+      intervalSeconds: options.keeperIntervalSeconds,
+      alertWebhookUrl: options.alertWebhookUrl,
+    },
+  });
+  // Set when mounted, so callbacks without a request database (stream pools) can check pauses.
+  let mountedDb: Database | null = null;
+  const parlays = solanaParlays({
+    chain, network, appOrigin: config.appOrigin, resolution, ops, settlements,
+    assertEntriesOpen: (db) => opsdesk.assertEntriesOpen(db),
+  });
   const live = solanaLive({ chain, network, jobSecret: options.jobSecret, replayPoolsEnabled: options.replayPoolsEnabled, poolSummaries });
   const liveScores = cricketDataScores({ apiKey: options.cricketDataKey });
   // Group live streams need LiveKit; without it the routes are simply not mounted.
@@ -137,6 +161,7 @@ export function solanaMarkets(
               p ? { settlement: p.settlement, outcome: p.outcome, yesTotal: p.yesTotal, noTotal: p.noTotal, feeBps: p.feeBps } : null,
             ),
           createPool: async ({ creator, question, groupId, closeAt }) => {
+            if (mountedDb) await opsdesk.assertEntriesOpen(mountedDb);
             const key = new PublicKey(creator);
             const nonce = newNonce();
             const ix = await chain.createPool({
@@ -376,6 +401,7 @@ export function solanaMarkets(
   }
 
   function mount(app: Hono<Env>, db: Database) {
+    mountedDb = db;
     app.get("/markets/config", (c) =>
       c.json({
         ok: true,
@@ -415,6 +441,7 @@ export function solanaMarkets(
       const actor = actorOf(c);
       const groupId = c.req.param("groupId");
       const input = marketPoolInput.parse(await c.req.json());
+      await opsdesk.assertEntriesOpen(db);
       let closeAt = Math.floor(Date.parse(input.closeAt) / 1000);
       let { question, criteria, source, category, matchRef } = input;
       // Auto-resolve: the fixture or team is checked against the provider, the pool closes no later
@@ -512,6 +539,7 @@ export function solanaMarkets(
     app.post("/pools/:id/stake", async (c) => {
       const actor = actorOf(c);
       const input = marketStakeInput.parse(await c.req.json());
+      await opsdesk.assertEntriesOpen(db);
       const row = await db.transaction(async (tx) => {
         const r = await poolRow(tx, c.req.param("id"));
         await socialAccess.authorize(tx, actor, "market.commit", r.group_id);
@@ -664,6 +692,7 @@ export function solanaMarkets(
 
     ops.mount(app, db);
     settlements.mount(app, db);
+    opsdesk.mount(app, db);
     parlays.mount(app, db);
     live.mount(app, db);
     streams?.mount(app, db);
@@ -807,5 +836,42 @@ export function solanaMarkets(
   const liveTick = (db: Database) => live.tick(db);
 
   const resolutionTick = (db: Database) => resolution.tick(db);
-  return { mount, keeper, liveTick, resolutionTick, relayerStatus, chain };
+
+  /**
+   * The job drain: live rooms first (a micro-pool opens or is proposed before the keeper settles),
+   * then receipts and payouts, then the resolver (leased, at most one at a time). Every run is
+   * logged for keeper health, and alerts go out on a state change.
+   */
+  async function drain(db: Database) {
+    const startedAt = new Date();
+    let live: Awaited<ReturnType<typeof liveTick>> | null = null;
+    let solana: Awaited<ReturnType<typeof keeper>> | null = null;
+    let resolutionResult: Awaited<ReturnType<typeof resolutionTick>> | null = null;
+    let error: unknown = null;
+    try {
+      live = await liveTick(db);
+      solana = await keeper(25, db);
+      resolutionResult = await resolutionTick(db);
+    } catch (e) {
+      error = e;
+    }
+    await opsdesk
+      .recordRun(db, {
+        startedAt,
+        ok: !error,
+        error: error ? (error instanceof Error ? error.message : String(error)) : undefined,
+        live,
+        keeper: solana,
+        resolution: resolutionResult,
+      })
+      .catch((e) => console.warn("Keeper run log failed", e instanceof Error ? e.message : e));
+    if (error) throw error;
+    return { live, solana, resolution: resolutionResult };
+  }
+
+  return {
+    mount, keeper, liveTick, resolutionTick, drain, relayerStatus, chain,
+    /** Blinks and other entry points outside these routes. */
+    assertEntriesOpen: (db: Database) => opsdesk.assertEntriesOpen(db),
+  };
 }

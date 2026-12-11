@@ -634,6 +634,17 @@ export function solanaChain(config: SolanaMarketsConfig) {
     async signatureStatuses(signatures: string[]) {
       return (await connection.getSignatureStatuses(signatures, { searchTransactionHistory: true })).value;
     },
+    /** Recent successful signatures that touched an account, newest first. */
+    async signaturesFor(address: string, limit = 20): Promise<string[]> {
+      const rows = await connection.getSignaturesForAddress(new PublicKey(address), { limit }, "confirmed");
+      return rows.filter((r) => !r.err).map((r) => r.signature);
+    },
+    async readPosition(address: string): Promise<ChainPosition | null> {
+      const a = await program.account.position.fetchNullable(new PublicKey(address));
+      return a
+        ? { address, owner: a.owner.toBase58(), side: variant(a.side) === ("yes" as never) ? "yes" : "no", stake: a.stake.toString(), rentPayer: a.rentPayer.toBase58() }
+        : null;
+    },
     async getTransaction(signature: string) {
       return connection.getTransaction(signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
     },

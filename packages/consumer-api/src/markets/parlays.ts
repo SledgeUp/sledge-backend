@@ -93,8 +93,11 @@ export function solanaParlays(opts: {
   resolution?: Pick<ResolutionService, "recordObjection">;
   ops: SolanaOperations;
   settlements?: SolanaSettlements;
+  /** Throws ENTRIES_PAUSED while the network is paused for new entries. */
+  assertEntriesOpen?: (db: Database) => Promise<void>;
 }) {
   const { chain, network, ops } = opts;
+  const entriesOpen = (db: Database) => opts.assertEntriesOpen?.(db);
   const actorOf = (c: { get: (k: "actor") => Principal | null }) => c.get("actor") ?? fail("AUTH_REQUIRED", "Sign in to continue.");
   const wallet = (tx: Tx, actor: Principal, address: string) =>
     socialAccess.authorizeWallet(tx, actor, { namespace: "solana", network, address });
@@ -365,6 +368,7 @@ export function solanaParlays(opts: {
       const actor = actorOf(c);
       const groupId = c.req.param("groupId");
       const input = marketParlayInput.parse(await c.req.json());
+      await entriesOpen(db);
       const closeAt = Math.floor(Date.parse(input.closeAt) / 1000);
       if (closeAt < Date.now() / 1000 + 60) fail("INVALID_INPUT", "Close time must be at least a minute away.");
       const creator = new PublicKey(input.wallet.address);
@@ -456,6 +460,7 @@ export function solanaParlays(opts: {
       const id = z.string().uuid().parse(c.req.param("id"));
       const input = sharedParlayFunding.parse(await c.req.json());
       if (input.wallet.network !== network) fail("INVALID_INPUT", "Switch to this parlay's network.");
+      await entriesOpen(db);
       const launch = await db.transaction(async tx => {
         const { draft, workspace } = await readWorkspace(tx, actor, id);
         if (draft.ownerId !== actor.userId) fail("FORBIDDEN", "The slip creator funds the first share.");
@@ -499,6 +504,7 @@ export function solanaParlays(opts: {
     app.post("/parlays/:id/tickets", async (c) => {
       const actor = actorOf(c);
       const input = parlayTicketInput.parse(await c.req.json());
+      await entriesOpen(db);
       const leader = input.wallet.address;
       const { row, coWallets } = await db.transaction(async (tx) => {
         const r = await parlayRow(tx, c.req.param("id"));
@@ -543,6 +549,7 @@ export function solanaParlays(opts: {
     app.post("/parlays/:id/tickets/:entry/fund", async (c) => {
       const actor = actorOf(c);
       const input = marketWalletInput.parse(await c.req.json());
+      await entriesOpen(db);
       const row = await db.transaction(async (tx) => {
         const r = await parlayRow(tx, c.req.param("id"));
         await socialAccess.authorize(tx, actor, "market.commit", r.group_id);
