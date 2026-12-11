@@ -1,3 +1,4 @@
+import { matchdayMigration } from "./db/matchday-migrations";
 import { sharedParlayMigration } from "./db/shared-parlay-migrations";
 import { createHash } from "node:crypto";
 import type { Database } from "./db";
@@ -21,6 +22,7 @@ export const migrationManifest: readonly { id: string; sql: string }[] = [
   ...resolutionMigrations,
   ...accountMigrations,
   sharedParlayMigration,
+  matchdayMigration,
 ];
 export async function migrate(db: Database) {
   await db.transaction(async (tx) => {

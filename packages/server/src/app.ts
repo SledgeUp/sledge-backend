@@ -150,6 +150,7 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
       db: database,
       practiceEnabled: sandbox,
       care,
+      matchdayFootballToken: env.FOOTBALL_DATA_TOKEN,
       // B's write guard compares the Origin header with the frontend's exact origin.
       origin: frontend,
       authenticate: async () => (token ? verify(token) : null),
