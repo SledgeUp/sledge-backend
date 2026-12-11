@@ -717,7 +717,7 @@ export function solanaParlays(opts: {
    * Permissionless cranks: finalize proposed or expired parlays, score every locked ticket,
    * settle fees or the sponsor refund, pay every funded owner, then sweep rounding.
    */
-  async function keeper(limit: number, db?: Database) {
+  async function keeper(limit: number, db?: Database, known?: Set<string> | null) {
     const now = Math.floor(Date.now() / 1000);
     const done: string[] = [];
     const failed: string[] = [];
@@ -735,6 +735,7 @@ export function solanaParlays(opts: {
     const treasury = await chain.treasury();
     for (const { address, contest } of await chain.allContests()) {
       if (budget <= 0) break;
+      if (known && !known.has(address)) continue;
       const key = new PublicKey(address);
       const creator = new PublicKey(contest.creator);
       const reread = async () => (await chain.readContests([address]))[0] ?? c;

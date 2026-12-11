@@ -788,7 +788,11 @@ export function solanaMarkets(
     }
     const treasury = await chain.treasury();
     const finals: SettledPool[] = [];
+    // Each deployment cranks only the markets in its own database, so a staging and a production
+    // keeper on the same program never settle (and miss the ledger records of) each other's markets.
+    const known = db ? await knownAddresses(db, "market_pools") : null;
     for (const { address, pool } of await chain.allPools()) {
+      if (known && !known.has(address)) continue;
       if (budget <= 0) break;
       const key = new PublicKey(address);
       let p = pool;
@@ -825,11 +829,16 @@ export function solanaMarkets(
     // Result cards for pools that were announced in a group chat (never blocks the cranks).
     if (db) await announceSettled(db, finals).catch((e) => console.warn("Chat result cards failed", e instanceof Error ? e.message : e));
     // Parlays get their own budget so a busy pool list can't starve them.
-    const contests = await parlays.keeper(limit, db);
+    const contests = await parlays.keeper(limit, db, db ? await knownAddresses(db, "market_parlays") : null);
     if (db) await settlements.verifyPaid(db).catch((e) => failed.push(`verify payouts: ${e instanceof Error ? e.message.slice(0, 100) : String(e)}`));
     const relayer = await relayerStatus().catch(() => null);
     if (relayer?.low) console.warn(`Sledge relayer ${relayer.address} is low on SOL: ${relayer.sol}`);
     return { done: [...done, ...contests.done], failed: [...failed, ...contests.failed], relayerLow: relayer?.low ?? null };
+  }
+
+  async function knownAddresses(db: Tx, table: "market_pools" | "market_parlays") {
+    const rows = (await db.query<{ address: string }>(`SELECT address FROM consumer.${table} WHERE cluster=$1 AND program_id=$2`, [network, chain.programId])).rows;
+    return new Set(rows.map((r) => r.address));
   }
 
   /** Live rooms: open the next micro-pools and propose finished ones (needs the database). */
