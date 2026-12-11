@@ -511,7 +511,7 @@ export function resolutionService(deps: {
   // ------------------------------------------------------------------ operators
   const requireOperator = (userId: string) => {
     if (!isOperator(userId))
-      fail("FORBIDDEN", "Platform operator access is required.");
+      fail("FORBIDDEN", "Platform operator access is required.", { reason: "OPERATOR_ONLY" });
   };
 
   async function disputes(db: Database, userId: string): Promise<OpsDispute[]> {

@@ -1,3 +1,4 @@
+import type { PreparedTransactionMeta } from "./operations";
 import { z } from "zod";
 import { solanaAccountRef } from "./accounts";
 import { poolResolutionInput, type MarketResolution, type ResolutionEvent } from "./resolution";
@@ -115,7 +116,8 @@ export type MarketPoolSummary = Pick<
   | "createdAt"
 >;
 /** A transaction the Sledge relayer already signed as fee payer; the wallet adds its signature. */
-export type MarketPrepared = { transaction: string; address: string; faucet: boolean };
+/** A relayer-signed transaction for the wallet, with the operation that tracks it (see operations.ts). */
+export type MarketPrepared = { transaction: string; address: string; faucet: boolean } & PreparedTransactionMeta;
 export type MarketReceipt = {
   id: string;
   poolId: string;

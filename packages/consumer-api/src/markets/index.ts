@@ -39,10 +39,13 @@ import { ownedMarketReceipts, poolStakeHistory } from "./receipts";
 import { recordConsumerFact, type AnalyticsOptions } from "../analytics";
 import { footballData } from "../resolution/football-data";
 import { resolutionService, type OracleAttester } from "../resolution/service";
-import { checkFundingAllowed, reserveFunding } from "../account";
+import { checkFundingAllowed } from "../account";
 import { accountPortfolio, accountTransactions } from "./account-portfolio";
 import { marketActivity } from "./stats";
 import { ruleMatchId } from "../resolution/rules";
+import { solanaOperations, type OperationRow } from "./operations";
+import { poolEntitlement, solanaSettlements } from "./settlements";
+import { checkEffect } from "./effects";
 
 export type { SolanaMarketsConfig } from "./solana/chain";
 type Env = { Variables: { actor: Principal | null } };
@@ -115,7 +118,9 @@ export function solanaMarkets(
     disputeTimeoutHours: options.disputeTimeoutHours,
     operatorIds: options.operatorIds,
   });
-  const parlays = solanaParlays({ chain, network, appOrigin: config.appOrigin, resolution });
+  const ops = solanaOperations({ chain, network });
+  const settlements = solanaSettlements({ chain, network });
+  const parlays = solanaParlays({ chain, network, appOrigin: config.appOrigin, resolution, ops, settlements });
   const live = solanaLive({ chain, network, jobSecret: options.jobSecret, replayPoolsEnabled: options.replayPoolsEnabled, poolSummaries });
   const liveScores = cricketDataScores({ apiKey: options.cricketDataKey });
   // Group live streams need LiveKit; without it the routes are simply not mounted.
@@ -268,69 +273,105 @@ export function solanaMarkets(
     };
   }
 
-  async function record(
-    db: Database,
-    actor: Principal,
-    row: PoolRow,
-    input: { signature: string; wallet: string; kind: "create" | "stake" | "propose" | "object"; reason?: string | null },
-  ) {
-    if (!(await chain.verifyTx(input.signature, input.wallet, row.address)))
-      fail("INVALID_INPUT", "That transaction is not confirmed for this pool and wallet.");
-    let side: "yes" | "no" | null = null;
-    let amount: string | null = null;
-    if (input.kind === "stake") {
-      // Read what actually happened from the program's Staked event, never from the client.
-      const tx = await chain.connection.getTransaction(input.signature, {
-        commitment: "confirmed",
-        maxSupportedTransactionVersion: 0,
-      });
-      const parser = new EventParser(chain.program.programId, chain.program.coder);
-      for (const ev of parser.parseLogs(tx?.meta?.logMessages ?? [])) {
-        if (ev.name !== "staked") continue;
-        const d = ev.data as { pool: PublicKey; owner: PublicKey; side: object; amount: { toString(): string } };
-        if (d.pool.toBase58() !== row.address || d.owner.toBase58() !== input.wallet) continue;
-        side = Object.keys(d.side)[0] === "yes" ? "yes" : "no";
-        amount = d.amount.toString();
-      }
-      if (!side) fail("INVALID_INPUT", "No stake by this wallet was found in that transaction.");
-    }
-    await db.transaction(async (tx) => {
-      await socialAccess.authorize(tx, actor, "group.read", row.group_id);
-      await wallet(tx, actor, input.wallet);
-      const inserted=await tx.query(
+  type PoolReceipt = {
+    wallet: string;
+    kind: "create" | "stake" | "propose" | "object";
+    side: "yes" | "no" | null;
+    amount: string | null;
+    signature: string;
+    reason?: string | null;
+  };
+  /**
+   * Stores a checked receipt once (keyed by signature) and runs its side effects only on the
+   * first insert. Used by the receipt route and by tracked operations (sync and the reconciler).
+   */
+  async function storePoolReceipt(tx: Tx, userId: string, row: PoolRow, input: PoolReceipt): Promise<string> {
+    const inserted = (
+      await tx.query<{ id: string }>(
         `INSERT INTO consumer.market_receipts(id,pool_id,user_id,wallet,kind,side,amount,signature) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(signature) DO NOTHING RETURNING id`,
-        [randomUUID(), row.id, actor.userId, input.wallet, input.kind, side, amount, input.signature],
+        [randomUUID(), row.id, userId, input.wallet, input.kind, input.side, input.amount, input.signature],
+      )
+    ).rows[0];
+    if (!inserted)
+      return (await tx.query<{ id: string }>("SELECT id FROM consumer.market_receipts WHERE signature=$1", [input.signature])).rows[0]!.id;
+    if (input.kind === "object" && !row.stream_id) {
+      const who = (await tx.query<{ display_name: string }>("SELECT display_name FROM consumer.users WHERE id=$1", [userId])).rows[0];
+      await resolution.recordObjection(tx, { poolId: row.id, groupId: row.group_id, roomId: row.room_id }, userId, who?.display_name ?? "A member", input.reason ?? null, input.signature);
+    }
+    if (input.kind === "stake" && network === "devnet")
+      await recordConsumerFact(tx, options.analytics, { userId, groupId: row.group_id, event: "native_entry_confirmed", factKey: "solana:stake:" + input.signature, provenance: "authoritative", mode: "native" });
+    if (input.kind === "create") {
+      await tx.query(
+        `UPDATE consumer.market_pools SET confirmed_at=COALESCE(confirmed_at,now()), create_signature=COALESCE(create_signature,$2) WHERE id=$1`,
+        [row.id, input.signature],
       );
-      if (inserted.rows.length && input.kind === "object" && !row.stream_id) {
-        const who = (await tx.query<{ display_name: string }>("SELECT display_name FROM consumer.users WHERE id=$1", [actor.userId])).rows[0];
-        await resolution.recordObjection(tx, { poolId: row.id, groupId: row.group_id, roomId: row.room_id }, actor.userId, who?.display_name ?? "A member", input.reason ?? null, input.signature);
-      }
-      if(inserted.rows.length&&input.kind==="stake"&&network==="devnet")
-        await recordConsumerFact(tx,options.analytics,{userId:actor.userId,groupId:row.group_id,event:"native_entry_confirmed",factKey:"solana:stake:"+input.signature,provenance:"authoritative",mode:"native"});
-      if (input.kind === "create") {
-        await tx.query(
-          `UPDATE consumer.market_pools SET confirmed_at=COALESCE(confirmed_at,now()), create_signature=COALESCE(create_signature,$2) WHERE id=$1`,
-          [row.id, input.signature],
-        );
-        // Announce the new pool in the group chat (stream bets live in the stream; live-room
-        // micro-pools would flood the public Sledge Live group).
-        if (!row.stream_id && row.group_id !== LIVE_GROUP_ID)
-          await postCard(tx, {
-            groupId: row.group_id,
-            roomId: row.room_id,
+      // Announce the new pool in the group chat (stream bets live in the stream; live-room
+      // micro-pools would flood the public Sledge Live group).
+      if (!row.stream_id && row.group_id !== LIVE_GROUP_ID)
+        await postCard(tx, {
+          groupId: row.group_id,
+          roomId: row.room_id,
+          kind: "pool",
+          refId: row.id,
+          embed: {
             kind: "pool",
-            refId: row.id,
-            embed: {
-              kind: "pool",
-              question: row.question,
-              category: row.category,
-              closeAt: row.close_at.toISOString(),
-              address: row.address,
-              creatorName: row.creator_name,
-              poolKind: row.kind,
-            },
-          });
-      }
+            question: row.question,
+            category: row.category,
+            closeAt: row.close_at.toISOString(),
+            address: row.address,
+            creatorName: row.creator_name,
+            poolKind: row.kind,
+          },
+        });
+    }
+    return inserted.id;
+  }
+
+  const POOL_KINDS = { "pool.create": "create", "pool.stake": "stake", "pool.propose": "propose", "pool.object": "object" } as const;
+  for (const [action, kind] of Object.entries(POOL_KINDS) as [keyof typeof POOL_KINDS, PoolReceipt["kind"]][])
+    ops.register(action, async (tx, op: OperationRow) =>
+      storePoolReceipt(tx, op.user_id, await poolRow(tx, op.resource_id), {
+        wallet: op.wallet, kind, side: op.side, amount: op.amount, signature: op.signature!, reason: op.note,
+      }),
+    );
+
+  /**
+   * POST /pools/:id/receipts. A tracked operation is synced (and checked) by the operations
+   * module; an untracked transaction (prepared before tracking, or elsewhere) gets the same effect
+   * check here before anything is stored.
+   */
+  async function record(db: Database, actor: Principal, row: PoolRow, input: Omit<PoolReceipt, "side" | "amount">) {
+    const notConfirmed = () => fail("INVALID_INPUT", "That transaction is not confirmed for this pool and wallet.", { reason: "TX_NOT_CONFIRMED" });
+    const mismatch = () => fail("INVALID_INPUT", "That transaction doesn't match this receipt.", { reason: "TX_EFFECT_MISMATCH" });
+    const op = await ops.bySignature(db, input.signature);
+    if (op) {
+      if (op.user_id !== actor.userId || op.resource_id !== row.id || op.wallet !== input.wallet || POOL_KINDS[op.action as keyof typeof POOL_KINDS] !== input.kind)
+        return notConfirmed();
+      if (input.kind === "object" && input.reason && !op.note)
+        await db.query("UPDATE consumer.chain_transactions SET note=$2 WHERE id=$1 AND note IS NULL", [op.id, input.reason]);
+      const after = await ops.sync(db, { ...op, note: op.note ?? input.reason ?? null });
+      if (after.status === "recorded") return;
+      return after.status === "mismatch" ? mismatch() : notConfirmed();
+    }
+    const tx = await chain.getTransaction(input.signature);
+    if (!tx || tx.meta?.err) return notConfirmed();
+    const effect = checkEffect(chain.program, tx, {
+      action: `pool.${input.kind}`,
+      wallet: input.wallet,
+      market: row.address,
+      vault: input.kind === "stake" ? chain.pda.vault(new PublicKey(row.address)).toBase58() : null,
+      amount: null,
+      side: null,
+    });
+    if (!effect.ok) return mismatch();
+    await db.transaction(async (t) => {
+      await socialAccess.authorize(t, actor, "group.read", row.group_id);
+      await wallet(t, actor, input.wallet);
+      await storePoolReceipt(t, actor.userId, row, {
+        ...input,
+        side: effect.side,
+        amount: effect.amount === null ? null : effect.amount.toString(),
+      });
     });
   }
 
@@ -433,7 +474,12 @@ export function solanaMarkets(
         maxStake: BigInt(input.maxStake),
         matchId: rule ? ruleMatchId(rule) : 0n,
       });
-      const prepared: MarketPrepared & { id: string } = { id, address, transaction: await chain.sponsored([ix]), faucet: false };
+      const { transaction, meta } = await ops.prepare(
+        db,
+        { actor, action: "pool.create", resourceKind: "pool", resourceId: id, market: address, rules: "pool:v1", wallet: input.wallet.address },
+        [ix],
+      );
+      const prepared: MarketPrepared & { id: string } = { id, address, transaction, faucet: false, ...meta };
       return c.json({ ok: true, data: prepared });
     });
 
@@ -475,11 +521,17 @@ export function solanaMarkets(
       });
       const owner = new PublicKey(input.wallet.address);
       const amount = BigInt(input.amount);
+      const spec = {
+        actor, action: "pool.stake", resourceKind: "pool", resourceId: row.id, market: row.address, rules: "pool:v1",
+        wallet: input.wallet.address, amount, side: input.side, reserve: amount,
+      } as const;
+      // Before the faucet grant: a waiting stake on this side must not cost another top-up.
+      await ops.assertNoPending(db, spec);
       await checkFundingAllowed(db, actor, amount);
       const topUp = await grantTopUp(db, chain, network, owner, amount);
       const ix = await chain.stake(new PublicKey(row.address), owner, input.side === "yes" ? 0 : 1, amount);
-      const prepared: MarketPrepared = { address: row.address, transaction: await chain.sponsored([...topUp, ix]), faucet: topUp.length > 0 };
-      await reserveFunding(db, actor, amount, prepared.transaction);
+      const { transaction, meta } = await ops.prepare(db, spec, [...topUp, ix]);
+      const prepared: MarketPrepared = { address: row.address, transaction, faucet: topUp.length > 0, ...meta };
       return c.json({ ok: true, data: prepared });
     });
 
@@ -493,14 +545,22 @@ export function solanaMarkets(
         return r;
       });
       const [p] = await chain.readPools([row.address]);
-      if (!p || p.resolver !== input.wallet.address) fail("FORBIDDEN", "Only the pool's resolver can propose the result.");
+      if (!p || p.resolver !== input.wallet.address) fail("FORBIDDEN", "Only the pool's resolver can propose the result.", { reason: "RESOLVER_ONLY" });
       const ix = await chain.propose(new PublicKey(row.address), new PublicKey(input.wallet.address), input.outcome);
-      return c.json({ ok: true, data: { address: row.address, transaction: await chain.sponsored([ix]), faucet: false } });
+      const { transaction, meta } = await ops.prepare(
+        db,
+        { actor, action: "pool.propose", resourceKind: "pool", resourceId: row.id, market: row.address, rules: "pool:v1", wallet: input.wallet.address },
+        [ix],
+      );
+      const prepared: MarketPrepared = { address: row.address, transaction, faucet: false, ...meta };
+      return c.json({ ok: true, data: prepared });
     });
 
     app.post("/pools/:id/object", async (c) => {
       const actor = actorOf(c);
-      const input = marketWalletInput.parse(await c.req.json());
+      const raw = await c.req.json();
+      const input = marketWalletInput.parse(raw);
+      const reason = typeof raw?.reason === "string" ? raw.reason.slice(0, 300) : null;
       const row = await db.transaction(async (tx) => {
         const r = await poolRow(tx, c.req.param("id"));
         await socialAccess.authorize(tx, actor, "market.commit", r.group_id);
@@ -511,7 +571,16 @@ export function solanaMarkets(
       const mine = positions.find((pos) => pos.owner === input.wallet.address && BigInt(pos.stake) > 0n);
       if (!mine) fail("FORBIDDEN", "Only people who staked can object.");
       const ix = await chain.object(new PublicKey(row.address), new PublicKey(input.wallet.address), mine!.side === "yes" ? 0 : 1);
-      return c.json({ ok: true, data: { address: row.address, transaction: await chain.sponsored([ix]), faucet: false } });
+      const { transaction, meta } = await ops.prepare(
+        db,
+        {
+          actor, action: "pool.object", resourceKind: "pool", resourceId: row.id, market: row.address, rules: "pool:v1",
+          wallet: input.wallet.address, note: reason,
+        },
+        [ix],
+      );
+      const prepared: MarketPrepared = { address: row.address, transaction, faucet: false, ...meta };
+      return c.json({ ok: true, data: prepared });
     });
 
     app.post("/pools/:id/receipts", async (c) => {
@@ -593,6 +662,8 @@ export function solanaMarkets(
       return c.json({ ok: true, data });
     });
 
+    ops.mount(app, db);
+    settlements.mount(app, db);
     parlays.mount(app, db);
     live.mount(app, db);
     streams?.mount(app, db);
@@ -680,6 +751,12 @@ export function solanaMarkets(
         failed.push(`${label}: ${e instanceof Error ? e.message.slice(0, 100) : String(e)}`);
       }
     };
+    // Receipts first: they are what people are waiting to see after paying.
+    if (db) {
+      const r = await ops.reconcile(db).catch((e) => ({ checked: 0, final: 0, failed: [`reconcile: ${e instanceof Error ? e.message.slice(0, 100) : String(e)}`] }));
+      if (r.final) done.push(`receipts ${r.final}/${r.checked}`);
+      failed.push(...r.failed);
+    }
     const treasury = await chain.treasury();
     const finals: SettledPool[] = [];
     for (const { address, pool } of await chain.allPools()) {
@@ -695,18 +772,32 @@ export function solanaMarkets(
         finals.push({ address, outcome: p.outcome, yesTotal: p.yesTotal, noTotal: p.noTotal, yesPeople: p.yesPeople, noPeople: p.noPeople });
       if (p.status !== "final" || p.swept) continue;
       const positions = await chain.readPositions(address);
+      // Pools created outside Sledge's database (scripts, other deployments) get no ledger record.
+      const poolId = db && positions.length
+        ? ((await db.query<{ id: string }>("SELECT id FROM consumer.market_pools WHERE address=$1", [address])).rows[0]?.id ?? null)
+        : null;
       for (const pos of positions) {
         if (budget-- <= 0) break;
-        await run(`claim ${pos.address}`, async () => [
-          await chain.claim(key, new PublicKey(pos.owner), pos.side === "yes" ? 0 : 1, new PublicKey(pos.rentPayer)),
-        ]);
+        const owed = poolEntitlement(p, pos);
+        const entitlement = poolId
+          ? { resourceKind: "pool" as const, resourceId: poolId, market: address, rules: "pool:v1", position: pos.address, memberIndex: null, side: pos.side, recipient: pos.owner, ...owed }
+          : null;
+        try {
+          await settlements.payout(db, entitlement, async () =>
+            chain.send([await chain.claim(key, new PublicKey(pos.owner), pos.side === "yes" ? 0 : 1, new PublicKey(pos.rentPayer))]),
+          );
+          done.push(`claim ${pos.address}`);
+        } catch (e) {
+          failed.push(`claim ${pos.address}: ${e instanceof Error ? e.message.slice(0, 100) : String(e)}`);
+        }
       }
       if (positions.length === 0 && budget-- > 0) await run(`sweep ${address}`, async () => [await chain.sweep(key, treasury)]);
     }
     // Result cards for pools that were announced in a group chat (never blocks the cranks).
     if (db) await announceSettled(db, finals).catch((e) => console.warn("Chat result cards failed", e instanceof Error ? e.message : e));
     // Parlays get their own budget so a busy pool list can't starve them.
-    const contests = await parlays.keeper(limit);
+    const contests = await parlays.keeper(limit, db);
+    if (db) await settlements.verifyPaid(db).catch((e) => failed.push(`verify payouts: ${e instanceof Error ? e.message.slice(0, 100) : String(e)}`));
     const relayer = await relayerStatus().catch(() => null);
     if (relayer?.low) console.warn(`Sledge relayer ${relayer.address} is low on SOL: ${relayer.sol}`);
     return { done: [...done, ...contests.done], failed: [...failed, ...contests.failed], relayerLow: relayer?.low ?? null };

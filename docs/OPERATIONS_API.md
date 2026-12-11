@@ -57,11 +57,15 @@ All three routes are available only to the user who prepared the operation; anyo
 
 | route | returns | notes |
 |---|---|---|
-| `GET /transactions/:operationId` | `ChainTransaction` | Reads the stored row. On Solana, the signature is also accepted in place of the operation id. |
+| `GET /transactions/:operationId` | `ChainTransaction` | Reads the stored row, and checks the chain first once `checkAfter` has passed, so polling makes progress. On Solana, the signature is also accepted in place of the operation id. |
 | `POST /transactions/:operationId/sync` | `ChainTransaction` | Checks the chain now and records the receipt if it is confirmed. Idempotent; concurrent calls settle on one result. |
 | `GET /transactions?open=1` | `ChainTransaction[]` | The caller's `prepared`, `submitted` and `confirmed` operations from the last 24 hours. |
 
 `POST /pools/:id/receipts` and `POST /parlays/:id/receipts` keep working, now with the same effect checks. Existing receipts keep their wallet and network ownership.
+
+**Objection reasons.** `POST /pools/:id/object` and `POST /parlays/:id/object` accept an optional `reason` (up to 300 characters) when preparing, so the reason is kept even if the receipt is recovered by the server. Sending `reason` on the receipt call still works.
+
+**Not tracked.** Blink stakes (no Sledge session) and stream quick-bet pool creation don't create operations. Their receipts still pass the effect checks below.
 
 ### One pending operation per action (`PREVIOUS_PENDING`)
 
@@ -225,7 +229,14 @@ Error responses keep the shape `{ ok: false, error: { code, message, reason?, de
 | `/ops/*` | Operators. |
 | Prepare, fund and approve | A signed-in member, with a wallet linked to their own account on that network. Each owner signs only their own share. |
 
-## 8. Implementation order (Engineer A)
+## 8. Deploying
+
+- **Order.** Run `pnpm migrate` (`ops_0001_chain_transactions`) **before** deploying the API. Without it, prepare routes answer `503 UNAVAILABLE` ("Sledge is being upgraded"); reads are unaffected. The migration is additive, so the current production code runs fine on the migrated database.
+- **Payout history.** The ledger starts at deploy. Payouts made before it have no records; a backfill from chain history is a follow-up.
+
+## 9. Implementation order (Engineer A)
+
+Steps 1–5 are implemented on this branch (12 Dec), and the PGlite tests pass.
 
 1. **Migration `ops_0001_chain_transactions`** (additive only):
    - `chain_transactions`, with a partial unique index on the action key;
@@ -241,7 +252,7 @@ Error responses keep the shape `{ ok: false, error: { code, message, reason?, de
 6. **Keeper health, alerts, the host queue, ops routes and network controls.**
 7. **Staging**, then the first staging merge checkpoint.
 
-## Found while mapping the current flow (fixed in step 4)
+## Found while mapping the current flow (fixed in step 4, on this branch)
 
 - **Fund receipts can be inflated.** `POST /parlays/:id/receipts` with `kind: "fund"` accepts any confirmed transaction that the wallet signed and that touches the ticket, once the wallet's funded bit is set. An objection transaction, or a crafted one, could record the share again.
 - **That inflation reaches the limit display.** `authorizedAmount()` adds recorded stake and parlay receipts to funding authorizations, so an inflated receipt raises the displayed usage. It can't bypass a limit; it can only overstate usage.

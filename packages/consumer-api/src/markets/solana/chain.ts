@@ -21,6 +21,17 @@ import {
 } from "@solana/web3.js";
 import idl from "./idl.json";
 import type { Sledge } from "./idl-types";
+import { base58 } from "../util";
+
+/** A relayer-signed transaction ready for the wallet, with what the server needs to track it. */
+export type SponsoredTransaction = {
+  /** base64, relayer-signed, wallet signature missing. */
+  transaction: string;
+  /** The relayer's signature: the transaction id. */
+  signature: string;
+  /** The blockhash's last valid block height; the transaction can never land after it. */
+  lastValidBlockHeight: number;
+};
 
 export type SolanaMarketsConfig = {
   rpcUrl: string;
@@ -56,6 +67,8 @@ export type ChainPool = {
   outcome: "pending" | ChainOutcome;
   settlement: "pending" | "settled" | "refundVoid" | "refundOneSided" | "refundMinimumNotMet";
   feesCollected: boolean;
+  /** Fee taken from the losing side at finalize (minor units); 0 for Sledge's fee-free pools. */
+  fee: string;
   paidOut: string;
   swept: boolean;
   createdAt: number;
@@ -177,6 +190,7 @@ export function solanaChain(config: SolanaMarketsConfig) {
     outcome: variant(p.outcome),
     settlement: variant(p.settlement),
     feesCollected: p.feesCollected,
+    fee: p.fee.toString(),
     paidOut: p.paidOut.toString(),
     swept: p.swept,
     createdAt: p.createdAt.toNumber(),
@@ -596,11 +610,32 @@ export function solanaChain(config: SolanaMarketsConfig) {
     },
     /** Relayer signs first as fee payer; the wallet signs and submits. */
     async sponsored(ixs: TransactionInstruction[]): Promise<string> {
+      return (await this.prepare(ixs)).transaction;
+    },
+    /** `sponsored`, plus the transaction id and blockhash expiry, so the server can track it. */
+    async prepare(ixs: TransactionInstruction[]): Promise<SponsoredTransaction> {
       const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
       const tx = new Transaction({ feePayer: relayer.publicKey, blockhash, lastValidBlockHeight });
       tx.add(ComputeBudgetProgram.setComputeUnitLimit({ units: 300_000 }), ...ixs);
       tx.partialSign(relayer);
-      return tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64");
+      const signature = tx.signature;
+      if (!signature) throw new Error("Missing relayer signature");
+      return {
+        transaction: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64"),
+        signature: base58(signature),
+        lastValidBlockHeight,
+      };
+    },
+    /** Finalized block height: once past a blockhash's last valid height, no fork can land it. */
+    async finalizedBlockHeight(): Promise<number> {
+      return connection.getBlockHeight("finalized");
+    },
+    /** Statuses for up to 256 signatures, searching history (null = the chain has no record). */
+    async signatureStatuses(signatures: string[]) {
+      return (await connection.getSignatureStatuses(signatures, { searchTransactionHistory: true })).value;
+    },
+    async getTransaction(signature: string) {
+      return connection.getTransaction(signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
     },
     /** Relayer-paid transactions (cranks, resolver proposals); `asArbiter` adds the arbiter's signature. */
     async send(ixs: TransactionInstruction[], opts: { asArbiter?: boolean } = {}): Promise<string> {
