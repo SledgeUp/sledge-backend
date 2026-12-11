@@ -2,7 +2,7 @@
 // share pages and images. Chain-only data: the question and totals are public on-chain anyway.
 import { PublicKey } from "@solana/web3.js";
 import type { Hono } from "hono";
-import { grantTopUp, type Database, type solanaMarkets } from "@vertigo/consumer-api";
+import { checkBlinkFunding, grantTopUp, type Database, type solanaMarkets } from "@vertigo/consumer-api";
 
 type Markets = NonNullable<ReturnType<typeof solanaMarkets>>;
 const CHAIN_IDS: Record<string, string> = { devnet: "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", localnet: "solana:localnet" };
@@ -119,6 +119,8 @@ export function mountActions(
       const { chain } = markets;
       // The faucet only runs with the database (to cap grants per wallet); otherwise the wallet pays.
       const database = opts.db ? await opts.db() : undefined;
+      if (opts.db && !database) return fail("Funding is temporarily unavailable.", 503);
+      if (database) await checkBlinkFunding(database, chain.cluster, owner.toBase58());
       const topUp = database ? await grantTopUp(database, chain, chain.cluster, owner, amount) : [];
       const transaction = await chain.sponsored([...topUp, await chain.stake(pool, owner, side === "yes" ? 0 : 1, amount)]);
       return json({

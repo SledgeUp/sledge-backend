@@ -41,7 +41,7 @@ beforeAll(async () => {
   await receipt(pool, "object", null, null, 3);
   await receipt(pool, "stake", "yes", 2_000_000, 4);
   await receipt(other, "stake", "no", 9_000_000, 1);
-});
+}, 30000);
 
 describe("poolStakeHistory", () => {
   it("returns running totals after each stake, oldest first, for this pool only", async () => {

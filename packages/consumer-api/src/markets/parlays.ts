@@ -1,3 +1,4 @@
+import { checkFundingAllowed, reserveFunding } from "../account";
 // Engineer A: on-chain parlays (Sledge program contests). A group host publishes the legs; the
 // leg text lives here and the program stores its SHA-256 (`legs_hash`). Members buy tickets
 // with a pick on every leg, alone or co-owned with up to four friends who each fund a share.
@@ -351,13 +352,16 @@ export function solanaParlays(opts: {
       const leaderKey = new PublicKey(leader);
       const entry = chain.pda.entry(contest, leaderKey);
       if (await chain.readEntry(entry.toBase58())) fail("CONFLICT", "You already lead a ticket in this parlay. Join a friend's instead.");
+      await checkFundingAllowed(db, actor, shares[0]!);
       const topUp = await grantTopUp(db, chain, network, leaderKey, shares[0]!);
       const ixs = [
         ...topUp,
         await chain.createEntry(contest, leaderKey, input.label, picksToMask(input.picks), members.map((m) => new PublicKey(m)), shares),
         await chain.fundEntry(contest, entry, leaderKey),
       ];
-      return c.json({ ok: true, data: await prepared(row.address, ixs, { entry: entry.toBase58(), faucet: topUp.length > 0 }) });
+      const result = await prepared(row.address, ixs, { entry: entry.toBase58(), faucet: topUp.length > 0 });
+      await reserveFunding(db, actor, shares[0]!, result.transaction);
+      return c.json({ ok: true, data: result });
     });
 
     app.post("/parlays/:id/tickets/:entry/fund", async (c) => {
@@ -376,9 +380,12 @@ export function solanaParlays(opts: {
       if (i < 0) fail("FORBIDDEN", "You're not on this ticket.");
       if (funded(e!, i)) fail("CONFLICT", "You've already paid your share.");
       const member = new PublicKey(input.wallet.address);
+      await checkFundingAllowed(db, actor, BigInt(e!.shares[i]!));
       const topUp = await grantTopUp(db, chain, network, member, BigInt(e!.shares[i]!));
       const ixs = [...topUp, await chain.fundEntry(new PublicKey(row.address), new PublicKey(e!.address), member)];
-      return c.json({ ok: true, data: await prepared(row.address, ixs, { entry: e!.address, faucet: topUp.length > 0 }) });
+      const result = await prepared(row.address, ixs, { entry: e!.address, faucet: topUp.length > 0 });
+      await reserveFunding(db, actor, BigInt(e!.shares[i]!), result.transaction);
+      return c.json({ ok: true, data: result });
     });
 
     app.post("/parlays/:id/legs/:index/result", async (c) => {

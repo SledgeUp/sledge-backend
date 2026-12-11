@@ -41,6 +41,7 @@ import type { WalletProofAdapter } from "./wallet-proof";
 import { practice } from "./practice";
 import { parlayPractice } from "./parlay";
 import {care,type CareOptions} from "./care";
+import { accountDetails, updateAccount, accountEditInput, referralInput, claimReferral, trackAccountSession, revokeOtherSessions } from "./account";
 import { mountChat } from "./chat";
 
 type Env = { Variables: { actor: Principal | null } };
@@ -194,7 +195,9 @@ export function createConsumerApi(options: ApiOptions) {
       )
     )
       throw new ConsumerError("AUTH_REQUIRED", "Sign in to continue.");
-    c.set("actor", identity ? await resolvePrincipal(db(), identity) : null);
+    const principal = identity ? await resolvePrincipal(db(), identity) : null;
+    if (principal) await trackAccountSession(db(), principal, c.req.header("user-agent") ?? "Browser");
+    c.set("actor", principal);
     await next();
   });
   app.onError((e, c) => {
@@ -281,6 +284,10 @@ export function createConsumerApi(options: ApiOptions) {
       ),
     }),
   );
+  app.get("/account/details", async c => c.json({ ok:true,data:await accountDetails(db(),actor(c)) }));
+  app.patch("/account/details", async c => c.json({ ok:true,data:await updateAccount(db(),actor(c),await body(c,accountEditInput)) }));
+  app.post("/account/referral", async c => c.json({ ok:true,data:await claimReferral(db(),actor(c),(await body(c,referralInput)).code) }));
+  app.post("/account/sessions/revoke-others", async c => c.json({ ok:true,data:await revokeOtherSessions(db(),actor(c)) }));
   app.get("/groups", async (c) =>
     c.json({ ok: true, data: await s().groups(c.get("actor")) }),
   );

@@ -14,3 +14,5 @@ export { faucetDecision, grantTopUp, FAUCET_AMOUNT } from "./markets/faucet";
 export { LIVE_GROUP_ID } from "./markets/live";
 export { liveKit, solanaStreams, type LiveKitPort, type StreamChain } from "./markets/streams";
 export { chainProof, solanaProof } from "./wallet-proof";
+
+export { checkBlinkFunding } from "./account";

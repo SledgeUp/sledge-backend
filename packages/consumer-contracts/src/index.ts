@@ -79,7 +79,7 @@ export const draftRevisionInput = z
   });
 export type Role = "owner" | "host" | "member";
 export type Principal = { userId: string; sessionId: string };
-export type Member = { userId: string; displayName: string; role: Role };
+export type Member = { userId: string; displayName: string; role: Role; username?: string | null; avatar?: string | null };
 export type Group = {
   id: string;
   name: string;

@@ -39,6 +39,8 @@ import { ownedMarketReceipts, poolStakeHistory } from "./receipts";
 import { recordConsumerFact, type AnalyticsOptions } from "../analytics";
 import { footballData } from "../resolution/football-data";
 import { resolutionService, type OracleAttester } from "../resolution/service";
+import { checkFundingAllowed, reserveFunding } from "../account";
+import { accountPortfolio, accountTransactions } from "./account-portfolio";
 import { marketActivity } from "./stats";
 import { ruleMatchId } from "../resolution/rules";
 
@@ -473,9 +475,11 @@ export function solanaMarkets(
       });
       const owner = new PublicKey(input.wallet.address);
       const amount = BigInt(input.amount);
+      await checkFundingAllowed(db, actor, amount);
       const topUp = await grantTopUp(db, chain, network, owner, amount);
       const ix = await chain.stake(new PublicKey(row.address), owner, input.side === "yes" ? 0 : 1, amount);
       const prepared: MarketPrepared = { address: row.address, transaction: await chain.sponsored([...topUp, ix]), faucet: topUp.length > 0 };
+      await reserveFunding(db, actor, amount, prepared.transaction);
       return c.json({ ok: true, data: prepared });
     });
 
@@ -561,6 +565,8 @@ export function solanaMarkets(
       return c.json({ ok: true, data: await resolution.arbitrateParlay(db, actorOf(c).userId, c.req.param("id"), input.decision, input.note) });
     });
 
+    app.get("/account/portfolio", async c => c.json({ok:true,data:await accountPortfolio(db,actorOf(c),chain)}));
+    app.get("/account/transactions", async c => c.json({ok:true,data:await accountTransactions(db,actorOf(c),chain)}));
     app.get("/markets/receipts", async (c) => {
       const actor = actorOf(c);
       const rows = await ownedMarketReceipts(db, actor.userId, network);

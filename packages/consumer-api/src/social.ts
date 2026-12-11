@@ -1,3 +1,4 @@
+import { accountReady } from "./account";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
   ConsumerError,
@@ -172,10 +173,11 @@ export function social(
       return db.transaction(async (tx) => {
         const g = await memberGroup(tx, groupId, actor, true);
         if (!g.role) return { ...g, members: [], rooms: [], teams: [] };
+        const expanded=await accountReady(tx);
         const members = (
           await tx.query<Member>(
-            `SELECT u.id AS "userId",u.display_name AS "displayName",m.role FROM consumer.memberships m
-          JOIN consumer.users u ON u.id=m.user_id WHERE m.group_id=$1 AND m.active ORDER BY u.display_name,u.id`,
+            `SELECT u.id AS "userId",u.display_name AS "displayName",m.role ${expanded?", a.username,a.avatar":""} FROM consumer.memberships m
+          JOIN consumer.users u ON u.id=m.user_id ${expanded?"LEFT JOIN consumer.account_settings a ON a.user_id=u.id":""} WHERE m.group_id=$1 AND m.active ORDER BY u.display_name,u.id`,
             [groupId],
           )
         ).rows;

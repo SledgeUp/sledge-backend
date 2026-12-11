@@ -1,3 +1,4 @@
+import { accountDetails, accountReady } from "./account";
 import { randomUUID } from "node:crypto";
 import {
   ConsumerError,
@@ -454,6 +455,7 @@ export function care(db: Database, options: CareOptions = {}) {
           exportedAt: new Date().toISOString(),
           profile,
           settings: prefs,
+          accountDetails: await accountReady(tx) ? await accountDetails(tx,a) : null,
           memberships,
           teamMemberships: rooms,
           wallets,

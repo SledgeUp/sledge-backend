@@ -7,6 +7,7 @@ import {
   createAssociatedTokenAccountIdempotentInstruction,
   createMintToInstruction,
   getAccount,
+  TokenAccountNotFoundError,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
 import {
@@ -58,6 +59,7 @@ export type ChainPool = {
   paidOut: string;
   swept: boolean;
   createdAt: number;
+  finalizedAt: number;
 };
 export type ChainPosition = { address: string; owner: string; side: "yes" | "no"; stake: string; rentPayer: string };
 export type ChainContest = {
@@ -178,6 +180,7 @@ export function solanaChain(config: SolanaMarketsConfig) {
     paidOut: p.paidOut.toString(),
     swept: p.swept,
     createdAt: p.createdAt.toNumber(),
+    finalizedAt: p.finalizedAt.toNumber(),
   });
 
   const toContest = (c: any): ChainContest => ({
@@ -276,6 +279,24 @@ export function solanaChain(config: SolanaMarketsConfig) {
         stake: account.stake.toString(),
         rentPayer: account.rentPayer.toBase58(),
       }));
+    },
+    async positionsForWallet(owner: string): Promise<(ChainPosition & { pool: string })[]> {
+      const rows = await program.account.position.all([{ memcmp: { offset: 40, bytes: owner } }]);
+      return rows.map(({ publicKey, account }) => ({
+        address: publicKey.toBase58(), pool: account.pool.toBase58(), owner: account.owner.toBase58(),
+        side: variant(account.side) === ("yes" as never) ? "yes" : "no",
+        stake: account.stake.toString(), rentPayer: account.rentPayer.toBase58(),
+      }));
+    },
+    async readEntryAccounts(addresses: string[]): Promise<(ChainEntry | null)[]> {
+      if (!addresses.length) return [];
+      const rows = await program.account.entry.fetchMultiple(addresses.map(a => new PublicKey(a)));
+      return rows.map((r,i) => r ? toEntry(addresses[i]!,r) : null);
+    },
+    tokenAccount(owner: string) { return ata(new PublicKey(owner)); },
+    async walletBalance(owner: string): Promise<bigint> {
+      try { return (await getAccount(connection, ata(new PublicKey(owner)))).amount; }
+      catch(e) { if (e instanceof TokenAccountNotFoundError) return 0n; throw e; }
     },
     async allPools(): Promise<{ address: string; pool: ChainPool }[]> {
       const rows = await program.account.pool.all();

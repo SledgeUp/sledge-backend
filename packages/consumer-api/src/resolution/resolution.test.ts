@@ -154,6 +154,7 @@ const chainPool = (over: Partial<ChainPool>): ChainPool => ({
   paidOut: "0",
   swept: false,
   createdAt: 0,
+  finalizedAt: 0,
   ...over,
 });
 async function boundPool(

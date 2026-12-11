@@ -1819,3 +1819,111 @@ describe("B4 account care, moderation and pilot readiness",()=>{
    }finally{await restored.close();}
  },30000);
 });
+
+describe("expanded account settings and safeguards", () => {
+  it("persists private profile/preferences, rejects duplicate usernames and foreign wallet ids, and exports only own settings", async () => {
+    const a=await success("account-alex","/account/details");
+    const b=await success("account-friend","/account/details");
+    expect(a.referralCode).not.toBe(b.referralCode);
+    expect((await api(null,"/account/details")).status).toBe(401);
+    expect(a.sessions).toMatchObject([{current:true,revokedAt:null}]);
+    const updated=await success("account-alex","/account/details","PATCH",{username:"Alex_2026",matchReminders:false,activityReminders:false,dailyLimit:"5000000"});
+    expect(updated).toMatchObject({username:"alex_2026",matchReminders:false,activityReminders:false,dailyLimit:"5000000"});
+    expect((await success("account-friend","/account/details")).username).toBeNull();
+    expect((await api("account-friend","/account/details","PATCH",{username:"alex_2026"})).status).toBe(409);
+    expect((await api("account-friend","/account/details","PATCH",{preferredWallet:randomUUID()})).status).toBe(404);
+    expect((await api("account-alex","/account/details","PATCH",{avatar:"data:image/svg+xml;base64,AAAA"})).status).toBe(400);
+    expect((await success("account-alex","/care/export")).accountDetails.username).toBe("alex_2026");
+  });
+  it("attributes a referral once, rejects self-credit, and never exposes a referred user's identifier",async()=>{
+    const a=await success("account-inviter","/account/details");
+    await success("account-invitee","/me");
+    expect((await api("account-inviter","/account/referral","POST",{code:a.referralCode})).status).toBe(400);
+    await success("account-invitee","/account/referral","POST",{code:a.referralCode});
+    await success("account-invitee","/account/referral","POST",{code:a.referralCode});
+    const other=await success("account-other","/account/details");
+    expect((await api("account-invitee","/account/referral","POST",{code:other.referralCode})).status).toBe(409);
+    const ref=await success("account-inviter","/account/details");
+    expect(ref.referrals).toHaveLength(1);
+    expect(Object.keys(ref.referrals[0])).toEqual(["createdAt"]);
+    expect((await success("account-invitee","/account/details")).referred).toBe(true);
+  });
+  it("revokes other known sessions, leaves current session usable, and does not allow shortening a cooling period",async()=>{
+    await success("account-security","/me");
+    expect((await api("account-security","/me","GET",undefined,"second")).status).toBe(200);
+    await success("account-security","/account/sessions/revoke-others","POST");
+    expect((await api("account-security","/me","GET",undefined,"second")).status).toBe(401);
+    expect((await api("account-security","/me")).status).toBe(200);
+    const d=await success("account-security","/account/details","PATCH",{coolingDays:7,dailyLimit:"1000000"});
+    const shorter=await success("account-security","/account/details","PATCH",{coolingDays:1});
+    expect(shorter.coolingUntil).toBe(d.coolingUntil);
+    expect((await api("account-security","/account/details","PATCH",{dailyLimit:null})).status).toBe(403);
+    expect((await success("account-security","/account/details","PATCH",{dailyLimit:"0"})).dailyLimit).toBe("0");
+  });
+  it("reserves authorizations atomically and ignores repeats; a limit or pause blocks linked Blink funding",async()=>{
+    const {reserveFunding,checkFundingAllowed,checkBlinkFunding}=await import("./account");
+    const {Keypair,Transaction,SystemProgram}=await import("@solana/web3.js");
+    const owner=Keypair.generate();
+    const who=await success("account-limit","/me");
+    const actor={userId:who.id,sessionId:"session"};
+    await success("account-limit","/account/details","PATCH",{dailyLimit:"6000000"});
+    const tx=(n:number)=>{
+      const t=new Transaction({feePayer:owner.publicKey,recentBlockhash:Keypair.generate().publicKey.toBase58()}).add(SystemProgram.transfer({fromPubkey:owner.publicKey,toPubkey:Keypair.generate().publicKey,lamports:n}));
+      t.partialSign(owner);return t.serialize().toString("base64");
+    };
+    const first=tx(1);await reserveFunding(db,actor,3000000n,first);
+    await reserveFunding(db,actor,3000000n,first);
+    expect((await success("account-limit","/account/details")).authorizedToday).toBe("3000000");
+    const results=await Promise.allSettled([reserveFunding(db,actor,3000000n,tx(2)),reserveFunding(db,actor,3000000n,tx(3))]);
+    expect(results.filter(r=>r.status==="fulfilled")).toHaveLength(1);
+    await expect(checkFundingAllowed(db,actor,1n)).rejects.toThrow("24-hour spending limit");
+    const id=randomUUID();
+    await db.query("INSERT INTO consumer.wallet_links(id,user_id,namespace,network,address) VALUES($1,$2,'solana','devnet',$3)",[id,actor.userId,owner.publicKey.toBase58()]);
+    expect((await success("account-limit","/account/details","PATCH",{preferredWallet:id})).preferredWallet).toBe(id);
+    await expect(checkBlinkFunding(db,"devnet",owner.publicKey.toBase58())).rejects.toThrow("play controls");
+    await success("account-limit","/account/details","PATCH",{coolingDays:1});
+    await expect(reserveFunding(db,actor,1n,tx(4))).rejects.toThrow("cooling-off");
+  });
+});
+
+it("aggregates a linked wallet's active stake, exact unclaimed pool and co-owned ticket refunds without including other members' funds", async () => {
+  const {accountPortfolio}=await import("./markets/account-portfolio");
+  const {Keypair}=await import("@solana/web3.js");
+  type Chain = import("./markets/solana/chain").SolanaChain;
+  const profile=await success("portfolio-member","/me");
+  const group=await success("portfolio-member","/groups","POST",{name:"Portfolio test",visibility:"private"});
+  const owner=Keypair.generate().publicKey.toBase58(), other=Keypair.generate().publicKey.toBase58(), id=randomUUID();
+  await db.query("INSERT INTO consumer.wallet_links(id,user_id,namespace,network,address) VALUES($1,$2,'solana','devnet',$3)",[id,profile.id,owner]);
+  const poolId=randomUUID(), pool=Keypair.generate().publicKey.toBase58(), open=Keypair.generate().publicKey.toBase58();
+  const now=Math.floor(Date.now()/1000);
+  await db.query(`INSERT INTO consumer.market_pools(id,group_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,question,criteria,source,category,kind,close_at,confirmed_at)
+  VALUES($1,$2,$3,'solana','devnet','demo',$4,1,$5,'Who wins?','Criteria','Source','Football','standard',now(),now())`,[poolId,group.id,profile.id,pool,owner]);
+  // Two receipts on one side constitute one prediction, not two.
+  for(const amount of ["2000000","1000000"])await db.query("INSERT INTO consumer.market_receipts(id,pool_id,user_id,wallet,kind,side,amount,signature) VALUES($1,$2,$3,$4,'stake','yes',$5,$6)",[randomUUID(),poolId,profile.id,owner,amount,randomUUID()]);
+  const parlayId=randomUUID(),contest=Keypair.generate().publicKey.toBase58(), entry=Keypair.generate().publicKey.toBase58();
+  await db.query(`INSERT INTO consumer.market_parlays(id,group_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,title,mode,entry_fee,max_team,leg_count,legs_hash,close_at,confirmed_at)
+  VALUES($1,$2,$3,'solana','devnet','demo',$4,2,$5,'Duo','perfect',10000000,2,2,'hash',now(),now())`,[parlayId,group.id,profile.id,contest,owner]);
+  await db.query("INSERT INTO consumer.market_parlay_receipts(id,parlay_id,user_id,wallet,kind,entry,amount,signature) VALUES($1,$2,$3,$4,'fund',$5,4000000,$6)",[randomUUID(),parlayId,profile.id,owner,entry,randomUUID()]);
+  const fakeChain={
+    cluster:"devnet", walletBalance:async()=>25000000n,
+    positionsForWallet:async(address:string)=>{expect(address).toBe(owner);return [{pool,address:"pos1",owner,side:"yes",stake:"3000000"},{pool:open,address:"pos2",owner,side:"no",stake:"5000000"}];},
+    readPools:async(addresses:string[])=>addresses.map(a=>a===pool?{status:"final",settlement:"settled",outcome:"yes",feeBps:200,yesTotal:"6000000",noTotal:"4000000",finalizedAt:now,swept:false,question:"Who wins?"}:{status:"open",closeAt:now+300,question:"Open pool"}),
+    readEntryAccounts:async()=>[{address:entry,contest,members:[owner,other],shares:["4000000","6000000"],fundedMask:3,claimedMask:2,locked:true,scored:true,score:2,picks:3}],
+    readEntries:async()=>[],readContests:async()=>[{status:"final",cancelled:true,swept:false,title:"Duo",finalizedAt:now}],
+    explorer:(_kind:string,address:string)=>"https://example.test/"+address,
+  } as unknown as Chain;
+  const result=await accountPortfolio(db,{userId:profile.id,sessionId:"session"},fakeChain);
+  expect(result).toMatchObject({available:"25000000",active:"5000000",pending:"8960000",performance:{correct:1,total:1,wins:1,decisions:1},shared:[{entry,owners:2,share:"4000000",status:"Settled"}]});
+  expect(result.reminders.some(r=>r.kind==="matchReminders")).toBe(true);
+  expect(result.reminders.filter(r=>r.kind==="payouts")).toHaveLength(2);
+});
+
+it("shows optional social profile only to current group members",async()=>{
+  const host=await success("profile-host","/me");
+  await success("profile-host","/account/details","PATCH",{username:"group_host"});
+  const group=await success("profile-host","/groups","POST",{name:"Profiles",visibility:"public"});
+  const anon=await success(null,"/groups/"+group.id);
+  expect(anon.members).toEqual([]);
+  const joined=await success("profile-host","/groups/"+group.id);
+  expect(joined.members.find((m:{userId:string})=>m.userId===host.id)).toMatchObject({username:"group_host"});
+});
