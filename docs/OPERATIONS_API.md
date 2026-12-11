@@ -1,183 +1,248 @@
-# Operations API: transaction recovery, host queue, keeper health (proposal v0)
+# Operations API: transactions, payouts, host queue, keeper health (v1)
 
-Engineer A, 11 December 2026. This is the "before parallel implementation" checkpoint deliverable from the beta handoff. Engineer B and Agent B can build screens against the fixtures now. The routes don't exist yet, so nothing here is live.
+Agreed between Engineer A and Engineer B on 12 December 2026. Build screens against the fixtures; the routes go live at the staging checkpoint.
 
 - Types: [`packages/consumer-contracts/src/operations.ts`](../packages/consumer-contracts/src/operations.ts)
-- Fixtures: [`packages/consumer-contracts/src/operations-fixtures.ts`](../packages/consumer-contracts/src/operations-fixtures.ts), exported as `operationsFixtures` from `@vertigo/consumer-contracts`.
+- Fixtures: [`packages/consumer-contracts/src/operations-fixtures.ts`](../packages/consumer-contracts/src/operations-fixtures.ts), exported as `operationsFixtures` from `@vertigo/consumer-contracts`. A test keeps the fixtures consistent with the rules below.
 
-Field names can change until both of us agree on them. Every change updates the types and the fixtures together, and a typecheck keeps the two in step.
+From v1 on, any field change is announced to the other side, and lands in the types, the fixtures and this document together.
 
-## 1. Transaction status and receipt recovery
+### Changes since the v0 proposal
 
-### Why the server can recover receipts on its own
+| Change | Why |
+|---|---|
+| `operationId` (UUID) on `ChainTransaction` and `PreparedTransactionMeta`; routes are keyed by it. `signature` is nullable. | A Base adapter knows its transaction hash only after the wallet submits. On Solana, `signature` is always set. |
+| `ChainTransaction.transaction` | Lets a closed wallet popup reopen the same transaction instead of waiting out `PREVIOUS_PENDING`. |
+| `error.reason` and `error.details` on `Envelope`, `ConsumerError` and `request()` | The client used to drop `reason`. `details.pending` carries the waiting transaction. |
+| `PayoutRecord`, plus user routes for payouts | Payouts and refunds appear in Shared Slips, market details and My Predictions. |
+| `SettlementEntitlement`: a key per position and recipient slot | A shared ticket has several recipients, and one wallet can hold both Yes and No. |
+| `HostQueueItem.dueAction`; `dueAt` follows the real policy | No deadline is promised for disputes that only an operator can settle. |
+| Expiry is decided from chain state | `expiresAt` is for display only. |
 
-The relayer signs every prepared transaction first, as fee payer. On Solana, the first signature is the transaction id, so we know the id **before the wallet signs**. The API will store a row for every prepared transaction, keyed by that signature. A background job then reconciles each row against the chain. A receipt is recovered after a refresh, a closed tab or a server restart without any help from the browser.
+## 1. Transactions and receipt recovery
+
+### Operation ids
+
+Every prepared transaction is an operation with a Sledge `operationId`. On Solana, the relayer signs first as fee payer, so the chain signature (the transaction id) is also known before the wallet signs. The server stores a row per operation and reconciles it against the chain in the keeper drain. A receipt is recovered after a refresh, a closed tab or a server restart without help from the browser.
 
 ### Statuses
 
-| status | what it means | `nextAction` | example copy |
+| status | meaning | `nextAction` | example copy |
 |---|---|---|---|
-| `prepared` | Signed by the relayer; not seen on chain; blockhash still valid. | `wait` | "Waiting for your wallet. If you already approved it, we'll confirm it here." |
+| `prepared` | Signed by the relayer, not seen on chain. | `wait` | "Waiting for your wallet. If you already approved it, we'll confirm it here." |
 | `submitted` | Seen on chain, not confirmed yet. | `wait` | "Your 4 USDC share is on its way." |
-| `confirmed` | Confirmed and checked; receipt not recorded yet (retrying). | `wait` | "Confirmed on Solana. We're adding it to your ticket." |
+| `confirmed` | Confirmed and checked; the receipt isn't stored yet (retrying). | `wait` | "Confirmed on Solana. We're adding it to your ticket." |
 | `recorded` | Confirmed, checked and stored. Final. | `none` | "You paid your 4 USDC share." |
 | `failed` | Landed, but the program rejected it. No collateral moved. Final. | `prepare_again` | "Solana rejected this payment because the parlay had closed. Nothing was taken." |
-| `expired` | Blockhash expired before it landed. Nothing moved. Final. | `prepare_again` | "This payment was never sent, so nothing was taken. You can try again." |
-| `mismatch` | Confirmed, but the signer, account, token or amount isn't what was prepared. An operator reviews it. Final. | `contact_support` | "We couldn't match this transaction to your share. Sledge is checking it." |
+| `expired` | Can never land. Nothing moved. Final. | `prepare_again` | "This payment was never sent, so nothing was taken. You can try again." |
+| `mismatch` | Confirmed, but the effect isn't what was prepared. An operator reviews it. Final. | `contact_support` | "We couldn't match this transaction to your share. Sledge is checking it." |
 
-`chainTxNextAction(status)` in the contracts is the single mapping from status to next action, and both sides use it.
+`chainTxNextAction(status)` is the single mapping from status to next action.
 
-**Rule: never offer a second transaction for the same action while one is waiting.** A `prepared` transaction may already be in a wallet's outbox. Prepare routes will return `409 CONFLICT` with reason `PREVIOUS_PENDING` until the earlier transaction is `expired` or `failed`. That takes at most about 90 seconds after the blockhash expires. This is how a slow confirmation is kept from turning into a double payment.
+**The server is the only authority on status.**
+- **Expiry comes from the chain, not the clock.** A transaction becomes `expired` only once the finalized block height has passed its blockhash's last valid height and the chain has no record of the signature. `expiresAt` is an estimate for display and polling.
+- **An RPC outage changes nothing.** While the RPC can't answer, the transaction keeps its current waiting status with reason `RPC_UNAVAILABLE`, and the check is retried. It is never guessed as failed or expired.
+- **Nothing failed is shown as confirmed.** `confirmed` and `recorded` require `meta.err == null` and a passing effect check (below).
 
-A chain failure is never shown as confirmed. `confirmed` and `recorded` are set only after `getTransaction` returns `meta.err == null` and the effect check below passes.
+### Client flow
+
+1. The prepare route returns `MarketPrepared` or `MarketParlayPrepared`, plus `PreparedTransactionMeta`: `operationId`, `signature`, `expiresAt` and `action`. See `preparedShareFixture`.
+2. As soon as the wallet returns, call `POST /transactions/:operationId/sync`. No separate "submitted" hint is needed.
+3. After a refresh, restore pending payments with `GET /transactions?open=1`, then poll each one at its `checkAfter`.
+4. If the wallet popup was closed and the transaction is still `prepared`, `transaction` holds the same relayer-signed bytes, so the wallet can be opened again.
 
 ### Routes
 
-All three routes are available only to the user who prepared the transaction. Anyone else gets `404`.
+All three routes are available only to the user who prepared the operation; anyone else gets `404`.
 
 | route | returns | notes |
 |---|---|---|
-| `GET /transactions/:signature` | `ChainTransaction` | Reads the stored row. It may also check the chain if `checkAfter` has passed. |
-| `POST /transactions/:signature/sync` | `ChainTransaction` | Checks the chain now and records the receipt if it is confirmed. Idempotent. Call it right after the wallet returns, and on page load for every open transaction. Concurrent calls serialize on the row. |
-| `GET /transactions?open=1` | `ChainTransaction[]` | The actor's `prepared`, `submitted` and `confirmed` transactions from the last 24 hours. Used for the "we're still checking your payment" banner after a refresh. |
+| `GET /transactions/:operationId` | `ChainTransaction` | Reads the stored row. On Solana, the signature is also accepted in place of the operation id. |
+| `POST /transactions/:operationId/sync` | `ChainTransaction` | Checks the chain now and records the receipt if it is confirmed. Idempotent; concurrent calls settle on one result. |
+| `GET /transactions?open=1` | `ChainTransaction[]` | The caller's `prepared`, `submitted` and `confirmed` operations from the last 24 hours. |
 
-Every prepare response (`MarketPrepared` and `MarketParlayPrepared`) also gains `signature`, `expiresAt` and `action` (`PreparedTransactionMeta`), so the client can follow the transaction without decoding it.
+`POST /pools/:id/receipts` and `POST /parlays/:id/receipts` keep working, now with the same effect checks. Existing receipts keep their wallet and network ownership.
 
-The current `POST /pools/:id/receipts` and `POST /parlays/:id/receipts` routes keep working and become thin wrappers around `sync`. Old receipts and their wallet and network ownership stay as they are.
+### One pending operation per action (`PREVIOUS_PENDING`)
+
+A second transaction is never prepared for the same logical action while one is still waiting. The database enforces this with a unique index over the action key, restricted to waiting statuses, so two concurrent prepares can't both succeed.
+
+| action | key |
+|---|---|
+| `pool.stake` | pool, wallet, side |
+| `parlay.ticket` | ticket (entry) |
+| `parlay.fund` | ticket, wallet |
+| `pool.propose`, `parlay.propose` | market |
+| `pool.object`, `parlay.object` | market, wallet |
+| `pool.create`, `parlay.create` | the new market address (always unique) |
+
+The second prepare returns `409 CONFLICT` with reason `PREVIOUS_PENDING`, and `error.details.pending` holds that waiting `ChainTransaction`. Take the user straight to its status; it carries `transaction` if the wallet needs to be opened again.
 
 ### Effect checks before recording
 
-Today a receipt is recorded once the transaction is "confirmed, signed by this wallet, touches this account", plus a parsed `Staked` event for stakes. The new check looks at the instruction and the token movement:
-
 | action | recorded only if |
 |---|---|
-| `pool.stake` | The program's `Staked` event for this pool has `owner = wallet` and the prepared side and amount. |
-| `parlay.ticket` | The tx contains `create_entry` and `fund_entry` for this entry, and the leader's funded bit is set. The wallet's USDC account fell by `shares[0]`, net of any faucet top-up in the same tx. |
-| `parlay.fund` | The tx contains `fund_entry(entry, member = wallet)`, the member's funded bit is set, and the wallet's USDC fell by `shares[i]`. |
-| `pool.create` / `parlay.create` | The tx contains `create_pool` / `create_contest` for the prepared address, and the account exists. |
-| `*.propose` / `*.object` | The tx contains the matching instruction for this market, signed by the wallet. |
+| `pool.stake` | The tx has this program's `stake` instruction for the pool and wallet. Its `Staked` event matches the prepared side and amount, and the pool vault rose by exactly that amount. |
+| `parlay.ticket` | The tx has `create_entry` (leader = wallet) and `fund_entry` (member = wallet) for this ticket, and the contest vault rose by exactly `shares[0]`. |
+| `parlay.fund` | The tx has `fund_entry` (member = wallet) for this ticket, and the contest vault rose by exactly this member's share. |
+| `pool.create`, `parlay.create` | The tx has `create_pool` / `create_contest` for this address, with creator = wallet. |
+| `*.propose`, `*.object` | The tx has the matching instruction for this market, signed by the wallet. |
 
-If a check fails, the transaction goes to `mismatch` and is sent to the operator queue.
+The check never trusts the client: instructions are decoded from the confirmed transaction, and amounts come from events and token balances. If a check fails, a tracked operation becomes `mismatch` and goes to the operator queue. An untracked receipt request gets `400` with reason `TX_EFFECT_MISMATCH`.
 
-### Funding guards (unchanged behaviour, now in the rehearsal)
+### Spending limits
 
-- **Own share only.** A person authorizes and pays only their own share, from a wallet linked to their own account. The leader can't fund a co-owner's share, and nobody can pay a share twice.
-- **Account limits.** The daily limit and cooling-off period apply per person, to their own share, both when the transaction is prepared and under the row lock in `reserveFunding`.
-- **Pauses.** A network pause (section 4) blocks new entries. It never blocks receipts, results, objections, payouts or refunds.
+The 24-hour usage for the daily limit is computed as follows:
+- **Prepared stakes, tickets and shares count** at the amount the server prepared.
+- **Nothing moved, nothing counts:** operations that end `failed` or `expired` drop out.
+- **Older receipts** (from before tracking, or with no prepared row) count at their verified amount.
 
-## 2. Host queue
+A recorded receipt never adds to an amount that was already counted. The limit check runs when preparing and again under the account row lock, as before.
 
-`GET /groups/:groupId/host-queue` returns a `HostQueue`, with one item per pool or parlay in the group. Owners and hosts can read it; members get `403`. Completed items stay listed for 7 days.
+### Pauses (agreed)
 
-| state | derived from | `dueAt` |
+A network pause blocks every new entry, including a co-owner's share of a ticket whose leader already paid.
+- **If entries resume before close,** the remaining co-owners can pay.
+- **If they don't,** the ticket never locks, and every funded owner is refunded by the normal settlement.
+- **What keeps working during a pause:** receipts, sync, pending transactions, results, objections, payouts and refunds. Screens should explain the pause and keep showing all of these.
+
+## 2. Payouts and refunds
+
+### Entitlements
+
+A **settlement entitlement** is one recipient's claim in a settled market, with one record per position and recipient:
+- **Pools:** a position account is per wallet *and* side, so a wallet that holds Yes and No has two records.
+- **Parlays:** one record per co-owner slot (`memberIndex`, where 0 is the leader) on each ticket.
+
+Each record holds:
+- `recipient`: the wallet that owned the position when it was issued;
+- `expected`: computed from chain state with the program's own formula;
+- `paid`: read from the `Claimed` / `MemberPaid` event;
+- `signature` and `explorerUrl` of the payout transaction.
+
+Repeated or concurrent keeper runs update the same record. Positions with nothing to pay (a losing side) have no record.
+
+### Routes for people (`PayoutRecord`)
+
+| route | who sees what | used in |
 |---|---|---|
-| `needs_result` | Closed on chain and not proposed. | `resolveBy`: after this time the event voids and everyone is refunded. |
-| `objection_window` | Proposed, and the window is still open. | When the window closes. |
-| `disputed` | Disputed on chain. | The dispute timeout (24 hours). |
-| `awaiting_payout` | Final, with payouts or refunds still due. | Not set (`null`). |
-| `complete` | Final, with everything paid or refunded. | Not set (`null`). |
+| `GET /pools/:id/payouts` | The caller's own entitlements in this pool. | market details |
+| `GET /parlays/:id/payouts` | Every slot of the tickets the caller co-owns (other owners' slots have `mine: false`). | parlay page, Shared Slips (filter by `reference.ticket`) |
+| `GET /account/payouts` | The caller's own entitlements, newest first (100 at most). | My Predictions |
 
-`delay` explains why an item is held up: `waiting_for_source`, `source_unavailable`, `keeper_behind`, `rpc_unavailable`, `relayer_low` or `arbiter_review`. The message is safe to show to a host. Hosts never see arbiter actions, other groups, raw errors or retry counts.
+"Own" follows the original position owner: the account that linked the recipient wallet, or that recorded the position's receipt. It doesn't depend on current group membership.
 
-## 3. Operators
+`PayoutRecord.status`:
+- `due`: the keeper pays it on its next runs.
+- `paid`: the payout confirmed.
+- `delayed`: the keeper is retrying, or Sledge is checking it. `message` says which.
 
-These routes are available only to operators (`CONSUMER_OPERATOR_USER_IDS`); everyone else gets `403` with reason `OPERATOR_ONLY`.
+Hosts see only totals, in the host queue. Operators see `SettlementRecord`, which has the keeper's detailed status, attempts and last error.
+
+## 3. Host queue
+
+`GET /groups/:groupId/host-queue` returns a `HostQueue` for group pools and parlays. Stream quick bets are left out (agreed); they are still in operator monitoring. Owners and hosts can read it; members get `403`. Completed items stay listed for 7 days.
+
+`dueAt` is the next deadline that the chain or the keeper actually enforces, and `dueAction` says what happens then:
+
+| state | `dueAt` | `dueAction` |
+|---|---|---|
+| `needs_result` | `resolveBy` | `void_and_refund` |
+| `objection_window` | When the window closes. | `finalize` |
+| `disputed`, auto-resolved pool | Dispute timeout (`DISPUTE_TIMEOUT_HOURS`, 24 by default). | `proposal_stands` |
+| `disputed`, creator-resolved pool or any parlay | Not set (`null`). | Not set (`null`): an operator decides; never promise a time. |
+| `awaiting_payout`, `complete` | Not set (`null`). | Not set (`null`). |
+
+`delay` explains a hold-up with one of these reasons:
+- `waiting_for_source`
+- `source_unavailable`
+- `keeper_behind`
+- `rpc_unavailable`
+- `relayer_low`
+- `arbiter_review`
+
+Hosts never see arbiter actions, other groups, raw errors or retry counts.
+
+## 4. Operators
+
+These routes are available only to operators (`CONSUMER_OPERATOR_USER_IDS`). Everyone else gets `403` with reason `OPERATOR_ONLY`. They cover all markets, including stream quick bets.
 
 | route | returns |
 |---|---|
-| `GET /ops/keeper` | `KeeperHealth` for this deployment. |
-| `GET /ops/queue` | `OpsQueueItem[]` across groups: the host queue fields, plus failures, the last error and the settlement records. |
-| `POST /ops/settlements/:id/retry` `{ note }` | `SettlementRecord`. Retries only eligible records (`due`, `retrying` or `failed`); the actor and note are logged. |
-| `GET/POST /ops/networks/:network/controls` `{ entriesPaused, note }` | `NetworkControls`. |
+| `GET /ops/keeper` | `KeeperHealth` |
+| `GET /ops/queue` | `OpsQueueItem[]`: the host queue fields, plus failures, the last error and the settlement records. |
+| `POST /ops/settlements/:id/retry` `{ note }` | `SettlementRecord`. Only `due`, `retrying` or `failed` records can be retried; the actor and note are logged. |
+| `GET/POST /ops/networks/:network/controls` `{ entriesPaused, note }` | `NetworkControls` |
 | `GET /ops/disputes`, `POST /ops/*/arbitrate` | Unchanged. |
 
-### Keeper health
-
+Keeper health:
 - **States.** `stopped` means no run for three intervals. `degraded` means failures, overdue work or a low relayer balance in the last hour.
-- **Failure types.** Failures are split into `rpc`, `source`, `program` and `other`, so a provider outage isn't mistaken for a stopped keeper.
-- **Alerts.** Alerts go to the existing team channel, at most once per state change.
+- **Failure types.** Failures are split into `rpc`, `source`, `program` and `other`.
+- **Alerts.** Alerts go to the team channel, at most once per state change.
 
-### Payout ledger
+## 5. Settlement reference
 
-The program already prevents double payment: each claim closes the position account, so a second claim fails. What we don't have is an off-chain payout ledger.
-
-Each `SettlementRecord` will hold:
-- the **original recipient wallet**;
-- the **expected amount**, computed from chain state;
-- the **paid amount**, read from the program's `Claimed` and `MemberPaid` events.
-
-Because records are keyed by the position, repeated or concurrent keeper runs update the same record.
-
-## 4. Settlement reference and network controls
-
-Every transaction, queue item and settlement record carries a `SettlementReference`. Its fields are:
-- `chain`, `network` and `deployment` (program id or contract address);
+Every transaction, queue item and payout carries a `SettlementReference`:
+- `chain`, `network` and `deployment`;
 - `kind`, `market` and `ticket`;
-- `collateral` (token, symbol, decimals);
+- `collateral`;
 - `rules`: `pool:v1`, or `parlay:v1:<legsHash>`.
 
-**An issued position keeps its recorded reference** after a redeploy or a rules change. Base Sepolia uses the same shape, with `chain: "base"` and `network: "base-sepolia"`.
+An issued position keeps its reference after a redeploy or a rules change. Base Sepolia uses the same shape, with its own `operationId` flow (see section 1).
 
-`entriesPaused` applies per network. It blocks `pool.create`, `pool.stake`, `parlay.create`, `parlay.ticket` and `parlay.fund`, returning `503 UNAVAILABLE` with reason `ENTRIES_PAUSED`. Receipt reading and syncing, results, objections, arbitration, payouts and refunds keep running.
+## 6. Errors
 
-## 5. Errors
+Error responses keep the shape `{ ok: false, error: { code, message, reason?, details? } }`, with the nine existing codes and HTTP statuses.
+- **Client.** `request()` throws a `ConsumerError` carrying `code`, `message`, `reason` and `details`.
+- **What to branch on.** Branch on `reason`; for everything else, show `message`.
+- **Examples.** `errorFixtures` has one envelope per reason.
 
-The envelope stays `{ ok: false, error: { code, message } }`, with the existing nine codes and HTTP statuses. A new optional field, `error.reason`, is a stable sub-code for the cases a screen branches on:
+| reason | code | when |
+|---|---|---|
+| `SHARED_PARLAYS_DISABLED` | `UNAVAILABLE` | The shared-slip migration isn't applied yet. |
+| `REVIEW_CHANGED` | `CONFLICT` | The slip review number moved. |
+| `APPROVAL_MISSING` | `CONFLICT` | Not every co-owner approved the current review. |
+| `WALLET_MISMATCH` | `CONFLICT` | The wallet isn't the one approved for this share. |
+| `MARKET_CLOSED` | `CONFLICT` | Entries are closed. |
+| `ALREADY_FUNDED` | `CONFLICT` | This share is already paid. |
+| `LIMIT_EXCEEDED` | `FORBIDDEN` | The 24-hour spending limit would be exceeded. |
+| `COOLING_OFF` | `FORBIDDEN` | The cooling-off period is active. |
+| `ENTRIES_PAUSED` | `UNAVAILABLE` | The network is paused for new entries. |
+| `PREVIOUS_PENDING` | `CONFLICT` | `details.pending` is the waiting transaction. |
+| `TX_NOT_CONFIRMED` | `INVALID_INPUT` | The receipt's transaction isn't confirmed (yet). |
+| `TX_EFFECT_MISMATCH` | `INVALID_INPUT` | It confirmed, but it doesn't do what this receipt claims. |
+| `RESOLVER_ONLY` | `FORBIDDEN` | Only the market's resolver can do this. |
+| `OPERATOR_ONLY` | `FORBIDDEN` | Only operators can do this. |
 
-- `SHARED_PARLAYS_DISABLED`
-- `REVIEW_CHANGED`
-- `APPROVAL_MISSING`
-- `WALLET_MISMATCH`
-- `MARKET_CLOSED`
-- `ALREADY_FUNDED`
-- `LIMIT_EXCEEDED`
-- `COOLING_OFF`
-- `ENTRIES_PAUSED`
-- `PREVIOUS_PENDING`
-- `TX_NOT_CONFIRMED`
-- `TX_EFFECT_MISMATCH`
-- `RESOLVER_ONLY`
-- `OPERATOR_ONLY`
-
-For any other error, show `message`. `errorFixtures` has an example envelope for each reason.
-
-## 6. Auth summary
+## 7. Auth summary
 
 | resource | who |
 |---|---|
-| `/transactions*` | The user who prepared the transaction (others get `404`). |
+| `/transactions*` | The user who prepared the operation (others get `404`). |
+| `/pools/:id/payouts`, `/account/payouts` | The position's original owner. |
+| `/parlays/:id/payouts` | Co-owners of the ticket. |
 | `/groups/:id/host-queue` | Group owner and hosts. |
 | `/ops/*` | Operators. |
 | Prepare, fund and approve | A signed-in member, with a wallet linked to their own account on that network. Each owner signs only their own share. |
 
-## 7. Implementation plan (Engineer A)
+## 8. Implementation order (Engineer A)
 
-1. **Migration `ops_0001_chain_transactions`**, additive only:
-   - `chain_transactions`, keyed by signature, with the reference, status, reason, `last_valid_block_height` and timestamps;
-   - `settlement_records`, unique per position and kind;
+1. **Migration `ops_0001_chain_transactions`** (additive only):
+   - `chain_transactions`, with a partial unique index on the action key;
+   - `settlement_records`, unique per position and recipient slot;
    - `keeper_runs`;
    - `network_controls`.
 
-   All tables get `consumer_runtime` grants. Rollback means redeploying the previous commit; the new tables are then simply unused, and nothing is dropped.
-2. **Prepare routes** write a `chain_transactions` row and return `PreparedTransactionMeta`.
-3. **Sync, GET and the open list**, plus a reconciler in the keeper drain. It uses batched `getSignatureStatuses`, a per-tick budget, and RPC errors are kept separate from real failures.
-4. **Effect checks** (section 1). Integration tests on PGlite cover:
-   - duplicate and concurrent sync;
-   - a confirmed transaction with a missing receipt after a restart;
-   - an expired blockhash;
-   - a program error;
-   - a crafted transaction that touches the entry.
-5. **Settlement records, keeper health, alerts, host queue and the ops routes.**
-6. **Staging**, then the first staging merge checkpoint.
+   Rollback means redeploying the previous commit; the tables are then simply unused.
+2. **Prepare routes** record operations and return `PreparedTransactionMeta`; `PREVIOUS_PENDING` is enforced.
+3. **Sync, GET, the open list and the reconciler** in the keeper drain.
+4. **Effect checks** for tracked operations and the receipt routes, plus the spending-limit usage fix. Covered by PGlite tests.
+5. **Settlement records** from the keeper, and the payout routes.
+6. **Keeper health, alerts, the host queue, ops routes and network controls.**
+7. **Staging**, then the first staging merge checkpoint.
 
-## Found while mapping the current flow
+## Found while mapping the current flow (fixed in step 4)
 
-- **Fund receipts can be inflated** (fixed in step 4). `POST /parlays/:id/receipts` with `kind: "fund"` accepts any confirmed transaction that the wallet signed and that touches the entry account, as long as the wallet's funded bit is already set. A second such transaction (an objection, or a crafted transaction that lists the entry) would record another receipt with the same share. Only the off-chain portfolio and stats are affected; on-chain money and daily limits aren't, because limits use funding authorizations.
-- **Pool `create` receipts** use the same loose check, so a crafted transaction touching an unsigned pool's address could mark it confirmed and post its card in chat. The pool would still read as `pending` from the chain.
-- **`markets_0004_shared_parlay_workspace` was not applied on hosted** as of 11 Dec, 16:30 UTC. Shared slips answer `503 UNAVAILABLE` until it is. The code checks for the migration first, so nothing else is affected.
-
-## Questions for Engineer B
-
-1. **Paused funding.** Should a co-owner be able to fund their share after a pause, for a ticket whose leader already paid? As written, the pause blocks it, and the ticket refunds at close.
-2. **Sync timing.** Is calling `POST /transactions/:signature/sync` right after the wallet returns fine, or do you want the prepare route to accept a `submitted` hint?
-3. **Host queue scope.** Should it include stream quick bets, or only group pools and parlays? As written, stream bets are left out.
+- **Fund receipts can be inflated.** `POST /parlays/:id/receipts` with `kind: "fund"` accepts any confirmed transaction that the wallet signed and that touches the ticket, once the wallet's funded bit is set. An objection transaction, or a crafted one, could record the share again.
+- **That inflation reaches the limit display.** `authorizedAmount()` adds recorded stake and parlay receipts to funding authorizations, so an inflated receipt raises the displayed usage. It can't bypass a limit; it can only overstate usage.
+- **Pool and parlay `create` receipts** use the same loose check. A crafted transaction touching an unconfirmed market's address could mark it confirmed and post its chat card. The market would still read as `pending` from chain.

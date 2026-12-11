@@ -2,8 +2,12 @@
 import { ConsumerError } from "@vertigo/consumer-contracts";
 import type { Tx } from "../db";
 
-export const fail = (code: ConstructorParameters<typeof ConsumerError>[0], message: string): never => {
-  throw new ConsumerError(code, message);
+export const fail = (
+  code: ConstructorParameters<typeof ConsumerError>[0],
+  message: string,
+  extra?: ConstructorParameters<typeof ConsumerError>[2],
+): never => {
+  throw new ConsumerError(code, message, extra);
 };
 export const iso = (unix: number) => new Date(unix * 1000).toISOString();
 export const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);

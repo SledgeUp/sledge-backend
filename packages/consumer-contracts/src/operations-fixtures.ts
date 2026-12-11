@@ -10,9 +10,12 @@ import {
   type KeeperHealth,
   type NetworkControls,
   type OpsQueueItem,
+  type PayoutRecord,
+  type PreparedTransactionMeta,
   type SettlementRecord,
   type SettlementReference,
 } from "./operations";
+import type { MarketParlayPrepared } from "./markets";
 
 const PROGRAM = "6r2eQFQed2DD9PzfgQ3cf5SUkQC5JS4tsfgLw1xkaQR3";
 const USDC = { token: "CLtCRJ2tAqnGaVZ1hoFbVVrHKZ77nNkp4RvMypvnwm2F", symbol: "USDC", decimals: 6 };
@@ -22,6 +25,15 @@ const CONTEST = "BptmPWbqj4Kw8ZQLJobaRs4BKCGQQsKvKRbWTfPGJdy4";
 const ENTRY = "6AkUxjvADqYfcF4xV4XDHMf7SbaJZcwMiydfJN5F79pC";
 const POOL = "Ey7qDvtgmmj3n3zJos6H7n2Vcnpz2oYckAwL1uuuxhgW";
 const RELAYER = "B7BQE5sKKanVXthZJ9Dp7Wvjn8kGVDtYRef2UBk41g6A";
+/** One wallet's Yes and No position accounts in the same pool (two separate entitlements). */
+const POSITION_YES = "FtH6JCWMM4C4t6Q7WouGsLS32BX3mj47zWcZQmbwejrS";
+const POSITION_NO = "8jLMNrTHc4cTti1hg2D2N9r4KP4ZtkGTJmrT3CRfc1Uf";
+const OP = [
+  "9be4a602-67e4-48d4-b1f8-d7591f8a1c66",
+  "1e57e430-9137-433b-82db-90073844404c",
+  "a9029f76-8fe3-4a31-b166-59e9a2c61dea",
+  "14f7c717-f829-4a59-b31d-4a0bc4913c49",
+] as const;
 const SIG = [
   "PDkoan7hKqRWXjbAro6oNWz37Be78CPP3FVDcuJbw675MNHDNgenbEPHnZyjV8pp49DWJr9AgkaK526u5Msv18t",
   "666opRHvNExzwGmgwpnHNfgYYbeTQ2UMGmGHKKa2Pte9h3McxGbQSi1kDQihTPxpActskygdyFqxzFWrYQ37hNs6",
@@ -64,6 +76,7 @@ export const poolReference = {
 } satisfies SettlementReference;
 
 const fund = (status: ChainTxStatus, over: Partial<ChainTransaction>): ChainTransaction => ({
+  operationId: OP[0],
   signature: SIG[0],
   action: "parlay.fund",
   reference: ticketReference,
@@ -75,6 +88,7 @@ const fund = (status: ChainTxStatus, over: Partial<ChainTransaction>): ChainTran
   message: "",
   reason: null,
   receiptId: null,
+  transaction: null,
   explorerUrl: null,
   preparedAt: "2026-12-12T14:00:00.000Z",
   expiresAt: "2026-12-12T14:01:20.000Z",
@@ -88,6 +102,7 @@ const fund = (status: ChainTxStatus, over: Partial<ChainTransaction>): ChainTran
 export const transactionFixtures = {
   prepared: fund("prepared", {
     message: "Waiting for your wallet. If you already approved it, we'll confirm it here.",
+    transaction: "AQAAAA…(base64, relayer-signed)",
     checkAfter: "2026-12-12T14:00:05.000Z",
   }),
   submitted: fund("submitted", {
@@ -109,17 +124,20 @@ export const transactionFixtures = {
     recordedAt: "2026-12-12T14:00:07.000Z",
   }),
   failed: fund("failed", {
+    operationId: OP[1],
     signature: SIG[1],
     message: "Solana rejected this payment because the parlay had closed. Nothing was taken from your wallet.",
     reason: { code: "PROGRAM_ERROR", detail: "ContestClosed" },
     explorerUrl: tx(SIG[1]),
   }),
   expired: fund("expired", {
+    operationId: OP[2],
     signature: SIG[2],
     message: "This payment was never sent, so nothing was taken. You can try again.",
     reason: { code: "BLOCKHASH_EXPIRED", detail: null },
   }),
   mismatch: fund("mismatch", {
+    operationId: OP[3],
     signature: SIG[3],
     message: "We couldn't match this transaction to your share. Sledge is checking it; your funds are safe on Solana.",
     reason: { code: "EFFECT_MISMATCH", detail: "Funded amount 3000000, expected 4000000" },
@@ -131,9 +149,21 @@ export const transactionFixtures = {
 /** GET /transactions?open=1 after a refresh: one payment still being checked. */
 export const openTransactionsFixture: ChainTransaction[] = [transactionFixtures.confirmed];
 
+/** POST /parlays/:id/tickets/:entry/fund: the prepare response the wallet signs, with its operation. */
+export const preparedShareFixture = {
+  address: CONTEST,
+  entry: ENTRY,
+  transaction: "AQAAAA…(base64, relayer-signed)",
+  faucet: false,
+  operationId: OP[0],
+  signature: SIG[0],
+  expiresAt: "2026-12-12T14:01:20.000Z",
+  action: "parlay.fund",
+} satisfies MarketParlayPrepared & PreparedTransactionMeta;
+
 export const hostQueueFixture = {
   asOf: "2026-12-14T19:00:00.000Z",
-  counts: { needs_result: 2, objection_window: 1, disputed: 1, awaiting_payout: 1, complete: 1 },
+  counts: { needs_result: 2, objection_window: 1, disputed: 2, awaiting_payout: 1, complete: 1 },
   items: [
     {
       kind: "pool",
@@ -144,6 +174,7 @@ export const hostQueueFixture = {
       state: "needs_result",
       since: "2026-12-14T17:30:00.000Z",
       dueAt: "2026-12-16T17:30:00.000Z",
+      dueAction: "void_and_refund",
       resolver: "you",
       canPropose: true,
       proposed: null,
@@ -161,6 +192,7 @@ export const hostQueueFixture = {
       state: "needs_result",
       since: "2026-12-14T17:30:00.000Z",
       dueAt: "2026-12-17T17:30:00.000Z",
+      dueAction: "void_and_refund",
       resolver: "sledge",
       canPropose: false,
       proposed: null,
@@ -178,6 +210,7 @@ export const hostQueueFixture = {
       state: "objection_window",
       since: "2026-12-14T18:50:00.000Z",
       dueAt: "2026-12-14T19:50:00.000Z",
+      dueAction: "finalize",
       resolver: "you",
       canPropose: false,
       proposed: null,
@@ -194,14 +227,38 @@ export const hostQueueFixture = {
       reference: { ...poolReference, market: "ASedALtuW8jfaxNzi93sfKnNxpXg4gDmCWp7otZGMhnn" },
       state: "disputed",
       since: "2026-12-14T16:10:00.000Z",
-      dueAt: "2026-12-15T16:10:00.000Z",
+      // Creator-resolved: nothing happens automatically, so no deadline is promised.
+      dueAt: null,
+      dueAction: null,
       resolver: "you",
       canPropose: false,
       proposed: "yes",
       objections: 2,
       payouts: null,
-      delay: { reason: "arbiter_review", message: "Two members objected. Sledge will review it by 15 Dec, 16:10 UTC." },
+      delay: { reason: "arbiter_review", message: "Two members objected. A Sledge operator will review the result." },
       explorerUrl: addr("ASedALtuW8jfaxNzi93sfKnNxpXg4gDmCWp7otZGMhnn"),
+    },
+    {
+      kind: "pool",
+      id: "5696d1be-aee9-4f42-8565-d23d29329e31",
+      groupId: GROUP_ID,
+      title: "Liverpool finish the day top of the table",
+      reference: { ...poolReference, market: "BsdU6aRSdNM1JdRZgZg9KN9RAxac9MnFHsYf8vAPFcWg" },
+      state: "disputed",
+      since: "2026-12-14T15:00:00.000Z",
+      // Auto-resolved: the dispute timeout applies, and the evidence-backed proposal stands.
+      dueAt: "2026-12-15T15:00:00.000Z",
+      dueAction: "proposal_stands",
+      resolver: "sledge",
+      canPropose: false,
+      proposed: "no",
+      objections: 1,
+      payouts: null,
+      delay: {
+        reason: "arbiter_review",
+        message: "A member objected. Sledge reviews it; without a decision by 15 Dec, 15:00 UTC, the official result stands.",
+      },
+      explorerUrl: addr("BsdU6aRSdNM1JdRZgZg9KN9RAxac9MnFHsYf8vAPFcWg"),
     },
     {
       kind: "pool",
@@ -212,6 +269,7 @@ export const hostQueueFixture = {
       state: "awaiting_payout",
       since: "2026-12-14T18:40:00.000Z",
       dueAt: null,
+      dueAction: null,
       resolver: "you",
       canPropose: false,
       proposed: "no",
@@ -229,6 +287,7 @@ export const hostQueueFixture = {
       state: "complete",
       since: "2026-12-13T12:05:00.000Z",
       dueAt: null,
+      dueAction: null,
       resolver: "you",
       canPropose: false,
       proposed: "yes",
@@ -284,54 +343,126 @@ export const keeperHealthFixtures = {
   },
 } satisfies Record<KeeperHealth["state"], KeeperHealth>;
 
+const ticketEntitlement = {
+  reference: ticketReference,
+  resourceId: PARLAY_ID,
+  title: "Match day duo",
+  kind: "payout",
+  position: ENTRY,
+  side: null,
+} as const;
+const voidPool = {
+  reference: { ...poolReference, market: "C5Ph2EdCVY4BMahRRUJZZehQ4h2CZweTwDkc6AUYR8nE" },
+  resourceId: "4c58125d-de41-402c-88bc-3e62c35666b4",
+  title: "Rain stops play before 20 overs",
+  kind: "refund",
+  memberIndex: null,
+  recipient: CO_OWNER,
+} as const;
+
+/** Operators: the 6/4 ticket's two slots (one paid, one retrying) and a voided pool. */
 export const settlementRecordFixtures = [
   {
+    ...ticketEntitlement,
     id: "6f7a8b9c-0d1e-4f2a-8b3c-4d5e6f7a8b9c",
-    reference: ticketReference,
-    kind: "payout",
+    memberIndex: 0,
     recipient: LEADER,
     expected: "5820000",
     paid: "5820000",
     status: "paid",
     signature: SIG[4],
     explorerUrl: tx(SIG[4]),
+    paidAt: "2026-12-14T19:01:00.000Z",
     attempts: 1,
     lastError: null,
     updatedAt: "2026-12-14T19:01:00.000Z",
   },
   {
+    ...ticketEntitlement,
     id: "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d",
-    reference: ticketReference,
-    kind: "payout",
+    memberIndex: 1,
     recipient: CO_OWNER,
     expected: "3880000",
     paid: null,
     status: "retrying",
     signature: null,
     explorerUrl: null,
+    paidAt: null,
     attempts: 2,
     lastError: "RPC timeout after 30 s",
     updatedAt: "2026-12-14T19:01:30.000Z",
   },
   {
+    ...voidPool,
     id: "8b9c0d1e-2f3a-4b4c-8d5e-6f7a8b9c0d1e",
-    reference: poolReference,
-    kind: "refund",
-    recipient: CO_OWNER,
+    position: POSITION_YES,
+    side: "yes",
     expected: "4000000",
     paid: "4000000",
     status: "paid",
     signature: SIG[5],
     explorerUrl: tx(SIG[5]),
+    paidAt: "2026-12-14T19:02:00.000Z",
     attempts: 1,
     lastError: null,
     updatedAt: "2026-12-14T19:02:00.000Z",
   },
 ] satisfies SettlementRecord[];
 
+/**
+ * What people see. Shared Slips and the parlay page (the leader's view of the 6/4 ticket: both
+ * slots, the co-owner's marked mine: false), and market details and My Predictions (one wallet
+ * that held both sides of a voided pool gets two separate refunds).
+ */
+export const payoutRecordFixtures = {
+  ticket: [
+    {
+      ...settlementRecordFixtures[0]!,
+      status: "paid",
+      mine: true,
+      message: "5.82 USDC paid to your wallet.",
+    },
+    {
+      ...settlementRecordFixtures[1]!,
+      status: "delayed",
+      mine: false,
+      message: "Payout is retrying automatically after a Solana delay.",
+    },
+  ],
+  pool: [
+    {
+      ...settlementRecordFixtures[2]!,
+      status: "paid",
+      mine: true,
+      message: "4 USDC refunded to your wallet.",
+    },
+    {
+      ...voidPool,
+      id: "9c0d1e2f-3a4b-4c5d-9e6f-7a8b9c0d1e2f",
+      position: POSITION_NO,
+      side: "no",
+      expected: "1500000",
+      paid: null,
+      status: "due",
+      mine: true,
+      message: "1.50 USDC refund is on its way.",
+      signature: null,
+      explorerUrl: null,
+      paidAt: null,
+      updatedAt: "2026-12-14T19:02:00.000Z",
+    },
+  ],
+} satisfies Record<string, PayoutRecord[]>;
+
 export const opsQueueFixture: OpsQueueItem[] = [
   {
-    ...hostQueueFixture.items[4]!,
+    ...hostQueueFixture.items[2]!,
+    state: "awaiting_payout",
+    since: "2026-12-14T19:00:00.000Z",
+    dueAt: null,
+    dueAction: null,
+    payouts: { due: 2, paid: 1, amountDue: "9700000", amountPaid: "5820000" },
+    delay: { reason: "rpc_unavailable", message: "Solana was slow to respond. Payouts are retrying automatically." },
     groupName: "India vs Sri Lanka · Dec 2026",
     failures: 3,
     lastError: "RPC timeout after 30 s",
@@ -353,7 +484,15 @@ export const errorFixtures = {
   walletMismatch: [409, { code: "CONFLICT", reason: "WALLET_MISMATCH", message: "Connect the wallet you used to approve the slip." }],
   alreadyFunded: [409, { code: "CONFLICT", reason: "ALREADY_FUNDED", message: "You've already paid your share." }],
   marketClosed: [409, { code: "CONFLICT", reason: "MARKET_CLOSED", message: "This parlay is closed for entries." }],
-  previousPending: [409, { code: "CONFLICT", reason: "PREVIOUS_PENDING", message: "Your last payment for this ticket is still being confirmed." }],
+  previousPending: [
+    409,
+    {
+      code: "CONFLICT",
+      reason: "PREVIOUS_PENDING",
+      message: "Your last payment for this ticket is still being confirmed.",
+      details: { pending: transactionFixtures.submitted },
+    },
+  ],
   limitExceeded: [403, { code: "FORBIDDEN", reason: "LIMIT_EXCEEDED", message: "This exceeds your 24-hour spending limit." }],
   coolingOff: [403, { code: "FORBIDDEN", reason: "COOLING_OFF", message: "Your cooling-off period is active." }],
   entriesPaused: [503, { code: "UNAVAILABLE", reason: "ENTRIES_PAUSED", message: "New entries are paused on devnet. Payouts and refunds continue." }],
