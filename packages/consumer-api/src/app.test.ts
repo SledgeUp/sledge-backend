@@ -1927,3 +1927,101 @@ it("shows optional social profile only to current group members",async()=>{
   const joined=await success("profile-host","/groups/"+group.id);
   expect(joined.members.find((m:{userId:string})=>m.userId===host.id)).toMatchObject({username:"group_host"});
 });
+
+describe("Collaborative parlay on-chain workspace", () => {
+  it("reuses private drafts, requires the current unanimous approval, and follows unequal shares through payment", async () => {
+    const { solanaParlays } = await import("./markets/parlays");
+    const { solanaChain } = await import("./markets/solana/chain");
+    const { parlayLegsHash } = await import("@vertigo/consumer-contracts");
+    const { Keypair, SystemProgram, Transaction } = await import("@solana/web3.js");
+    type Chain = ReturnType<typeof solanaChain>;
+    type Entry = import("./markets/solana/chain").ChainEntry;
+    type Contest = import("./markets/solana/chain").ChainContest;
+    const leader = Keypair.generate(), friend = Keypair.generate(), relayer = Keypair.generate();
+    const program = Keypair.generate().publicKey.toBase58(), address = Keypair.generate().publicKey.toBase58();
+    const close = Math.floor(Date.now()/1000)+600;
+    const legs = [{question:"Lions win?",criteria:"Official final result."},{question:"Two goals?",criteria:"Official goals in regular time."}];
+    const hash = await parlayLegsHash(legs);
+    const host = await success("shared-host", "/me");
+    const guest = await success("shared-friend", "/me");
+    const groupId = await practiceGroup("shared-host", ["shared-friend","shared-bystander"]);
+    const { id } = await success("shared-host", "/drafts", "POST", {groupId,name:"Match day duo"});
+    const route = `/drafts/${id}/shared-parlay`;
+    const parlayId = randomUUID();
+    const ownerWallet = leader.publicKey.toBase58(), friendWallet=friend.publicKey.toBase58();
+    for (const [userId, wallet] of [[host.id,ownerWallet],[guest.id,friendWallet]]) {
+      await db.query("INSERT INTO consumer.wallet_links(id,user_id,namespace,network,address) VALUES($1,$2,'solana','devnet',$3)",[randomUUID(),userId,wallet]);
+    }
+    await db.query(`INSERT INTO consumer.market_parlays(id,group_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,title,mode,entry_fee,max_team,leg_count,legs_hash,close_at,confirmed_at)
+      VALUES($1,$2,$3,'solana','devnet',$4,$5,1,$6,'Weekend','perfect',10000000,2,2,$7,to_timestamp($8),now())`,[parlayId,groupId,host.id,program,address,ownerWallet,hash,close]);
+    for(const [i,leg] of legs.entries()) await db.query("INSERT INTO consumer.market_parlay_legs(parlay_id,idx,question,criteria) VALUES($1,$2,$3,$4)",[parlayId,i,leg.question,leg.criteria]);
+    const base=solanaChain({rpcUrl:"http://127.0.0.1:8899",cluster:"devnet",programId:program,mint:Keypair.generate().publicKey.toBase58(),relayerSecret:Buffer.from(relayer.secretKey).toString("base64"),appOrigin:origin});
+    let entry:Entry|null=null;
+    let prepared:{members:string[];shares:string[];picks:number;label:string}|null=null;
+    let state:Contest={status:"open",closeAt:close,legsHash:hash,nLegs:2,entryFee:"10000000",maxTeam:2,perfectOnly:true,resolveBy:close+3600,createdAt:close-600,entryPot:"0",fee:"0",feeBps:0,sponsorTotal:"0",lockedEntries:0,scoredEntries:0,winners:0,paidOut:"0",cancelled:false,noWinner:false} as Contest;
+    const chain:Chain={...base,
+      readContests:async()=>[state], readEntry:async()=>entry, readEntries:async()=>entry?[entry]:[],
+      balance:async()=>10000000n,
+      createEntry:async(_contest,_lead,label,picks,members,shares)=>{
+        prepared={members:members.map(m=>m.toBase58()),shares:shares.map(String),picks,label};
+        return SystemProgram.transfer({fromPubkey:relayer.publicKey,toPubkey:leader.publicKey,lamports:1});
+      },
+      fundEntry:async(_contest,_entry,member)=>SystemProgram.transfer({fromPubkey:relayer.publicKey,toPubkey:member,lamports:1}),
+      sponsored:async ixs=>{const t=new Transaction({feePayer:relayer.publicKey,recentBlockhash:Keypair.generate().publicKey.toBase58()}).add(...ixs); t.partialSign(relayer); return t.serialize().toString("base64");},
+      verifyTx:async()=>true,
+    };
+    const invoke=async (subject:string,path=route,body?:unknown)=>{
+      const app=createConsumerApi({db,origin,authenticate:async()=>({subject,sessionId:"session"}),mountEconomics:(server,db)=>solanaParlays({chain,network:"devnet",appOrigin:origin}).mount(server,db)});
+      const response=await app.request("/api/v1"+path,{method:body===undefined?"GET":"POST",headers:{origin,"content-type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});
+      return {status:response.status,...await response.json()};
+    };
+    const action=async (actor:string,body:unknown)=>{const r=await invoke(actor,route,body);expect(r.status,JSON.stringify(r)).toBe(200);return r.data;};
+    const H="shared-host", F="shared-friend";
+    expect((await invoke("shared-bystander")).status).toBe(404);
+    await action(H,{action:"choose",parlayId});
+    await success(H,`/drafts/${id}/collaborators`,"POST",{userId:guest.id});
+    await action(H,{action:"pick",index:0,outcome:"yes",revision:1});
+    expect((await invoke(F,route,{action:"pick",index:1,outcome:"no",revision:1})).status).toBe(409);
+    expect((await invoke(F,route,{action:"pick",index:0,outcome:"no",revision:2})).status).toBe(403);
+    const edited=await action(F,{action:"pick",index:1,outcome:"no",revision:2});
+    expect(edited.draft.picks.map((p:{contributorId:string})=>p.contributorId)).toEqual([host.id,guest.id]);
+    const wallet=(address:string)=>({namespace:"solana",network:"devnet",address});
+    const shares=[{userId:host.id,share:"6000000"},{userId:guest.id,share:"4000000"}];
+    const first=await action(H,{action:"review",revision:3,reviewNumber:0,shares});
+    expect(first.review.picks).toEqual(["yes","no"]);
+    await action(H,{action:"approve",reviewNumber:1,wallet:wallet(ownerWallet)});
+    expect((await invoke(H,route+"/ticket",{reviewNumber:1,wallet:wallet(ownerWallet)})).status).toBe(409);
+    const membershipPath=`/drafts/${id}/collaborators`;
+    await success(H,membershipPath+"/remove","POST",{userId:guest.id});
+    await success(H,membershipPath,"POST",{userId:guest.id});
+    expect((await invoke(H)).data).toMatchObject({review:null,reviewNumber:2,approvals:{}});
+    await action(F,{action:"pick",index:1,outcome:"yes",revision:3});
+    expect((await invoke(F)).data.review).toBeNull();
+    await action(H,{action:"review",revision:4,reviewNumber:2,shares});
+    expect((await invoke(F,route,{action:"approve",reviewNumber:1,wallet:wallet(friendWallet)})).status).toBe(409);
+    await action(H,{action:"approve",reviewNumber:3,wallet:wallet(ownerWallet)});
+    await action(F,{action:"approve",reviewNumber:3,wallet:wallet(friendWallet)});
+    expect((await invoke(F,route+"/ticket",{reviewNumber:3,wallet:wallet(friendWallet)})).status).toBe(403);
+    const launch=await invoke(H,route+"/ticket",{reviewNumber:3,wallet:wallet(ownerWallet)});
+    expect(launch.status,JSON.stringify(launch)).toBe(200);
+    expect(prepared).toEqual({members:[ownerWallet,friendWallet],shares:["6000000","4000000"],picks:3,label:"Match day duo"});
+    const entryAddress=launch.data.entry;
+    expect((await invoke(F,route,{action:"revoke",reviewNumber:3})).status).toBe(409);
+    expect((await api(F,`/drafts/${id}/revisions`,"POST",{revision:4,picks:[]})).status).toBe(409);
+    entry={address:entryAddress,contest:address,leader:ownerWallet,label:"Match day duo",picks:0,members:[ownerWallet,friendWallet],shares:["6000000","4000000"],fundedMask:1,claimedMask:0,locked:false,lockSeq:0,scored:false,score:0};
+    expect((await invoke(F)).data).toMatchObject({ticketConflict:true,ticket:null});
+    entry.picks=3;
+    expect((await invoke(F)).data.ticket.owners.map((o:{funded:boolean})=>o.funded)).toEqual([true,false]);
+    const fund=await invoke(F,`/parlays/${parlayId}/tickets/${entryAddress}/fund`,{wallet:wallet(friendWallet)});
+    expect(fund.status,JSON.stringify(fund)).toBe(200);
+    entry={...entry,fundedMask:3,claimedMask:3,locked:true,scored:true,score:2};
+    state={...state,status:"final",resultsYes:3,resultsVoid:0,entryPot:"20000000",lockedEntries:2,scoredEntries:2,maxScore:2,winners:1,paidOut:"20000000"};
+    const final=(await invoke(F)).data;
+    expect(final.ticket.owners.map((o:{payout:string;paid:boolean})=>[o.payout,o.paid])).toEqual([["12000000",true],["8000000",true]]);
+    expect(final.parlay.legs.map((l:{result:string})=>l.result)).toEqual(["yes","yes"]);
+    state={...state,cancelled:true,noWinner:true,paidOut:"10000000"};
+    const refund=(await invoke(F)).data;
+    expect(refund.parlay.settlement).toBe("noWinner");
+    expect(refund.ticket.owners.map((o:{payout:string;paid:boolean})=>[o.payout,o.paid])).toEqual([["6000000",true],["4000000",true]]);
+  });
+});

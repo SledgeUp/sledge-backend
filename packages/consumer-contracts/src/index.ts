@@ -212,3 +212,5 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!body.ok) throw new ConsumerError(body.error.code, body.error.message);
   return body.data;
 }
+
+export * from "./shared-parlays";

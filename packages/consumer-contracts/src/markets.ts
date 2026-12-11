@@ -230,6 +230,8 @@ export type MarketTicketOwner = {
   wallet: string;
   share: string;
   funded: boolean;
+  /** Confirmed on-chain claim for this share. */
+  paid?: boolean;
   mine: boolean;
   /** Final payout (prize share or refund) once settled. */
   payout: string | null;

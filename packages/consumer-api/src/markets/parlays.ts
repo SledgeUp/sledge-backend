@@ -10,6 +10,9 @@ import { PublicKey } from "@solana/web3.js";
 import type { Hono } from "hono";
 import {
   marketParlayInput,
+  sharedParlayAction,
+  sharedParlayFunding,
+  type SharedParlayWorkspace,
   marketWalletInput,
   parlayLegResultInput,
   parlayLegsHash,
@@ -26,6 +29,8 @@ import {
   type ParlaySettlement,
   type Principal,
 } from "@vertigo/consumer-contracts";
+import { approvedReview, changeWorkspace, matchesEntry, readWorkspace } from "./shared-parlays";
+import { z } from "zod";
 import type { Database, Tx } from "../db";
 import { rate, socialAccess } from "../social";
 import { grantTopUp } from "./faucet";
@@ -39,6 +44,8 @@ type Env = { Variables: { actor: Principal | null } };
 type ParlayRow = {
   id: string;
   group_id: string;
+  cluster: string;
+  program_id: string;
   creator_id: string;
   creator_name: string;
   address: string;
@@ -119,10 +126,12 @@ export function solanaParlays(opts: {
     };
   }
 
-  async function detail(db: Database, actor: Principal, row: ParlayRow): Promise<MarketParlay> {
+  async function detail(db: Database, actor: Principal, row: ParlayRow, workspaceEntry?: ChainEntry | null): Promise<MarketParlay> {
     const [[found], entries, names, mine, legs] = await Promise.all([
       chain.readContests([row.address]),
-      chain.readEntries(row.address).catch(() => [] as ChainEntry[]),
+      workspaceEntry === undefined
+        ? chain.readEntries(row.address).catch(() => [] as ChainEntry[])
+        : Promise.resolve(workspaceEntry ? [workspaceEntry] : []),
       walletLabels(db, row.group_id, network),
       myWallets(db, actor.userId, network),
       legRows(db, row.id),
@@ -166,6 +175,7 @@ export function solanaParlays(opts: {
           wallet: w,
           share: e.shares[k]!,
           funded: funded(e, k),
+          paid: claimed(e, k),
           mine: mine.has(w),
           payout: payout === null ? null : payout.toString(),
         };
@@ -180,7 +190,7 @@ export function solanaParlays(opts: {
         correct,
         alive: e.locked && leading,
         score: e.scored ? e.score : null,
-        estimate: est[i] === null || est[i] === undefined ? null : est[i]!.toString(),
+        estimate: workspaceEntry !== undefined || est[i] === null || est[i] === undefined ? null : est[i]!.toString(),
         mine: owners.some((o) => o.mine),
         canFund: st === "open" && owners.some((o) => o.mine && !o.funded),
       };
@@ -214,7 +224,7 @@ export function solanaParlays(opts: {
       canObject:
         st === "proposed" && objectionEnds! > now && tickets.some((t) => t.locked && t.owners.some((o) => o.mine && o.funded)),
       aliveTickets: tickets.filter(t=>t.alive).length,
-      tickets: tickets.filter(t=>t.mine),
+      tickets: tickets.filter(t=>t.mine || workspaceEntry != null),
       maxScore: c && c.status === "final" && c.scoredEntries > 0 ? c.maxScore : null,
       winners: c?.winners ?? 0,
       paidOut: c?.paidOut ?? "0",
@@ -225,6 +235,38 @@ export function solanaParlays(opts: {
   async function prepared(address: string, ixs: Parameters<SolanaChain["sponsored"]>[0], extra: Partial<MarketParlayPrepared> = {}) {
     const out: MarketParlayPrepared = { address, transaction: await chain.sponsored(ixs), faucet: false, ...extra };
     return out;
+  }
+
+  async function prepareFirstShare(
+    db: Database, actor: Principal, row: ParlayRow, leader: PublicKey, contest: PublicKey,
+    entry: PublicKey, label: string, picks: ("yes" | "no")[], members: PublicKey[], shares: bigint[],
+  ) {
+    await checkFundingAllowed(db, actor, shares[0]!);
+    const topUp = await grantTopUp(db, chain, network, leader, shares[0]!);
+    const ixs = [
+      ...topUp,
+      await chain.createEntry(contest, leader, label, picksToMask(picks), members, shares),
+      await chain.fundEntry(contest, entry, leader),
+    ];
+    const result = await prepared(row.address, ixs, {entry:entry.toBase58(),faucet:topUp.length>0});
+    await reserveFunding(db, actor, shares[0]!, result.transaction);
+    return result;
+  }
+
+  async function workspaceDetails(db: Database, actor: Principal, id: string): Promise<SharedParlayWorkspace> {
+    const { draft, workspace } = await db.transaction(tx => readWorkspace(tx, actor, id));
+    if (!workspace) return { draft,parlay:null,reviewNumber:0,review:null,approvals:{},entryAddress:null,ticket:null,ticketConflict:false,canLaunch:false };
+    const review = approvedReview(draft,workspace);
+    const approvals = review ? workspace.approvals : {};
+    const row = await parlayRow(db,workspace.parlay_id);
+    const entry = workspace.entry_address ? await chain.readEntry(workspace.entry_address) : null;
+    const ticketConflict = !!entry && (!review || !matchesEntry(entry,row.address,review,approvals));
+    const parlay = await detail(db,actor,row,entry && !ticketConflict ? entry : null);
+    // Share only the entry matched against the frozen review. Other tickets stay out of this view.
+    const ticket = parlay.tickets[0] ?? null;
+    return {draft,parlay,reviewNumber:workspace.review_number,review,approvals,entryAddress:workspace.entry_address,ticket,ticketConflict,
+      canLaunch:!entry && !ticketConflict && !!review && parlay.canBuy && parlay.legsVerified &&
+        draft.ownerId === actor.userId && review.owners.every(o=>!!approvals[o.userId])};
   }
 
   function mount(app: Hono<Env>, db: Database) {
@@ -312,6 +354,71 @@ export function solanaParlays(opts: {
       return c.json({ ok: true, data: await detail(db, actor, row) });
     });
 
+    app.get("/drafts/:id/shared-parlay", async (c) => {
+      const actor = actorOf(c);
+      const draftId = z.string().uuid().parse(c.req.param("id"));
+      return c.json({ ok: true, data: await workspaceDetails(db, actor, draftId) });
+    });
+    app.post("/drafts/:id/shared-parlay", async (c) => {
+      const actor = actorOf(c);
+      const draftId = z.string().uuid().parse(c.req.param("id"));
+      const action = sharedParlayAction.parse(await c.req.json());
+      await db.transaction(async tx => {
+        const { draft } = await readWorkspace(tx, actor, draftId);
+        await rate(tx, actor, "shared-parlay", 180);
+        if (action.action === "choose") {
+          const row = await parlayRow(tx,action.parlayId);
+          if (row.group_id !== draft.groupId) fail("NOT_FOUND", "Parlay not found.");
+        }
+        await changeWorkspace(tx, actor, draftId, action, network, chain.programId);
+      });
+      return c.json({ ok: true, data: await workspaceDetails(db, actor, draftId) });
+    });
+    app.post("/drafts/:id/shared-parlay/ticket", async (c) => {
+      const actor = actorOf(c);
+      const id = z.string().uuid().parse(c.req.param("id"));
+      const input = sharedParlayFunding.parse(await c.req.json());
+      if (input.wallet.network !== network) fail("INVALID_INPUT", "Switch to this parlay's network.");
+      const launch = await db.transaction(async tx => {
+        const { draft, workspace } = await readWorkspace(tx, actor, id);
+        if (draft.ownerId !== actor.userId) fail("FORBIDDEN", "The slip creator funds the first share.");
+        if (!workspace || workspace.review_number !== input.reviewNumber) return fail("CONFLICT", "This review changed. Open the latest slip.");
+        const review = approvedReview(draft, workspace);
+        if (!review) return fail("CONFLICT", "Ask everyone to approve the current slip.");
+        const members = review.owners.map(o => workspace.approvals[o.userId]);
+        if (members.some(w => !w) || new Set(members).size !== members.length) fail("CONFLICT", "Every co-owner must approve with a different verified wallet.");
+        if (members[0] !== input.wallet.address) fail("CONFLICT", "Connect the wallet you used to approve the slip.");
+        const active = (await tx.query("SELECT 1 FROM consumer.memberships WHERE group_id=$1 AND active AND user_id=ANY($2::uuid[])",[draft.groupId,review.owners.map(o=>o.userId)])).rows.length;
+        if (active !== members.length) fail("CONFLICT", "A co-owner left the group. Create a new slip with the current members.");
+        for (const [i,address] of members.entries()) await wallet(tx,{userId:review.owners[i]!.userId,sessionId:actor.sessionId},address!);
+        await rate(tx, actor, "market-ticket", 60);
+        const row = await parlayRow(tx, workspace.parlay_id);
+        const leader = new PublicKey(input.wallet.address);
+        const contest = new PublicKey(row.address);
+        const entry = chain.pda.entry(contest, leader);
+        const [current, existing, legs] = await Promise.all([chain.readContests([row.address]).then(rows=>rows[0]),chain.readEntry(entry.toBase58()),legRows(tx,row.id)]);
+        if (existing) return fail("CONFLICT", workspace.entry_address ? "Your ticket is already on Solana. Refresh the slip." : "This wallet already leads a ticket in this parlay.");
+        if (!current || contestStatus(current,Math.floor(Date.now()/1000)) !== "open") return fail("CONFLICT", "This parlay is closed for entries.");
+        const hash = await parlayLegsHash(legs);
+        const shares = review.owners.map(o=>BigInt(o.share));
+        if (hash !== current.legsHash || row.legs_hash !== hash || current.nLegs !== review.picks.length ||
+            row.cluster !== network || row.program_id !== chain.programId || row.close_at.getTime() !== current.closeAt * 1000 ||
+            current.maxTeam < members.length || current.perfectOnly !== (row.mode === "perfect") ||
+            shares.reduce((a,b)=>a+b,0n) !== BigInt(current.entryFee))
+          fail("CONFLICT", "The approved terms could not be verified on Solana.");
+        await checkFundingAllowed(tx, actor, shares[0]!);
+        const bound = await tx.query("UPDATE consumer.shared_parlay_workspaces SET entry_address=$2 WHERE draft_id=$1 AND (entry_address IS NULL OR entry_address=$2) AND NOT EXISTS (SELECT 1 FROM consumer.shared_parlay_workspaces WHERE entry_address=$2 AND draft_id<>$1) RETURNING draft_id",[id,entry.toBase58()]);
+        if (!bound.rows.length) fail("CONFLICT", "Another shared slip is already using this wallet for this parlay.");
+        // Send a transaction for this exact approved ticket and retain the reservation if the wallet prompt is closed.
+        return { row, leader, contest, entry, review, members: members.map(w=>new PublicKey(w!)), shares };
+      }).catch((error: unknown)=>{
+        if ((error as {code?:string}).code==="23505") return fail("CONFLICT", "Another shared slip is already using this wallet for this parlay.");
+        throw error;
+      });
+      const result = await prepareFirstShare(db, actor, launch.row, launch.leader, launch.contest, launch.entry, launch.review.label, launch.review.picks, launch.members, launch.shares);
+      return c.json({ok:true,data:result});
+    });
+
     app.post("/parlays/:id/tickets", async (c) => {
       const actor = actorOf(c);
       const input = parlayTicketInput.parse(await c.req.json());
@@ -352,15 +459,7 @@ export function solanaParlays(opts: {
       const leaderKey = new PublicKey(leader);
       const entry = chain.pda.entry(contest, leaderKey);
       if (await chain.readEntry(entry.toBase58())) fail("CONFLICT", "You already lead a ticket in this parlay. Join a friend's instead.");
-      await checkFundingAllowed(db, actor, shares[0]!);
-      const topUp = await grantTopUp(db, chain, network, leaderKey, shares[0]!);
-      const ixs = [
-        ...topUp,
-        await chain.createEntry(contest, leaderKey, input.label, picksToMask(input.picks), members.map((m) => new PublicKey(m)), shares),
-        await chain.fundEntry(contest, entry, leaderKey),
-      ];
-      const result = await prepared(row.address, ixs, { entry: entry.toBase58(), faucet: topUp.length > 0 });
-      await reserveFunding(db, actor, shares[0]!, result.transaction);
+      const result = await prepareFirstShare(db, actor, row, leaderKey, contest, entry, input.label, input.picks, members.map(m=>new PublicKey(m)), shares);
       return c.json({ ok: true, data: result });
     });
 
@@ -374,7 +473,8 @@ export function solanaParlays(opts: {
         await rate(tx, actor, "market-ticket", 60);
         return r;
       });
-      const e = await chain.readEntry(c.req.param("entry"));
+      const [e, terms] = await Promise.all([chain.readEntry(c.req.param("entry")),chain.readContests([row.address]).then(rows=>rows[0])]);
+      if (!terms || contestStatus(terms,Math.floor(Date.now()/1000)) !== "open") fail("CONFLICT", "This parlay is closed for entries.");
       if (!e || e.contest !== row.address) fail("NOT_FOUND", "Ticket not found.");
       const i = e!.members.indexOf(input.wallet.address);
       if (i < 0) fail("FORBIDDEN", "You're not on this ticket.");

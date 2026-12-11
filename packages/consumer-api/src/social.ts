@@ -1,3 +1,4 @@
+import { sharedParlayMigration } from "./db/shared-parlay-migrations";
 import { accountReady } from "./account";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
@@ -307,6 +308,16 @@ export function social(
             (SELECT d.id FROM consumer.drafts d LEFT JOIN consumer.draft_collaborators dc ON dc.draft_id=d.id WHERE d.group_id=$1 AND (d.created_by=$2 OR dc.user_id=$2))`,
           [id, userId],
         );
+        if (await sharedParlayReady(tx)) {
+          await tx.query(
+            `UPDATE consumer.shared_parlay_workspaces SET review=NULL,approvals='{}'::jsonb,review_number=review_number+1
+             WHERE review IS NOT NULL AND entry_address IS NULL AND draft_id IN (
+               SELECT d.id FROM consumer.drafts d LEFT JOIN consumer.draft_collaborators dc ON dc.draft_id=d.id
+               WHERE d.group_id=$1 AND (d.created_by=$2 OR dc.user_id=$2)
+             )`,
+            [id,userId],
+          );
+        }
         await tx.query(
           "DELETE FROM consumer.draft_collaborators WHERE user_id=$2 AND draft_id IN (SELECT id FROM consumer.drafts WHERE group_id=$1)",
           [id, userId],
@@ -669,6 +680,7 @@ export function social(
         );
         if (r.rows.length) {
           await invalidateParlayReview(tx, id);
+          await invalidateSharedReview(tx,id);
           await notifyMember(tx, {
             userId,
             groupId: d.group_id,
@@ -690,7 +702,10 @@ export function social(
           "DELETE FROM consumer.draft_collaborators WHERE draft_id=$1 AND user_id=$2 RETURNING user_id",
           [id, userId],
         );
-        if (removed.rows.length) await invalidateParlayReview(tx, id);
+        if (removed.rows.length) {
+          await invalidateParlayReview(tx, id);
+          await invalidateSharedReview(tx,id);
+        }
         return { id };
       });
     },
@@ -701,50 +716,7 @@ export function social(
       input: Omit<DraftPick, "contributorId">[],
     ) {
       return db.transaction(async (tx) => {
-        const d = await readDraft(tx, actor, id);
-        await assertDraftEditable(tx, id);
-        if (d.revision !== revision)
-          fail("CONFLICT", "This draft changed. Reload before editing.");
-        // Retain authorship for unchanged picks. Users may edit/remove only their own picks.
-        const key = (p: { sourceId: string; marketId: string }) =>
-          JSON.stringify([p.sourceId, p.marketId]);
-        const canRemove = (p: DraftPick) =>
-          p.contributorId === actor.userId ||
-          (actor.userId === d.ownerId &&
-            !d.collaboratorIds.includes(p.contributorId));
-        const next: DraftPick[] = input.map((p) => {
-          const old = d.picks.find((q) => key(q) === key(p));
-          if (
-            old &&
-            old.contributorId !== actor.userId &&
-            (old.outcomeId !== p.outcomeId ||
-              old.criteriaVersion !== p.criteriaVersion)
-          )
-            fail("FORBIDDEN", "You cannot change another contributor's pick.");
-          return { ...p, contributorId: old?.contributorId ?? actor.userId };
-        });
-        if (
-          d.picks.some(
-            (p) => !canRemove(p) && !next.some((q) => key(q) === key(p)),
-          )
-        )
-          fail(
-            "FORBIDDEN",
-            "You cannot remove another active contributor's pick.",
-          );
-        const digest = draftDigest(next),
-          v = revision + 1;
-        await tx.query(
-          "INSERT INTO consumer.draft_revisions(draft_id,revision,digest,picks) VALUES($1,$2,$3,$4::jsonb)",
-          [id, v, digest, JSON.stringify(next)],
-        );
-        await tx.query("UPDATE consumer.drafts SET revision=$2 WHERE id=$1", [
-          id,
-          v,
-        ]);
-        if(digest!==d.digest&&next.length&&!next.some(p=>p.sourceId==="vertigo-fixture"||p.sourceId==="vertigo-native-practice"))
-          await fact(tx,actor,"draft_revised",d.groupId,id+":"+v);
-        return { ...d, revision: v, digest, picks: next };
+        return reviseDraft(tx, actor, id, revision, input, (groupId, key) => fact(tx, actor, "draft_revised", groupId, key));
       });
     },
     async inbox(actor: Actor) {
@@ -779,7 +751,69 @@ function draftDigest(picks: DraftPick[]) {
     ]),
   );
 }
+async function reviseDraft(
+  tx: Tx, actor: Actor, id: string, revision: number,
+  input: Omit<DraftPick, "contributorId">[],
+  recordRevision?: (groupId: string, key: string) => Promise<unknown>,
+) {
+    const d = await readDraft(tx, actor, id);
+    await assertDraftEditable(tx, id);
+    if (d.revision !== revision)
+      fail("CONFLICT", "This draft changed. Reload before editing.");
+    // Retain authorship for unchanged picks. Users may edit/remove only their own picks.
+    const key = (p: { sourceId: string; marketId: string }) =>
+      JSON.stringify([p.sourceId, p.marketId]);
+    const canRemove = (p: DraftPick) =>
+      p.contributorId === actor.userId ||
+      (actor.userId === d.ownerId &&
+        !d.collaboratorIds.includes(p.contributorId));
+    const next: DraftPick[] = input.map((p) => {
+      const old = d.picks.find((q) => key(q) === key(p));
+      if (
+        old &&
+        old.contributorId !== actor.userId &&
+        (old.outcomeId !== p.outcomeId ||
+          old.criteriaVersion !== p.criteriaVersion)
+      )
+        fail("FORBIDDEN", "You cannot change another contributor's pick.");
+      return { ...p, contributorId: old?.contributorId ?? actor.userId };
+    });
+    if (
+      d.picks.some(
+        (p) => !canRemove(p) && !next.some((q) => key(q) === key(p)),
+      )
+    )
+      fail(
+        "FORBIDDEN",
+        "You cannot remove another active contributor's pick.",
+      );
+    const digest = draftDigest(next),
+      v = revision + 1;
+    await tx.query(
+      "INSERT INTO consumer.draft_revisions(draft_id,revision,digest,picks) VALUES($1,$2,$3,$4::jsonb)",
+      [id, v, digest, JSON.stringify(next)],
+    );
+    await tx.query("UPDATE consumer.drafts SET revision=$2 WHERE id=$1", [
+      id,
+      v,
+    ]);
+    if(digest!==d.digest&&next.length&&!next.some(p=>p.sourceId==="vertigo-fixture"||p.sourceId==="vertigo-native-practice"))
+      await recordRevision?.(d.groupId,id+":"+v);
+    return { ...d, revision: v, digest, picks: next };
+}
+export async function sharedParlayReady(tx: Tx) {
+  return !!(await first(tx, "SELECT id FROM consumer.migrations WHERE id=$1", [sharedParlayMigration.id]));
+}
+async function invalidateSharedReview(tx: Tx, id: string) {
+  if (await sharedParlayReady(tx))
+    await tx.query(
+      "UPDATE consumer.shared_parlay_workspaces SET review=NULL,approvals='{}'::jsonb,review_number=review_number+1 WHERE draft_id=$1 AND review IS NOT NULL AND entry_address IS NULL",
+      [id],
+    );
+}
 async function assertDraftEditable(tx: Tx, id: string) {
+  if (await sharedParlayReady(tx) && await first(tx, "SELECT 1 FROM consumer.shared_parlay_workspaces WHERE draft_id=$1 AND entry_address IS NOT NULL", [id]))
+    fail("CONFLICT", "Funding has started. This shared slip is locked.");
   if (
     await first(
       tx,
@@ -892,6 +926,8 @@ export const socialAccess = {
       fail("FORBIDDEN", "You are not on this roster.");
     return { teamId, groupId: ref.group_id, version: t.version, userIds };
   },
+  readDraft,
+  reviseDraft,
   async lockDraft(
     tx: Tx,
     actor: Actor,
