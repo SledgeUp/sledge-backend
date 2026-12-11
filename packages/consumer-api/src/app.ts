@@ -222,10 +222,7 @@ export function createConsumerApi(options: ApiOptions) {
         400,
       );
     if (e instanceof ConsumerError)
-      return c.json(
-        { ok: false, error: { code: e.code, message: e.message } },
-        statuses[e.code],
-      );
+      return c.json({ ok: false, error: e.toBody() }, statuses[e.code]);
     console.error(
       "Consumer API request failed",
       e instanceof Error ? e.name : "Unknown",
