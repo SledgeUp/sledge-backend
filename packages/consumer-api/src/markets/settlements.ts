@@ -1,0 +1,279 @@
+// Engineer A: the payout ledger (docs/OPERATIONS_API.md, section 2). The keeper writes one record
+// per recipient entitlement before paying it (a pool position, which is per wallet and side, or a
+// co-owner slot on a parlay ticket), then reads the program's Claimed / MemberPaid event for the
+// amount actually paid. Repeated or concurrent keeper runs update the same record.
+import { randomUUID } from "node:crypto";
+import { EventParser } from "@anchor-lang/core";
+import type { Hono } from "hono";
+import type { PayoutRecord, PayoutStatus, Principal, SettlementRecord } from "@vertigo/consumer-contracts";
+import type { Database, Tx } from "../db";
+import { opsReady } from "../db/ops-migrations";
+import type { ChainContest, ChainEntry, ChainPool, ChainPosition, SolanaChain } from "./solana/chain";
+import { winnerGross } from "./solana/math";
+import { ownerPayout } from "./parlay-math";
+import { fail } from "./util";
+
+type Env = { Variables: { actor: Principal | null } };
+
+type Row = {
+  id: string;
+  resource_kind: "pool" | "parlay";
+  resource_id: string;
+  network: string;
+  deployment: string;
+  mint: string;
+  market: string;
+  rules: string;
+  position: string;
+  member_index: number | null;
+  side: "yes" | "no" | null;
+  kind: "payout" | "refund";
+  recipient: string;
+  user_id: string | null;
+  expected: string;
+  paid: string | null;
+  status: SettlementRecord["status"];
+  signature: string | null;
+  attempts: number;
+  last_error: string | null;
+  paid_at: Date | null;
+  updated_at: Date;
+  title: string | null;
+};
+
+export type Entitlement = {
+  resourceKind: "pool" | "parlay";
+  resourceId: string;
+  market: string;
+  rules: string;
+  position: string;
+  memberIndex: number | null;
+  side: "yes" | "no" | null;
+  kind: "payout" | "refund";
+  recipient: string;
+  expected: bigint;
+};
+
+/** What the program will pay a pool position (programs/sledge handle_claim). */
+export function poolEntitlement(pool: ChainPool, pos: ChainPosition): { kind: "payout" | "refund"; expected: bigint } {
+  const stake = BigInt(pos.stake);
+  if (pool.settlement.startsWith("refund")) return { kind: "refund", expected: stake };
+  if (pool.outcome !== pos.side) return { kind: "payout", expected: 0n };
+  const [win, lose] = pos.side === "yes" ? [pool.yesTotal, pool.noTotal] : [pool.noTotal, pool.yesTotal];
+  return { kind: "payout", expected: winnerGross(stake, BigInt(win), BigInt(lose), BigInt(pool.fee)) };
+}
+
+/** What the program will pay a parlay co-owner slot, or null while scoring is incomplete. */
+export function parlayEntitlement(contest: ChainContest, entry: ChainEntry, i: number): { kind: "payout" | "refund"; expected: bigint } | null {
+  const expected = ownerPayout(contest, entry, i);
+  if (expected === null) return null;
+  return { kind: contest.cancelled || !entry.locked ? "refund" : "payout", expected };
+}
+
+const usdc = (minor: string) => {
+  const n = Number(minor) / 1_000_000;
+  return `${Number.isInteger(n) ? n : n.toFixed(2)} USDC`;
+};
+
+export function solanaSettlements(deps: { chain: SolanaChain; network: "devnet" | "localnet" }) {
+  const { chain, network } = deps;
+  const parser = new EventParser(chain.program.programId, chain.program.coder);
+  const SELECT = `SELECT s.*, s.expected::text AS expected, s.paid::text AS paid,
+      COALESCE(p.question, l.title) AS title
+    FROM consumer.settlement_records s
+    LEFT JOIN consumer.market_pools p ON s.resource_kind='pool' AND p.id=s.resource_id
+    LEFT JOIN consumer.market_parlays l ON s.resource_kind='parlay' AND l.id=s.resource_id`;
+
+  function entitlement(r: Row) {
+    return {
+      id: r.id,
+      reference: {
+        version: 1 as const,
+        chain: "solana" as const,
+        network: r.network as "devnet" | "localnet",
+        deployment: r.deployment,
+        kind: r.resource_kind,
+        market: r.market,
+        ticket: r.resource_kind === "parlay" ? r.position : null,
+        collateral: { token: r.mint, symbol: "USDC", decimals: 6 },
+        rules: r.rules,
+      },
+      resourceId: r.resource_id,
+      title: r.title ?? "",
+      kind: r.kind,
+      position: r.position,
+      side: r.side,
+      memberIndex: r.member_index,
+      recipient: r.recipient,
+      expected: r.expected,
+      paid: r.paid,
+      signature: r.signature,
+      explorerUrl: r.signature ? chain.explorer("tx", r.signature) : null,
+      paidAt: r.paid_at?.toISOString() ?? null,
+      updatedAt: r.updated_at.toISOString(),
+    };
+  }
+
+  function operatorView(r: Row): SettlementRecord {
+    return { ...entitlement(r), status: r.status, attempts: r.attempts, lastError: r.last_error };
+  }
+
+  function personView(r: Row, mine: boolean): PayoutRecord {
+    const status: PayoutStatus = r.status === "paid" ? "paid" : r.status === "due" ? "due" : "delayed";
+    const amount = usdc(r.paid ?? r.expected);
+    const message =
+      status === "paid"
+        ? r.kind === "refund"
+          ? `${amount} refunded to ${mine ? "your" : "their"} wallet.`
+          : `${amount} paid to ${mine ? "your" : "their"} wallet.`
+        : status === "due"
+          ? `${amount} ${r.kind} is on its way.`
+          : r.status === "retrying"
+            ? `${r.kind === "refund" ? "Refund" : "Payout"} is retrying automatically after a Solana delay.`
+            : `Sledge is checking this ${r.kind}. The money is safe on Solana.`;
+    return { ...entitlement(r), mine, status, message };
+  }
+
+  /** Records (or refreshes) an entitlement before paying it. Never touches a paid record. */
+  async function due(db: Tx, e: Entitlement): Promise<{ id: string; status: Row["status"] }> {
+    const inserted = (
+      await db.query<{ id: string; status: Row["status"] }>(
+        `INSERT INTO consumer.settlement_records(id,resource_kind,resource_id,network,deployment,mint,market,rules,position,member_index,side,kind,recipient,user_id,expected)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,
+           COALESCE(
+             (SELECT r.user_id FROM consumer.market_receipts r WHERE $2='pool' AND r.pool_id=$3 AND r.wallet=$13 AND r.kind='stake' ORDER BY r.created_at LIMIT 1),
+             (SELECT r.user_id FROM consumer.market_parlay_receipts r WHERE $2='parlay' AND r.parlay_id=$3 AND r.wallet=$13 AND r.kind IN ('ticket','fund') ORDER BY r.created_at LIMIT 1),
+             (SELECT w.user_id FROM consumer.wallet_links w WHERE w.namespace='solana' AND w.network=$4 AND w.address=$13 ORDER BY w.revoked, w.verified_at DESC LIMIT 1)),
+           $14)
+         ON CONFLICT (position, (COALESCE(member_index, -1))) DO UPDATE SET expected=EXCLUDED.expected, kind=EXCLUDED.kind, updated_at=now()
+           WHERE consumer.settlement_records.status NOT IN ('paid','mismatch')
+         RETURNING id, status`,
+        [
+          randomUUID(), e.resourceKind, e.resourceId, network, chain.programId, chain.mint.toBase58(), e.market, e.rules, e.position,
+          e.memberIndex, e.side, e.kind, e.recipient, e.expected.toString(),
+        ],
+      )
+    ).rows[0];
+    if (inserted) return inserted;
+    return (
+      await db.query<{ id: string; status: Row["status"] }>(
+        "SELECT id, status FROM consumer.settlement_records WHERE position=$1 AND COALESCE(member_index,-1)=$2",
+        [e.position, e.memberIndex ?? -1],
+      )
+    ).rows[0]!;
+  }
+
+  /** The gross the program paid this entitlement, from the payout transaction's event. */
+  async function paidFromChain(signature: string, e: { position: string; recipient: string; market: string; resourceKind: "pool" | "parlay" }) {
+    const tx = await chain.getTransaction(signature);
+    if (!tx || tx.meta?.err) return null;
+    for (const ev of parser.parseLogs(tx.meta?.logMessages ?? [])) {
+      const d = ev.data as { pool?: { toBase58(): string }; contest?: { toBase58(): string }; entry?: { toBase58(): string }; owner?: { toBase58(): string }; member?: { toBase58(): string }; gross: { toString(): string } };
+      if (e.resourceKind === "pool" && ev.name.toLowerCase() === "claimed" && d.pool?.toBase58() === e.market && d.owner?.toBase58() === e.recipient)
+        return BigInt(d.gross.toString());
+      if (e.resourceKind === "parlay" && ev.name.toLowerCase() === "memberpaid" && d.entry?.toBase58() === e.position && d.member?.toBase58() === e.recipient)
+        return BigInt(d.gross.toString());
+    }
+    return null;
+  }
+
+  /** After a payout transaction confirmed: read the paid amount and settle the record. */
+  async function settle(db: Tx, id: string, signature: string, e: Entitlement) {
+    let gross: bigint | null = null;
+    try {
+      gross = await paidFromChain(signature, e);
+    } catch {
+      gross = null;
+    }
+    if (gross === null) {
+      // Keep the signature; verifyPaid() reads the event on a later run.
+      await db.query(
+        `UPDATE consumer.settlement_records SET signature=$2, status='retrying', last_error='Payout sent; confirming the paid amount.', updated_at=now() WHERE id=$1 AND status<>'paid'`,
+        [id, signature],
+      );
+      return;
+    }
+    await db.query(
+      `UPDATE consumer.settlement_records SET signature=$2, paid=$3, status=CASE WHEN $3::numeric=expected THEN 'paid' ELSE 'mismatch' END,
+         last_error=CASE WHEN $3::numeric=expected THEN NULL ELSE 'Paid ' || $3 || ', expected ' || expected::text END,
+         paid_at=now(), attempts=attempts+1, updated_at=now() WHERE id=$1`,
+      [id, signature, gross.toString()],
+    );
+  }
+
+  async function attemptFailed(db: Tx, id: string, error: string) {
+    const rpc = /fetch|timeout|429|503|ECONN|socket|blockhash/i.test(error);
+    await db.query(
+      `UPDATE consumer.settlement_records SET attempts=attempts+1, last_error=$2,
+         status=CASE WHEN $3 OR attempts+1<3 THEN 'retrying' ELSE 'failed' END, updated_at=now()
+       WHERE id=$1 AND status NOT IN ('paid','mismatch')`,
+      [id, error.slice(0, 300), rpc],
+    );
+  }
+
+  /** Records whose payout was sent but whose paid amount wasn't read yet. */
+  async function verifyPaid(db: Database, limit = 10) {
+    const rows = (await db.query<Row>(`${SELECT} WHERE s.signature IS NOT NULL AND s.status='retrying' AND s.network=$1 LIMIT $2`, [network, limit])).rows;
+    for (const r of rows)
+      await settle(db, r.id, r.signature!, {
+        resourceKind: r.resource_kind, resourceId: r.resource_id, market: r.market, rules: r.rules, position: r.position,
+        memberIndex: r.member_index, side: r.side, kind: r.kind, recipient: r.recipient, expected: BigInt(r.expected),
+      });
+    return rows.length;
+  }
+
+  /**
+   * Keeper hook: record the entitlement, run the payout, settle the record. `pay` sends the
+   * transaction and returns its signature (it throws on failure, as before).
+   */
+  async function payout(db: Database | undefined, e: Entitlement | null, pay: () => Promise<string>): Promise<string> {
+    const ready = db && e && (e.expected > 0n) && (await opsReady(db));
+    const record = ready ? await due(db!, e!) : null;
+    if (record?.status === "paid") return "already paid";
+    try {
+      const signature = await pay();
+      if (record) await settle(db!, record.id, signature, e!);
+      return signature;
+    } catch (error) {
+      if (record) await attemptFailed(db!, record.id, error instanceof Error ? error.message : String(error));
+      throw error;
+    }
+  }
+
+  function mount(app: Hono<Env>, db: Database) {
+    const actorOf = (c: { get: (k: "actor") => Principal | null }) => c.get("actor") ?? fail("AUTH_REQUIRED", "Sign in to continue.");
+    // "Own" follows the original position owner: the account that recorded the receipt, or
+    // linked the recipient wallet (even if the link was later revoked).
+    const OWN = `(s.user_id=$1 OR s.recipient IN (SELECT w.address FROM consumer.wallet_links w WHERE w.user_id=$1 AND w.namespace='solana' AND w.network=$2))`;
+    const list = async (actor: Principal, where: string, params: unknown[], mine: (r: Row) => boolean) => {
+      if (!(await opsReady(db))) return [];
+      const rows = (await db.query<Row & { own: boolean }>(`${SELECT.replace("SELECT s.*", `SELECT s.*, ${OWN} AS own`)} WHERE ${where} ORDER BY s.updated_at DESC LIMIT 100`, [actor.userId, network, ...params])).rows;
+      return rows.map((r) => personView(r, mine(r) || r.own));
+    };
+
+    app.get("/pools/:id/payouts", async (c) => {
+      const actor = actorOf(c);
+      return c.json({ ok: true, data: await list(actor, `s.resource_kind='pool' AND s.resource_id=$3 AND ${OWN}`, [c.req.param("id")], () => true) });
+    });
+    // Every slot of the tickets the caller co-owns, so Shared Slips can show each owner's payout.
+    app.get("/parlays/:id/payouts", async (c) => {
+      const actor = actorOf(c);
+      return c.json({
+        ok: true,
+        data: await list(
+          actor,
+          `s.resource_kind='parlay' AND s.resource_id=$3 AND s.position IN (SELECT s.position FROM consumer.settlement_records s WHERE s.resource_id=$3 AND ${OWN})`,
+          [c.req.param("id")],
+          () => false,
+        ),
+      });
+    });
+    app.get("/account/payouts", async (c) => {
+      const actor = actorOf(c);
+      return c.json({ ok: true, data: await list(actor, `s.network=$2 AND ${OWN}`, [], () => true) });
+    });
+  }
+
+  return { due, settle, payout, verifyPaid, mount, operatorView, personView };
+}
+export type SolanaSettlements = ReturnType<typeof solanaSettlements>;

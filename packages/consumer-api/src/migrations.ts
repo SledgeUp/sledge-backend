@@ -13,6 +13,7 @@ import { marketMigrations } from "./db/market-migrations";
 import { chatMigrations } from "./db/chat-migrations";
 import { accountMigrations } from "./db/account-migrations";
 import { resolutionMigrations } from "./db/resolution-migrations";
+import { opsMigrations } from "./db/ops-migrations";
 export const migrationManifest: readonly { id: string; sql: string }[] = [
   ...socialMigrations,
   ...practiceMigrations,
@@ -27,6 +28,7 @@ export const migrationManifest: readonly { id: string; sql: string }[] = [
   matchdayMigration,
   activityMigration,
   matchdayTemplateMigration,
+  ...opsMigrations,
 ];
 export async function migrate(db: Database) {
   await db.transaction(async (tx) => {
