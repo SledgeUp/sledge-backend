@@ -4,6 +4,7 @@
 // amount actually paid. Repeated or concurrent keeper runs update the same record.
 import { randomUUID } from "node:crypto";
 import { EventParser } from "@anchor-lang/core";
+import { PublicKey } from "@solana/web3.js";
 import type { Hono } from "hono";
 import type { PayoutRecord, PayoutStatus, Principal, SettlementRecord } from "@vertigo/consumer-contracts";
 import type { Database, Tx } from "../db";
@@ -164,12 +165,13 @@ export function solanaSettlements(deps: { chain: SolanaChain; network: "devnet" 
   }
 
   /** The gross the program paid this entitlement, from the payout transaction's event. */
-  async function paidFromChain(signature: string, e: { position: string; recipient: string; market: string; resourceKind: "pool" | "parlay" }) {
+  async function paidFromChain(signature: string, e: Pick<Entitlement, "position" | "recipient" | "market" | "resourceKind" | "side">) {
     const tx = await chain.getTransaction(signature);
     if (!tx || tx.meta?.err) return null;
     for (const ev of parser.parseLogs(tx.meta?.logMessages ?? [])) {
-      const d = ev.data as { pool?: { toBase58(): string }; contest?: { toBase58(): string }; entry?: { toBase58(): string }; owner?: { toBase58(): string }; member?: { toBase58(): string }; gross: { toString(): string } };
-      if (e.resourceKind === "pool" && ev.name.toLowerCase() === "claimed" && d.pool?.toBase58() === e.market && d.owner?.toBase58() === e.recipient)
+      const d = ev.data as { pool?: { toBase58(): string }; contest?: { toBase58(): string }; entry?: { toBase58(): string }; owner?: { toBase58(): string }; member?: { toBase58(): string }; side?: object; gross: { toString(): string } };
+      const side = d.side ? (Object.keys(d.side)[0] === "yes" ? "yes" : "no") : null;
+      if (e.resourceKind === "pool" && ev.name.toLowerCase() === "claimed" && d.pool?.toBase58() === e.market && d.owner?.toBase58() === e.recipient && side === e.side)
         return BigInt(d.gross.toString());
       if (e.resourceKind === "parlay" && ev.name.toLowerCase() === "memberpaid" && d.entry?.toBase58() === e.position && d.member?.toBase58() === e.recipient)
         return BigInt(d.gross.toString());
@@ -211,15 +213,80 @@ export function solanaSettlements(deps: { chain: SolanaChain; network: "devnet" 
     );
   }
 
-  /** Records whose payout was sent but whose paid amount wasn't read yet. */
+  const toEntitlement = (r: Row): Entitlement => ({
+    resourceKind: r.resource_kind, resourceId: r.resource_id, market: r.market, rules: r.rules, position: r.position,
+    memberIndex: r.member_index, side: r.side, kind: r.kind, recipient: r.recipient, expected: BigInt(r.expected),
+  });
+
+  /** A payout that already landed for this record (e.g. its confirmation timed out), from chain history. */
+  async function fromHistory(r: Row): Promise<string | null> {
+    for (const signature of await chain.signaturesFor(r.position, 20))
+      if ((await paidFromChain(signature, toEntitlement(r))) !== null) return signature;
+    return null;
+  }
+
+  /**
+   * Keeper: finish records whose payout was sent but not read yet, and find payouts that landed
+   * although sending reported an error (the position is closed, so the keeper won't pay it again).
+   */
   async function verifyPaid(db: Database, limit = 10) {
-    const rows = (await db.query<Row>(`${SELECT} WHERE s.signature IS NOT NULL AND s.status='retrying' AND s.network=$1 LIMIT $2`, [network, limit])).rows;
-    for (const r of rows)
-      await settle(db, r.id, r.signature!, {
-        resourceKind: r.resource_kind, resourceId: r.resource_id, market: r.market, rules: r.rules, position: r.position,
-        memberIndex: r.member_index, side: r.side, kind: r.kind, recipient: r.recipient, expected: BigInt(r.expected),
-      });
+    const rows = (
+      await db.query<Row>(
+        `${SELECT} WHERE s.network=$1 AND s.status='retrying'
+           AND (s.signature IS NOT NULL OR s.updated_at < now() - interval '2 minutes') ORDER BY s.updated_at LIMIT $2`,
+        [network, limit],
+      )
+    ).rows;
+    for (const r of rows) {
+      const signature = r.signature ?? (await fromHistory(r));
+      if (signature) await settle(db, r.id, signature, toEntitlement(r));
+      else await db.query("UPDATE consumer.settlement_records SET updated_at=now() WHERE id=$1", [r.id]);
+    }
     return rows.length;
+  }
+
+  async function byId(db: Tx, id: string): Promise<Row | null> {
+    return (await db.query<Row>(`${SELECT} WHERE s.id=$1`, [id])).rows[0] ?? null;
+  }
+
+  /**
+   * Operator retry: settle from an existing payout if one landed, otherwise pay it now. Only due,
+   * retrying or failed records are eligible; the caller logs the actor and note.
+   */
+  async function retry(db: Database, id: string): Promise<SettlementRecord> {
+    const r = await byId(db, id);
+    if (!r || r.network !== network) return fail("NOT_FOUND", "Settlement record not found.");
+    if (!["due", "retrying", "failed"].includes(r.status)) fail("CONFLICT", `This record is ${r.status}; only due, retrying or failed records can be retried.`);
+    const e = toEntitlement(r);
+    const landed = r.signature ?? (await fromHistory(r));
+    if (landed) {
+      await settle(db, r.id, landed, e);
+      return operatorView((await byId(db, id))!);
+    }
+    await db.query("UPDATE consumer.settlement_records SET status='due', updated_at=now() WHERE id=$1", [id]);
+    const market = new PublicKey(r.market);
+    const pay =
+      r.resource_kind === "pool"
+        ? async () => {
+            const pos = await chain.readPosition(r.position);
+            if (!pos) throw new Error("The position is already closed on chain and no payout was found for it.");
+            return chain.send([await chain.claim(market, new PublicKey(pos.owner), pos.side === "yes" ? 0 : 1, new PublicKey(pos.rentPayer))]);
+          }
+        : async () => chain.send([await chain.claimMember(market, new PublicKey(r.position), new PublicKey(r.recipient))]);
+    await payout(db, e, pay).catch(() => undefined);
+    return operatorView((await byId(db, id))!);
+  }
+
+  /** Records for these markets, for the operator queue and host totals. */
+  async function forResources(db: Tx, ids: string[]): Promise<Map<string, SettlementRecord[]>> {
+    const out = new Map<string, SettlementRecord[]>();
+    if (!ids.length || !(await opsReady(db))) return out;
+    for (const r of (await db.query<Row>(`${SELECT} WHERE s.resource_id = ANY($1::uuid[]) ORDER BY s.position, s.member_index`, [ids])).rows) {
+      const list = out.get(r.resource_id) ?? [];
+      list.push(operatorView(r));
+      out.set(r.resource_id, list);
+    }
+    return out;
   }
 
   /**
@@ -274,6 +341,6 @@ export function solanaSettlements(deps: { chain: SolanaChain; network: "devnet" 
     });
   }
 
-  return { due, settle, payout, verifyPaid, mount, operatorView, personView };
+  return { due, settle, payout, verifyPaid, retry, forResources, mount, operatorView, personView };
 }
 export type SolanaSettlements = ReturnType<typeof solanaSettlements>;

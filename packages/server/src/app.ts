@@ -102,6 +102,13 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
             footballDataToken: env.FOOTBALL_DATA_TOKEN,
             operatorIds,
             disputeTimeoutHours: env.DISPUTE_TIMEOUT_HOURS ? Number(env.DISPUTE_TIMEOUT_HOURS) : undefined,
+            deployment: {
+              environment: (env.SLEDGE_DEPLOYMENT as "production" | "staging" | "local" | undefined) ??
+                (env.VERCEL_ENV === "production" ? "production" : env.VERCEL_ENV ? "staging" : "local"),
+              commit: (env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7),
+            },
+            keeperIntervalSeconds: env.KEEPER_INTERVAL_SECONDS ? Number(env.KEEPER_INTERVAL_SECONDS) : undefined,
+            alertWebhookUrl: env.OPS_ALERT_WEBHOOK_URL,
             livekit:
               env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
                 ? liveKit({ url: env.LIVEKIT_URL, apiKey: env.LIVEKIT_API_KEY, apiSecret: env.LIVEKIT_API_SECRET, serverUrl: env.LIVEKIT_HTTP_URL })
@@ -169,9 +176,7 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
               economics: sandbox ? await econ.drain(database!) : null,
               // Live rooms first, so a micro-pool opens or is proposed before the keeper settles; the
               // resolver runs last (leased, at most one at a time) so it never delays payouts.
-              live: solana ? await solana.liveTick(database!) : null,
-              solana: solana ? await solana.keeper(25, database!) : null,
-              resolution: solana ? await solana.resolutionTick(database!) : null,
+              ...(solana ? await solana.drain(database!) : { live: null, solana: null, resolution: null }),
             })
           : undefined,
     });

@@ -5,7 +5,8 @@
 //   prepares can't both succeed (PREVIOUS_PENDING).
 // - settlement_records: one row per recipient entitlement in a settled market: a pool position
 //   (wallet and side), or a co-owner slot on a parlay ticket.
-// - keeper_runs and network_controls: keeper health and per-network entry pauses.
+// - keeper_runs, ops_alerts and network_controls: keeper health, alert state and per-network
+//   entry pauses; ops_audit logs operator actions with their note.
 export const opsMigrations = [
   {
     id: "ops_0001_chain_transactions",
@@ -106,10 +107,30 @@ CREATE TABLE consumer.network_controls (
  changed_at timestamptz
 );
 
-REVOKE ALL ON consumer.chain_transactions,consumer.settlement_records,consumer.keeper_runs,consumer.network_controls FROM PUBLIC;
+-- The last keeper state an alert was sent for, so alerts go out once per state change.
+CREATE TABLE consumer.ops_alerts (
+ network text PRIMARY KEY,
+ state text NOT NULL,
+ detail text,
+ sent_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Operator actions (settlement retries, entry pauses), with the required note.
+CREATE TABLE consumer.ops_audit (
+ id uuid PRIMARY KEY,
+ actor_id uuid NOT NULL REFERENCES consumer.users(id),
+ action text NOT NULL CHECK (action IN ('settlement.retry','network.pause','network.resume')),
+ target text NOT NULL,
+ note text,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+
+REVOKE ALL ON consumer.chain_transactions,consumer.settlement_records,consumer.keeper_runs,consumer.network_controls,consumer.ops_alerts,consumer.ops_audit FROM PUBLIC;
 DO $$ BEGIN
  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='consumer_runtime') THEN
-  GRANT SELECT, INSERT, UPDATE ON consumer.chain_transactions,consumer.settlement_records,consumer.keeper_runs,consumer.network_controls TO consumer_runtime;
+  GRANT SELECT, INSERT, UPDATE ON consumer.chain_transactions,consumer.settlement_records,consumer.keeper_runs,consumer.network_controls,consumer.ops_alerts TO consumer_runtime;
+  GRANT DELETE ON consumer.keeper_runs TO consumer_runtime;
+  GRANT SELECT, INSERT ON consumer.ops_audit TO consumer_runtime;
  END IF;
 END $$;
 `,

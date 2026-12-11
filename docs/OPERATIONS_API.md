@@ -165,7 +165,7 @@ Hosts see only totals, in the host queue. Operators see `SettlementRecord`, whic
 - `relayer_low`
 - `arbiter_review`
 
-Hosts never see arbiter actions, other groups, raw errors or retry counts.
+Hosts never see arbiter actions, other groups, raw errors or retry counts. `resolver` is `you` when one of the viewer's wallets is the resolver; `canPropose` is true only then, and for parlays only once every leg has a result.
 
 ## 4. Operators
 
@@ -180,9 +180,15 @@ These routes are available only to operators (`CONSUMER_OPERATOR_USER_IDS`). Eve
 | `GET /ops/disputes`, `POST /ops/*/arbitrate` | Unchanged. |
 
 Keeper health:
-- **States.** `stopped` means no run for three intervals. `degraded` means failures, overdue work or a low relayer balance in the last hour.
-- **Failure types.** Failures are split into `rpc`, `source`, `program` and `other`.
-- **Alerts.** Alerts go to the team channel, at most once per state change.
+- **States.** `stopped` means no run for three intervals. `degraded` means more than 3 failures in the last hour, overdue work, or a low relayer balance.
+- **Run log.** Every keeper run is logged (duration, work done, failures). Failures are split into `rpc`, `source`, `program` and `other`.
+- **Overdue work.** Receipts waiting more than 5 minutes, unpaid settlements older than 5 minutes, finalizations past their deadline by two keeper intervals, and auto-resolved results whose provider keeps failing.
+- **Alerts.** At most once per state change, posted to `OPS_ALERT_WEBHOOK_URL` (Discord-style `{ content }`). `alerts.channel` reads `team webhook` or `not configured`. A stopped keeper can't alert about itself: that alert fires when `/ops/keeper` is read, or when the keeper runs again.
+
+Operator queue and actions:
+- **Queue scope.** `/ops/queue` covers markets from the last 30 days (up to 300 pools and 300 parlays) that need attention or have unpaid records. Stream quick bets are included, and their `groupName` ends in `· stream`. It is cached for 15 seconds.
+- **Retries.** `/ops/settlements/:id/retry` needs a `note` (3–300 characters). It first looks for a payout that already landed on chain, then pays it if none did. Records that are `paid` or `mismatch` answer `409`.
+- **Pauses.** Pausing blocks pool and parlay creation, stakes, tickets (solo and shared), co-owner shares, stream bet creation and Blink stakes. Each pause, resume and retry is logged with the operator and note.
 
 ## 5. Settlement reference
 
@@ -231,12 +237,21 @@ Error responses keep the shape `{ ok: false, error: { code, message, reason?, de
 
 ## 8. Deploying
 
+Environment variables (API):
+
+| variable | default | |
+|---|---|---|
+| `OPS_ALERT_WEBHOOK_URL` | unset | Team channel webhook for keeper alerts. |
+| `KEEPER_INTERVAL_SECONDS` | `15` | The keeper schedule, for "stopped" detection. |
+| `SLEDGE_DEPLOYMENT` | from `VERCEL_ENV` | `production`, `staging` or `local`, shown in keeper health and alerts. |
+
+
 - **Order.** Run `pnpm migrate` (`ops_0001_chain_transactions`) **before** deploying the API. Without it, prepare routes answer `503 UNAVAILABLE` ("Sledge is being upgraded"); reads are unaffected. The migration is additive, so the current production code runs fine on the migrated database.
 - **Payout history.** The ledger starts at deploy. Payouts made before it have no records; a backfill from chain history is a follow-up.
 
 ## 9. Implementation order (Engineer A)
 
-Steps 1–5 are implemented on this branch (12 Dec), and the PGlite tests pass.
+Steps 1–6 are implemented on this branch (12 Dec), and the PGlite tests pass. Step 7 (staging) is next.
 
 1. **Migration `ops_0001_chain_transactions`** (additive only):
    - `chain_transactions`, with a partial unique index on the action key;
