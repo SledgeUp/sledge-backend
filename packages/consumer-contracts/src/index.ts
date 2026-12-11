@@ -219,3 +219,5 @@ export * from "./matchdays";
 
 export * from "./activity";
 export * from "./community";
+export * from "./operations";
+export * as operationsFixtures from "./operations-fixtures";
