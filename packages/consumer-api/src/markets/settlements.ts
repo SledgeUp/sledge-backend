@@ -166,15 +166,19 @@ export function solanaSettlements(deps: { chain: SolanaChain; network: "devnet" 
 
   /** The gross the program paid this entitlement, from the payout transaction's event. */
   async function paidFromChain(signature: string, e: Pick<Entitlement, "position" | "recipient" | "market" | "resourceKind" | "side">) {
+    return (await claimIn(signature, e))?.gross ?? null;
+  }
+  /** The program's Claimed / MemberPaid event for this entitlement in a transaction: gross, and the pool stake. */
+  async function claimIn(signature: string, e: Pick<Entitlement, "position" | "recipient" | "market" | "resourceKind" | "side">) {
     const tx = await chain.getTransaction(signature);
     if (!tx || tx.meta?.err) return null;
     for (const ev of parser.parseLogs(tx.meta?.logMessages ?? [])) {
-      const d = ev.data as { pool?: { toBase58(): string }; contest?: { toBase58(): string }; entry?: { toBase58(): string }; owner?: { toBase58(): string }; member?: { toBase58(): string }; side?: object; gross: { toString(): string } };
+      const d = ev.data as { pool?: { toBase58(): string }; contest?: { toBase58(): string }; entry?: { toBase58(): string }; owner?: { toBase58(): string }; member?: { toBase58(): string }; side?: object; stake?: { toString(): string }; gross: { toString(): string } };
       const side = d.side ? (Object.keys(d.side)[0] === "yes" ? "yes" : "no") : null;
       if (e.resourceKind === "pool" && ev.name.toLowerCase() === "claimed" && d.pool?.toBase58() === e.market && d.owner?.toBase58() === e.recipient && side === e.side)
-        return BigInt(d.gross.toString());
+        return { gross: BigInt(d.gross.toString()), stake: d.stake ? BigInt(d.stake.toString()) : null };
       if (e.resourceKind === "parlay" && ev.name.toLowerCase() === "memberpaid" && d.entry?.toBase58() === e.position && d.member?.toBase58() === e.recipient)
-        return BigInt(d.gross.toString());
+        return { gross: BigInt(d.gross.toString()), stake: null };
     }
     return null;
   }
@@ -220,9 +224,99 @@ export function solanaSettlements(deps: { chain: SolanaChain; network: "devnet" 
 
   /** A payout that already landed for this record (e.g. its confirmation timed out), from chain history. */
   async function fromHistory(r: Row): Promise<string | null> {
-    for (const signature of await chain.signaturesFor(r.position, 20))
-      if ((await paidFromChain(signature, toEntitlement(r))) !== null) return signature;
+    return (await claimFromHistory(toEntitlement(r)))?.signature ?? null;
+  }
+  async function claimFromHistory(e: Entitlement) {
+    for (const signature of await chain.signaturesFor(e.position, 50)) {
+      const found = await claimIn(signature, e);
+      if (found) return { signature, ...found };
+    }
     return null;
+  }
+
+  /**
+   * Builds entitlements for settled markets from their own receipts, whoever paid them. Claims
+   * are permissionless, so a payout sent by another keeper (or anyone) is found in the position's
+   * chain history. Also backfills markets settled before the ledger existed. Positions owed
+   * nothing get a zero record (hidden from people) so they aren't looked at again.
+   */
+  async function reconcile(db: Database, limit = 40): Promise<{ recorded: number; settled: number }> {
+    let recorded = 0;
+    let settled = 0;
+    if (!(await opsReady(db))) return { recorded, settled };
+    const zero = (id: string) =>
+      db.query("UPDATE consumer.settlement_records SET status='paid', paid=0, paid_at=COALESCE(paid_at,now()), updated_at=now() WHERE id=$1 AND status<>'paid'", [id]);
+    const finish = async (id: string, e: Entitlement, found: Awaited<ReturnType<typeof claimFromHistory>>) => {
+      if (!found) {
+        await db.query(
+          `UPDATE consumer.settlement_records SET status='retrying', last_error='Paid outside this keeper; looking for the payout transaction.', updated_at=now()
+           WHERE id=$1 AND status='due'`,
+          [id],
+        );
+        return;
+      }
+      await settle(db, id, found.signature, e);
+      settled++;
+    };
+
+    const pools = (
+      await db.query<{ pool_id: string; address: string; wallet: string; side: "yes" | "no"; stake: string }>(
+        `SELECT r.pool_id, p.address, r.wallet, r.side, sum(r.amount)::text AS stake
+         FROM consumer.market_receipts r JOIN consumer.market_pools p ON p.id=r.pool_id
+         WHERE r.kind='stake' AND r.side IS NOT NULL AND r.amount IS NOT NULL AND p.cluster=$1 AND p.program_id=$2 AND p.close_at<now()
+           AND NOT EXISTS (SELECT 1 FROM consumer.settlement_records s WHERE s.resource_id=r.pool_id AND s.recipient=r.wallet AND s.side=r.side)
+         GROUP BY r.pool_id, p.address, r.wallet, r.side ORDER BY max(p.close_at) DESC LIMIT $3`,
+        [network, chain.programId, limit],
+      )
+    ).rows;
+    const poolState = new Map<string, ChainPool | null>();
+    const poolAddresses = [...new Set(pools.map((r) => r.address))];
+    (await chain.readPools(poolAddresses)).forEach((p, i) => poolState.set(poolAddresses[i]!, p));
+    for (const r of pools) {
+      const pool = poolState.get(r.address);
+      if (!pool || pool.status !== "final") continue;
+      const position = chain.pda.position(new PublicKey(r.address), new PublicKey(r.wallet), r.side === "yes" ? 0 : 1).toBase58();
+      const open = await chain.readPosition(position);
+      // An open position has its exact stake on chain; a closed one's claim event carries it.
+      const found = open ? null : await claimFromHistory({ resourceKind: "pool", resourceId: r.pool_id, market: r.address, rules: "pool:v1", position, memberIndex: null, side: r.side, kind: "payout", recipient: r.wallet, expected: 0n });
+      const stake = open ? open.stake : (found?.stake?.toString() ?? r.stake);
+      const owed = poolEntitlement(pool, { address: position, owner: r.wallet, side: r.side, stake, rentPayer: "" });
+      const e: Entitlement = { resourceKind: "pool", resourceId: r.pool_id, market: r.address, rules: "pool:v1", position, memberIndex: null, side: r.side, recipient: r.wallet, ...owed };
+      const rec = await due(db, e);
+      recorded++;
+      if (owed.expected === 0n) await zero(rec.id);
+      else if (!open) await finish(rec.id, e, found);
+    }
+
+    const tickets = (
+      await db.query<{ parlay_id: string; address: string; legs_hash: string; entry: string; wallet: string }>(
+        `SELECT DISTINCT r.parlay_id, p.address, p.legs_hash, r.entry, r.wallet
+         FROM consumer.market_parlay_receipts r JOIN consumer.market_parlays p ON p.id=r.parlay_id
+         WHERE r.kind IN ('ticket','fund') AND r.entry IS NOT NULL AND p.cluster=$1 AND p.program_id=$2 AND p.close_at<now()
+           AND NOT EXISTS (SELECT 1 FROM consumer.settlement_records s WHERE s.resource_id=r.parlay_id AND s.position=r.entry AND s.recipient=r.wallet)
+         LIMIT $3`,
+        [network, chain.programId, limit],
+      )
+    ).rows;
+    const contestAddresses = [...new Set(tickets.map((t) => t.address))];
+    const entryAddresses = [...new Set(tickets.map((t) => t.entry))];
+    const [contests, entries] = await Promise.all([chain.readContests(contestAddresses), chain.readEntryAccounts(entryAddresses)]);
+    const contestOf = new Map(contestAddresses.map((a, i) => [a, contests[i] ?? null]));
+    const entryOf = new Map(entryAddresses.map((a, i) => [a, entries[i] ?? null]));
+    for (const t of tickets) {
+      const c = contestOf.get(t.address);
+      const en = entryOf.get(t.entry);
+      if (!c || !en || c.status !== "final") continue;
+      const i = en.members.indexOf(t.wallet);
+      const owed = i < 0 ? null : parlayEntitlement(c, en, i);
+      if (!owed) continue;
+      const e: Entitlement = { resourceKind: "parlay", resourceId: t.parlay_id, market: t.address, rules: `parlay:v1:${t.legs_hash}`, position: t.entry, memberIndex: i, side: null, recipient: t.wallet, ...owed };
+      const rec = await due(db, e);
+      recorded++;
+      if (owed.expected === 0n) await zero(rec.id);
+      else if (Math.floor(en.claimedMask / 2 ** i) % 2 === 1) await finish(rec.id, e, await claimFromHistory(e));
+    }
+    return { recorded, settled };
   }
 
   /**
@@ -281,7 +375,7 @@ export function solanaSettlements(deps: { chain: SolanaChain; network: "devnet" 
   async function forResources(db: Tx, ids: string[]): Promise<Map<string, SettlementRecord[]>> {
     const out = new Map<string, SettlementRecord[]>();
     if (!ids.length || !(await opsReady(db))) return out;
-    for (const r of (await db.query<Row>(`${SELECT} WHERE s.resource_id = ANY($1::uuid[]) ORDER BY s.position, s.member_index`, [ids])).rows) {
+    for (const r of (await db.query<Row>(`${SELECT} WHERE s.resource_id = ANY($1::uuid[]) AND s.expected>0 ORDER BY s.position, s.member_index`, [ids])).rows) {
       const list = out.get(r.resource_id) ?? [];
       list.push(operatorView(r));
       out.set(r.resource_id, list);
@@ -314,7 +408,7 @@ export function solanaSettlements(deps: { chain: SolanaChain; network: "devnet" 
     const OWN = `(s.user_id=$1 OR s.recipient IN (SELECT w.address FROM consumer.wallet_links w WHERE w.user_id=$1 AND w.namespace='solana' AND w.network=$2))`;
     const list = async (actor: Principal, where: string, params: unknown[], mine: (r: Row) => boolean) => {
       if (!(await opsReady(db))) return [];
-      const rows = (await db.query<Row & { own: boolean }>(`${SELECT.replace("SELECT s.*", `SELECT s.*, ${OWN} AS own`)} WHERE ${where} ORDER BY s.updated_at DESC LIMIT 100`, [actor.userId, network, ...params])).rows;
+      const rows = (await db.query<Row & { own: boolean }>(`${SELECT.replace("SELECT s.*", `SELECT s.*, ${OWN} AS own`)} WHERE s.expected>0 AND ${where} ORDER BY s.updated_at DESC LIMIT 100`, [actor.userId, network, ...params])).rows;
       return rows.map((r) => personView(r, mine(r) || r.own));
     };
 
@@ -341,6 +435,6 @@ export function solanaSettlements(deps: { chain: SolanaChain; network: "devnet" 
     });
   }
 
-  return { due, settle, payout, verifyPaid, retry, forResources, mount, operatorView, personView };
+  return { due, settle, payout, verifyPaid, reconcile, retry, forResources, mount, operatorView, personView };
 }
 export type SolanaSettlements = ReturnType<typeof solanaSettlements>;

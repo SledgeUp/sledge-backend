@@ -830,7 +830,15 @@ export function solanaMarkets(
     if (db) await announceSettled(db, finals).catch((e) => console.warn("Chat result cards failed", e instanceof Error ? e.message : e));
     // Parlays get their own budget so a busy pool list can't starve them.
     const contests = await parlays.keeper(limit, db, db ? await knownAddresses(db, "market_parlays") : null);
-    if (db) await settlements.verifyPaid(db).catch((e) => failed.push(`verify payouts: ${e instanceof Error ? e.message.slice(0, 100) : String(e)}`));
+    if (db) {
+      // Record payouts whoever sent them (claims are permissionless), then finish unread ones.
+      const r = await settlements.reconcile(db).catch((e) => {
+        failed.push(`reconcile payouts: ${e instanceof Error ? e.message.slice(0, 100) : String(e)}`);
+        return null;
+      });
+      if (r?.settled) done.push(`payouts found ${r.settled}`);
+      await settlements.verifyPaid(db).catch((e) => failed.push(`verify payouts: ${e instanceof Error ? e.message.slice(0, 100) : String(e)}`));
+    }
     const relayer = await relayerStatus().catch(() => null);
     if (relayer?.low) console.warn(`Sledge relayer ${relayer.address} is low on SOL: ${relayer.sol}`);
     return { done: [...done, ...contests.done], failed: [...failed, ...contests.failed], relayerLow: relayer?.low ?? null };

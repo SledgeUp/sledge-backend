@@ -115,7 +115,7 @@ export function solanaOpsDesk(deps: {
            COALESCE(sum(expected),0)::text AS amount_due, COALESCE(sum(paid) FILTER (WHERE status='paid'),0)::text AS amount_paid,
            COALESCE(bool_or(status IN ('retrying','failed') AND last_error ~* 'fetch|timeout|429|503|ECONN'), false) AS rpc_trouble,
            min(created_at) FILTER (WHERE status<>'paid') AS oldest_unpaid
-         FROM consumer.settlement_records WHERE resource_id = ANY($1::uuid[]) GROUP BY resource_id`,
+         FROM consumer.settlement_records WHERE resource_id = ANY($1::uuid[]) AND expected>0 GROUP BY resource_id`,
         [ids],
       )
     ).rows;
