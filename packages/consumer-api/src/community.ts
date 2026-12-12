@@ -11,6 +11,7 @@ import {
   type MatchdayTemplate,
 } from "@vertigo/consumer-contracts";
 import type { Database, Tx } from "./db";
+import { attachCompetitionRounds } from "./matchday-competitions";
 import { rate, socialAccess } from "./social";
 import { matchdayTemplateMigration } from "./db/matchday-template-migrations";
 import type {
@@ -111,6 +112,7 @@ const scheduleInput = z
       .array(z.string().datetime({ offset: true }))
       .min(1)
       .max(8),
+    competitionId: z.string().uuid().optional(),
   })
   .strict();
 
@@ -508,6 +510,9 @@ export function mountCommunity(
           [roomId, template.sport, time],
         );
         rooms.push(roomId);
+      }
+      if (input.competitionId) {
+        await attachCompetitionRounds(tx, g, input.competitionId, rooms);
       }
       return { roomIds: rooms };
     });

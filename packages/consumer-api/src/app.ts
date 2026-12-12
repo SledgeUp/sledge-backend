@@ -44,6 +44,7 @@ import {care,type CareOptions} from "./care";
 import { accountDetails, updateAccount, accountEditInput, referralInput, claimReferral, trackAccountSession, revokeOtherSessions } from "./account";
 import { mountChat } from "./chat";
 import { mountActivity, type ActivityChain } from "./activity";
+import { mountMatchdayCompetitions } from "./matchday-competitions";
 import { mountMatchdayParticipation } from "./matchday-participation";
 import { mountMatchdays, type StandingsChain } from "./matchdays";
 import { mountCommunity, type CommunityChain } from "./community";
@@ -544,6 +545,7 @@ export function createConsumerApi(options: ApiOptions) {
   app.get("/care/export",async c=>c.json({ok:true,data:await support().export(actor(c))}));
   app.get("/care/groups/:id",async c=>c.json({ok:true,data:await support().groupQueue(actor(c),id.parse(c.req.param("id")))}));
   app.post("/care/group-cases/:id/actions",async c=>c.json({ok:true,data:await support().change(actor(c),id.parse(c.req.param("id")),await body(c,careCaseAction),"host")}));
+  app.get("/care/operator/pilot-funnels",async c=>c.json({ok:true,data:await support().operatorPilotFunnels(actor(c),options.activityChain)}));
   app.get("/care/operator",async c=>c.json({ok:true,data:await support().operatorQueue(actor(c))}));
   app.post("/care/operator/cases/:id/actions",async c=>c.json({ok:true,data:await support().change(actor(c),id.parse(c.req.param("id")),await body(c,careCaseAction),"operator")}));
   app.post("/care/operator/cohort",async c=>{const b=await body(c,pilotAssignmentInput);return c.json({ok:true,data:await support().assign(actor(c),b.userId,b.cohort)});});
@@ -666,8 +668,9 @@ export function createConsumerApi(options: ApiOptions) {
   );
   if (options.db) mountCommunity(app, options.db, options.communityChain);
   if (options.db) mountChat(app, options.db);
+  if (options.db) mountMatchdayCompetitions(app, options.db, options.matchdayChain);
   if (options.db) mountMatchdayParticipation(app, options.db, options.activityChain);
-  if (options.db) mountActivity(app, options.db, options.activityChain);
+  if (options.db) mountActivity(app, options.db, options.activityChain, options.care?.analytics);
   if (options.db) mountMatchdays(
     app,
     options.db,

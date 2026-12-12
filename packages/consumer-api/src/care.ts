@@ -12,6 +12,7 @@ import {
 } from "@vertigo/consumer-contracts";
 import type { Database, Tx } from "./db";
 import { rate, socialAccess } from "./social";
+import { pilotFunnels, type PilotChain } from "./pilot-funnels";
 import { analyticsSummary, type AnalyticsOptions } from "./analytics";
 const first = async <T extends Record<string, unknown>>(
   tx: Tx,
@@ -279,6 +280,10 @@ export function care(db: Database, options: CareOptions = {}) {
         ).rows;
         return { cases: await views(tx, rows, "host"), audit };
       });
+    },
+    async operatorPilotFunnels(a: Principal, chain?: PilotChain) {
+      requireOperator(a, options);
+      return pilotFunnels(db, options.analytics, chain);
     },
     async operatorQueue(a: Principal) {
       requireOperator(a, options);

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { createConsumerApi } from "./app";
 import { migrate, migrationManifest } from "./migrations";
 import type { Database, Tx } from "./db";
-import type { ChainPool } from "./markets/solana/chain";
+import type { ChainEntry, ChainPool } from "./markets/solana/chain";
 import type { ActivityFeed, GroupSeasonStandings, Matchday, MatchdayCalls, MatchdayParticipation } from "@vertigo/consumer-contracts";
 const pg = new PGlite();
 const adapter = (p: Pick<PGlite, "query" | "exec">): Tx => ({
@@ -25,6 +25,8 @@ const db: Database = {
 };
 const states = new Map<string, { status: "final" | "disputed" | "proposed"; outcome: "yes" | "no" | "void" }>();
 const reminderPools = new Map<string, ChainPool>();
+const entries = new Map<string, ChainEntry>();
+const operators: string[] = [];
 let chainFailure = false;
 const reads: string[][] = [];
 const origin = "http://127.0.0.1:3200";
@@ -37,6 +39,7 @@ const call = async (
   const app = createConsumerApi({
     db,
     origin,
+    care: { operatorIds: operators, analytics: { enabled: true, environment: "testnet" } },
     matchdayChain: {
       cluster: "devnet",
       programId: "prog",
@@ -49,7 +52,7 @@ const call = async (
     activityChain: {
       cluster: "devnet", programId: "prog",
       readPools: async (addresses) => addresses.map((address) => reminderPools.get(address) ?? null),
-      readContests: async () => [], readEntryAccounts: async () => [],
+      readContests: async () => [], readEntryAccounts: async (ids) => ids.map(id => entries.get(id) ?? null),
     },
     authenticate: async () => (who ? { subject: who, sessionId: who } : null),
   });
@@ -387,5 +390,158 @@ describe("Matchday RSVPs and reminders", () => {
     await ok(host,`/groups/${g.id}/members/${member}/remove`,"POST",{});
     expect((await call(friend,path)).status).toBe(404);
     expect((await ok<MatchdayParticipation>(host,path)).attendees.map(x=>x.userId)).toEqual([owner]);
+  });
+});
+
+describe("Matchday competitions and workshops", () => {
+  it("reuses a finalized matchday with fresh markets, scores selected rounds and schedules recurring rounds", async () => {
+    const host = "league-host", friend = "league-friend", stranger = "league-stranger";
+    const group = await ok(host, "/groups", "POST", { name: "League group", visibility: "private" });
+    const friendInvite = await ok(host, `/groups/${group.id}/invites`, "POST", { hours: 24, maxUses: 1 });
+    await ok(friend, `/invites/${friendInvite.token}/accept`, "POST");
+    const creator = (await ok(host, "/me")).id, member = (await ok(friend, "/me")).id;
+    const root = `/groups/${group.id}`, days = root + "/matchdays";
+    const relative = (hours: number) => new Date(Date.now() + hours * 3600000).toISOString();
+    const input = { name: "League fixture", description: "", sport: "other", score: null };
+    const first = (await ok(host, days, "POST", { ...input, startsAt: relative(-48), parlayIds: [] })).roomId;
+    const second = (await ok(host, days, "POST", { ...input, startsAt: relative(-24), parlayIds: [] })).roomId;
+    async function addPool(room: string, question: string, closeAt: string) {
+      const id = randomUUID();
+      await db.query(`INSERT INTO consumer.market_pools(id,group_id,room_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,question,criteria,source,category,kind,close_at,confirmed_at)
+        VALUES($1,$2,$3,$4,'solana','devnet','prog',$1::uuid::text,1,'wallet',$5,'Official results','Official source','Other','standard',$6,now())`,
+      [id, group.id, room, creator, question, closeAt]);
+      return id;
+    }
+    async function addParlay(title: string, closeAt: string) {
+      const id = randomUUID();
+      await db.query(`INSERT INTO consumer.market_parlays(id,group_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,title,mode,entry_fee,max_team,leg_count,legs_hash,close_at,confirmed_at)
+        VALUES($1,$2,$3,'solana','devnet','prog',$1::uuid::text,1,'wallet',$4,'perfect',10000000,2,2,'hash',$5,now())`,
+      [id, group.id, creator, title, closeAt]);
+      return id;
+    }
+    const oldPool = await addPool(first, "Will the old pair win?", relative(-49));
+    const sourcePool = await addPool(second, "Will North win?", relative(-25));
+    const sourceParlay = await addParlay("Last week's double", relative(-25));
+    await db.query("INSERT INTO consumer.matchday_parlays(room_id,parlay_id) VALUES($1,$2)", [second, sourceParlay]);
+    states.set(oldPool, { status: "final", outcome: "yes" });
+    states.set(sourcePool, { status: "final", outcome: "no" });
+    await db.query(`INSERT INTO consumer.matchday_calls(room_id,pool_id,user_id,side) VALUES($1,$2,$5,'yes'),($3,$4,$6,'no')`,
+      [first, oldPool, second, sourcePool, creator, member]);
+    expect(await ok(friend, days + "/" + second + "/recap-ranks")).toEqual([
+      expect.objectContaining({ userId: member, rank: 1, previousRank: null }),
+    ]);
+    const rematch = days + "/" + second + "/rematch";
+    const rematchInput = { ...input, name: "Next fixture", startsAt: relative(4) };
+    expect((await call(friend, rematch, "POST", rematchInput)).status).toBe(403);
+    expect((await call(stranger, rematch, "POST", rematchInput)).status).toBe(404);
+    const target = (await ok(host, rematch, "POST", rematchInput)).roomId;
+    expect(await ok(host, rematch, "POST", rematchInput)).toEqual({ roomId: target });
+    const targetPath = days + "/" + target + "/rematch";
+    expect(await ok(friend, targetPath)).toMatchObject({
+      sourceRoomId: second, items: [
+        { sourceId: sourcePool, kind: "pool", publishedId: null },
+        { sourceId: sourceParlay, kind: "parlay", publishedId: null },
+      ],
+    });
+    const nextPool = await addPool(target, "Will South win?", relative(2));
+    const latePool = await addPool(target, "Late pool", relative(6));
+    const nextParlay = await addParlay("Next fixture double", relative(2));
+    const link = { kind: "pool", sourceId: sourcePool, publishedId: nextPool };
+    expect((await call(host, targetPath, "PATCH", { ...link, publishedId: latePool })).status).toBe(400);
+    expect((await call(friend, targetPath, "PATCH", link)).status).toBe(403);
+    expect(await ok(host, targetPath, "PATCH", link)).toEqual({ id: nextPool });
+    expect(await ok(host, targetPath, "PATCH", link)).toEqual({ id: nextPool });
+    await ok(host, targetPath, "PATCH", { kind: "parlay", sourceId: sourceParlay, publishedId: nextParlay });
+    expect(await ok(host, days)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ roomId: target, poolIds: expect.arrayContaining([nextPool]), parlayIds: [nextParlay] }),
+      expect.objectContaining({ roomId: second, poolIds: [sourcePool], parlayIds: [sourceParlay] }),
+    ]));
+    expect((await db.query("SELECT 1 FROM consumer.market_receipts WHERE pool_id=$1", [nextPool])).rows).toEqual([]);
+
+    const competitions = root + "/matchday-competitions";
+    const competition = { name: "Weekend league", description: "This series only", roomIds: [second] };
+    expect((await call(friend, competitions, "POST", competition)).status).toBe(403);
+    const { id } = await ok(host, competitions, "POST", competition);
+    expect(await ok(friend, competitions + "/" + id + "/standings")).toMatchObject({
+      pools: 1, matchdays: 1, rows: [expect.objectContaining({ userId: member, correct: 1 })],
+    });
+    const t = root + "/matchday-templates";
+    const template = await ok(host, t, "POST", { name: "Recurring fixture", description: "", sport: "other" });
+    const schedule = { startsAt: [relative(24), relative(48)], competitionId: id };
+    const scheduled = await ok(host, t + "/" + template.id + "/schedule", "POST", schedule);
+    expect(await ok(host, t + "/" + template.id + "/schedule", "POST", schedule)).toEqual(scheduled);
+    expect(await ok(friend, competitions)).toMatchObject([{ id, version: 3, rounds: [
+      { roomId: second }, { roomId: scheduled.roomIds[0] }, { roomId: scheduled.roomIds[1] },
+    ] }]);
+    expect((await call(host, competitions + "/" + id, "PATCH", { ...competition, version: 2 })).status).toBe(409);
+    await ok(host, competitions + "/" + id, "PATCH", {
+      ...competition, version: 3, roomIds: [first, second, ...scheduled.roomIds],
+    });
+
+    const workshops = root + "/parlay-workshops";
+    const workshop = await ok(friend, workshops, "POST", { title: "Friends' double" });
+    const picks = workshops + "/" + workshop.id + "/pools";
+    for (const poolId of [nextPool, latePool]) await ok(friend, picks, "PATCH", { poolId });
+    expect((await call(friend, picks, "PATCH", { poolId: oldPool })).status).toBe(400);
+    const parlay = await addParlay("Friends' double", relative(1));
+    await db.query(`INSERT INTO consumer.market_parlay_legs(parlay_id,idx,question,criteria)
+      VALUES($1,0,'Will South win?','Official results'),($1,1,'Late pool','Official results')`, [parlay]);
+    const publish = workshops + "/" + workshop.id + "/publish";
+    expect((await call(friend, publish, "PATCH", { parlayId: parlay, poolIds: [nextPool, latePool] })).status).toBe(403);
+    expect((await call(host, publish, "PATCH", { parlayId: parlay, poolIds: [latePool, nextPool] })).status).toBe(400);
+    await ok(host, publish, "PATCH", { parlayId: parlay, poolIds: [nextPool, latePool] });
+    expect(await ok(friend, workshops)).toMatchObject([{ id: workshop.id, publishedId: parlay, suggestions: [{ poolId: nextPool, legIndex: 0 }, { poolId: latePool, legIndex: 1 }] }]);
+    expect((await call(friend, picks, "PATCH", { poolId: nextPool, remove: true })).status).toBe(409);
+  });
+
+  it("measures only consented pilot activity, uses confirmed ticket state and restricts access", async () => {
+    const host = "funnel-host", member = "funnel-friend", privateUser = "funnel-private";
+    const group = await ok(host, "/groups", "POST", { name: "Pilot sample group", visibility: "private" });
+    const owner = (await ok(host, "/me")).id;
+    const user = (await ok(member, "/me")).id;
+    const excluded = (await ok(privateUser, "/me")).id;
+    operators.push(owner);
+    const metrics = "/care/operator/pilot-funnels";
+    expect((await call(member, metrics)).status).toBe(403);
+    for (const id of [user, excluded]) {
+      await db.query("INSERT INTO consumer.pilot_members(user_id,cohort,changed_by) VALUES($1,'pilot',$2)", [id, owner]);
+    }
+    await ok(member, "/care/settings", "PATCH", { analyticsConsent: true });
+    const start = new Date(Date.now() - 3600000);
+    const invite = await ok(host, `/groups/${group.id}/invites`, "POST", { hours: 2, maxUses: 2 });
+    await ok(member, `/invites/${invite.token}/accept`, "POST");
+    await ok(privateUser, `/invites/${invite.token}/accept`, "POST");
+    await db.query("UPDATE consumer.analytics_facts SET occurred_at=$2 WHERE user_id=$1 AND event='invite_accepted'", [user, start]);
+    for (const hours of [2, 26]) {
+      const { roomId } = await ok(host, `/groups/${group.id}/matchdays`, "POST", {
+        name: "Pilot fixture", description: "", sport: "other",
+        startsAt: new Date(Date.now() - hours * 3600000).toISOString(),
+        score: null, parlayIds: [],
+      });
+      const id = randomUUID();
+      await db.query(`INSERT INTO consumer.market_pools(id,group_id,room_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,question,criteria,source,category,kind,close_at,confirmed_at)
+        VALUES($1,$2,$3,$4,'solana','devnet','prog',$1::uuid::text,1,'wallet','Did it happen?','Official result','Official source','Other','standard',now(),now())`, [id,group.id,roomId,owner]);
+      await db.query(`INSERT INTO consumer.market_receipts(id,pool_id,user_id,wallet,kind,side,amount,signature,created_at)
+        VALUES(gen_random_uuid(),$1,$2,'wallet','stake','yes',5000000,$1::uuid::text,$3)`,
+        [id,user,new Date(+start+15*60000)]);
+    }
+    const parlay = randomUUID();
+    await db.query(`INSERT INTO consumer.market_parlays(id,group_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,title,mode,entry_fee,max_team,leg_count,legs_hash,close_at,confirmed_at)
+      VALUES($1,$2,$3,'solana','devnet','prog',$1::uuid::text,1,'wallet','Pilot duo','perfect',10000000,2,2,'hash',now(),now())`, [parlay,group.id,owner]);
+    await db.query(`INSERT INTO consumer.market_parlay_receipts(id,parlay_id,user_id,wallet,kind,entry,amount,signature)
+      VALUES(gen_random_uuid(),$1,$2,'wallet','ticket','split',6000000,'split-sig'),
+      (gen_random_uuid(),$1,$3,'excluded','ticket','excluded',6000000,'excluded-sig')`, [parlay,user,excluded]);
+    entries.set("split", { address: "split", contest: parlay, members: ["a", "b"], locked: false } as unknown as ChainEntry);
+    expect(await ok(host, metrics)).toEqual({
+      enabled: true,
+      activation: { eligible: 1, completed: 1, medianMinutes: 15 },
+      returnGroups: { eligible: 1, completed: 1 },
+      funding: { eligible: 1, completed: 0, unavailable: 0 },
+    });
+    entries.get("split")!.locked = true;
+    expect((await ok(host, metrics)).funding.completed).toBe(1);
+    await ok(member, "/care/settings", "PATCH", { analyticsConsent: false });
+    expect((await ok(host, metrics)).activation.eligible).toBe(0);
+    expect((await ok(host, metrics)).funding.eligible).toBe(0);
   });
 });

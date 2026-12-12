@@ -21,7 +21,7 @@ import type { ChainPool, SolanaChain } from "./markets/solana/chain";
 export type StandingsChain = Pick<SolanaChain, "cluster" | "programId"> & {
   readPools(addresses: string[]): Promise<(Pick<ChainPool, "status" | "outcome"> | null)[]>;
 };
-type SeasonPick = Omit<MatchdayCall, "poolId"> & { address: string; roomId: string };
+export type SeasonPick = Omit<MatchdayCall, "poolId"> & { address: string; roomId: string };
 
 type Env = { Variables: { actor: Principal | null } };
 const uuid = z.string().uuid();
@@ -127,16 +127,18 @@ async function verifyDay(tx: Tx, groupId: string, roomId: string) {
   if (!row) return fail("NOT_FOUND", "Matchday not found.");
   return row;
 }
-function rankSeason(
+export function rankSeason(
   picks: SeasonPick[],
   outcomes: Map<string, "yes" | "no">,
 ): Pick<GroupSeasonStandings, "rows" | "pools" | "matchdays"> {
   const rows = new Map<string, Omit<GroupSeasonStanding, "rank">>();
   const matchdays = new Set<string>();
+  const pools = new Set<string>();
   for (const pick of picks) {
     const outcome = outcomes.get(pick.address);
     if (!outcome) continue;
     matchdays.add(pick.roomId);
+    pools.add(pick.address);
     const row = rows.get(pick.userId) ?? {
       userId: pick.userId,
       displayName: pick.displayName,
@@ -160,7 +162,7 @@ function rankSeason(
       if (!prior || prior.settled !== row.settled || prior.correct !== row.correct) rank = index + 1;
       return { ...row, rank };
     }),
-    pools: outcomes.size,
+    pools: pools.size,
     matchdays: matchdays.size,
   };
 }

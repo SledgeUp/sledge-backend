@@ -11,6 +11,7 @@ import {
 } from "@vertigo/consumer-contracts";
 import type { Database, Tx } from "./db";
 import { matchdayActivity } from "./matchday-participation";
+import { recordConsumerFact, type AnalyticsOptions } from "./analytics";
 import { join, rate, socialAccess } from "./social";
 import type { SolanaChain } from "./markets/solana/chain";
 
@@ -503,6 +504,7 @@ export function mountActivity(
   app: Hono<Env>,
   db: Database,
   chain?: ActivityChain,
+  analytics?: AnalyticsOptions,
 ) {
   app.get("/activity", async (c) => {
     const actor = actorOf(c);
@@ -649,7 +651,13 @@ export function mountActivity(
       if (row.state === "declined" && !accept) return { groupId: null };
       if (row.state !== "pending" || !row.valid)
         return fail("EXPIRED", "This invitation expired or was revoked.");
-      if (accept) await join(tx, ref.group_id, actor.userId);
+      if (accept) {
+        await join(tx, ref.group_id, actor.userId);
+        await recordConsumerFact(tx, analytics, {
+          userId: actor.userId, groupId: ref.group_id, event: "invite_accepted",
+          factKey: "activity-invite:" + id, provenance: "social", mode: "none",
+        });
+      }
       await tx.query(
         "UPDATE consumer.activity_group_invites SET state=$2 WHERE id=$1",
         [id, accept ? "accepted" : "declined"],
