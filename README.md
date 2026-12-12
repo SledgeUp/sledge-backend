@@ -2,7 +2,7 @@
 
 The Hono API behind Sledge on **Solana devnet with test USDC**. It handles group access and chat, embedded watch-alongs, wallet linking, fee sponsorship and test-token funding, verified receipts, official football results and settlement jobs.
 
-[Try Sledge](https://sledgeup.vercel.app/app) · [Technical walkthrough](https://gist.github.com/ManiBAJPAI22/37969499448b5dad114098309824e5bb) · [Program on Solana Explorer](https://explorer.solana.com/address/6r2eQFQed2DD9PzfgQ3cf5SUkQC5JS4tsfgLw1xkaQR3?cluster=devnet) · [API health](https://sledge-api.vercel.app/api/v1/health)
+[Try Sledge](https://sledgeup.vercel.app/app) · [User Guide](https://sledgeup.mintlify.site/guide/first-prediction) · [Technical Docs](https://sledgeup.mintlify.site/technical/api) · [Technical walkthrough](https://gist.github.com/ManiBAJPAI22/37969499448b5dad114098309824e5bb) · [Program on Solana Explorer](https://explorer.solana.com/address/6r2eQFQed2DD9PzfgQ3cf5SUkQC5JS4tsfgLw1xkaQR3?cluster=devnet) · [API health](https://sledge-api.vercel.app/api/v1/health)
 
 The frontend submits wallet-authorized transactions through Solana Wallet Standard. The backend verifies the signed wallet-link challenge and rereads confirmed transactions before recording receipts or stake history. Helius provides RPC access. Supabase provides Auth, Postgres and the scheduled job that checks official results and drives permissionless settlement.
 
