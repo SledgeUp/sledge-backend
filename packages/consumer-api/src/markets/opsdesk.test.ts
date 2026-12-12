@@ -282,4 +282,35 @@ describe("keeper health", () => {
     expect((await as<KeeperHealth>("/ops/keeper")).data.relayer).toMatchObject({ low: true });
     relayerLow = false;
   });
+
+  it("reports keeper freshness for the outside heartbeat, and sends alerts Discord and Slack both read", async () => {
+    expect(await desk.pulse(db)).toMatchObject({ state: "running", intervalSeconds: 15, lastRunAt: expect.any(String), lastSuccessAt: expect.any(String) });
+    // No run for three intervals: stopped, which only something outside the keeper can notice.
+    await db.query("UPDATE consumer.keeper_runs SET started_at = started_at - interval '1 minute'");
+    expect((await desk.pulse(db)).state).toBe("stopped");
+
+    const sent: { url: string; body: Record<string, string> }[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      sent.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+      return new Response("ok");
+    }) as typeof fetch;
+    try {
+      const hooked = solanaOpsDesk({
+        chain, network: "devnet", settlements,
+        relayerStatus: async () => ({ address: relayer.publicKey.toBase58(), sol: 5, low: false }),
+        options: { operatorIds: [operatorId], deployment: { environment: "staging", commit: "abc1234" }, intervalSeconds: 15, alertWebhookUrl: "https://hooks.example/team" },
+      });
+      await db.query("UPDATE consumer.ops_alerts SET state='healthy'");
+      // The last hour still holds four RPC failures from above: degraded, alerted once.
+      await hooked.recordRun(db, { startedAt: new Date(), ok: true, keeper: { done: [], failed: [] } });
+      await hooked.recordRun(db, { startedAt: new Date(), ok: true, keeper: { done: [], failed: [] } });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.url).toBe("https://hooks.example/team");
+    expect(sent[0]!.body.content).toMatch(/^\[Sledge staging · devnet\] /);
+    expect(sent[0]!.body.text).toBe(sent[0]!.body.content);
+  });
 });

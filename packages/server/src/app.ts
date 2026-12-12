@@ -124,6 +124,8 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
       solana: solana ? solana.chain.cluster : null,
       sandbox,
       relayer: solana ? await solana.relayerStatus().catch(() => null) : null,
+      // Watched by the independent heartbeat (.github/workflows/keeper-heartbeat.yml).
+      keeper: solana ? await db().then((d) => (d ? solana.keeperPulse(d) : null)).catch(() => null) : null,
     }),
   );
 

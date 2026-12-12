@@ -1,0 +1,71 @@
+# Independent keeper heartbeat. The keeper can't announce its own outage (its alerts run inside
+# the keeper drain), so this checks it from outside Vercel and Supabase: every 5 minutes it reads
+# each deployment's public /health. When a keeper has stopped, or its API is unreachable, it opens
+# one issue labelled keeper-heartbeat and posts to the team webhook. When it recovers, it closes
+# the issue and posts again. The open issue is the alert state, so each change alerts once.
+# GitHub may run scheduled workflows late; expect detection within roughly 5–20 minutes.
+#
+# Secret: OPS_ALERT_WEBHOOK_URL (Discord or Slack incoming webhook). Without it, issues still open.
+# Manual run: Actions → Keeper heartbeat → Run workflow; tick "test" to post a test message.
+name: Keeper heartbeat
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Post a test message to the alert channel
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: keeper-heartbeat
+  cancel-in-progress: false
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      WEBHOOK: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TEST: ${{ inputs.test }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Check keepers
+        run: |
+          set -uo pipefail
+          post() {
+            if [ -z "${WEBHOOK:-}" ]; then echo "No OPS_ALERT_WEBHOOK_URL secret; skipped: $1"; return 0; fi
+            jq -n --arg m "$1" '{content: $m, text: $m}' \
+              | curl -sS --max-time 15 -o /dev/null -w "webhook %{http_code}\n" -H 'content-type: application/json' --data @- "$WEBHOOK" || true
+          }
+          if [ "${TEST:-false}" = "true" ]; then
+            post "[Sledge heartbeat] Test message from the independent keeper heartbeat. Alerts reach this channel. $RUN_URL"
+          fi
+          gh label create keeper-heartbeat --color B60205 --description "Independent keeper heartbeat alert" --force >/dev/null 2>&1 || true
+
+          check() {
+            name="$1"; url="$2"
+            body=$(curl -sS --max-time 20 --retry 2 --retry-delay 10 "$url/health" 2>/dev/null) || body=""
+            state=$(echo "$body" | jq -r '.keeper.state // empty' 2>/dev/null)
+            last=$(echo "$body" | jq -r '.keeper.lastRunAt // "never"' 2>/dev/null)
+            [ -n "$state" ] || { state="unreachable"; last="unknown"; }
+            title="Keeper heartbeat: $name keeper is down"
+            open=$(gh issue list --label keeper-heartbeat --state open --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+            now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            echo "$name: state=$state lastRunAt=$last open_issue=${open:-none}"
+            if [ "$state" = "running" ]; then
+              if [ -n "$open" ]; then
+                gh issue close "$open" --comment "Recovered at $now. Last keeper run $last. $RUN_URL"
+                post "[Sledge $name] Keeper recovered. Last run $last. $RUN_URL"
+              fi
+            elif [ -z "$open" ]; then
+              gh issue create --label keeper-heartbeat --title "$title" --body "$(printf 'The %s keeper is **%s** (checked %s from GitHub Actions, outside Vercel and Supabase).\n\n- Last keeper run: %s\n- Health: %s/health\n- Run: %s\n\nRunbook: check the `sledge-keeper` pg_cron job and its HTTP responses, then the API deployment. This issue closes itself when the keeper runs again.' "$name" "$state" "$now" "$last" "$url" "$RUN_URL")"
+              post "[Sledge $name] Keeper $state: no keeper run since $last (independent heartbeat). $RUN_URL"
+            fi
+          }
+          check production https://sledge-api.vercel.app
+          check staging https://sledge-api-staging.vercel.app
