@@ -49,3 +49,18 @@ export type MatchdayCalls = {
   shared: MatchdayCall[];
   eligible: { poolId: string; side: "yes" | "no" }[];
 };
+
+export type GroupSeasonStanding = {
+  rank: number;
+  userId: string;
+  displayName: string;
+  correct: number;
+  settled: number;
+};
+export type GroupSeasonStandings = {
+  season: number;
+  seasons: number[];
+  matchdays: number;
+  pools: number;
+  rows: GroupSeasonStanding[];
+};

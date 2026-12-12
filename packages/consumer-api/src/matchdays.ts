@@ -9,10 +9,18 @@ import {
   type MatchdayInput,
   type MatchdayCall,
   type MatchdayScore,
+  type GroupSeasonStandings,
+  type GroupSeasonStanding,
 } from "@vertigo/consumer-contracts";
 import type { Database, Tx } from "./db";
 import { rate, socialAccess } from "./social";
 import type { FootballData } from "./resolution/football-data";
+import type { ChainPool, SolanaChain } from "./markets/solana/chain";
+
+export type StandingsChain = Pick<SolanaChain, "cluster" | "programId"> & {
+  readPools(addresses: string[]): Promise<(Pick<ChainPool, "status" | "outcome"> | null)[]>;
+};
+type SeasonPick = Omit<MatchdayCall, "poolId"> & { address: string; roomId: string };
 
 type Env = { Variables: { actor: Principal | null } };
 const uuid = z.string().uuid();
@@ -118,10 +126,49 @@ async function verifyDay(tx: Tx, groupId: string, roomId: string) {
   if (!row) return fail("NOT_FOUND", "Matchday not found.");
   return row;
 }
+function rankSeason(
+  picks: SeasonPick[],
+  outcomes: Map<string, "yes" | "no">,
+): Pick<GroupSeasonStandings, "rows" | "pools" | "matchdays"> {
+  const rows = new Map<string, Omit<GroupSeasonStanding, "rank">>();
+  const matchdays = new Set<string>();
+  for (const pick of picks) {
+    const outcome = outcomes.get(pick.address);
+    if (!outcome) continue;
+    matchdays.add(pick.roomId);
+    const row = rows.get(pick.userId) ?? {
+      userId: pick.userId,
+      displayName: pick.displayName,
+      correct: 0,
+      settled: 0,
+    };
+    row.settled++;
+    if (pick.side === outcome) row.correct++;
+    rows.set(row.userId, row);
+  }
+  const ordered = [...rows.values()].sort((a, b) =>
+    b.correct * a.settled - a.correct * b.settled ||
+    b.settled - a.settled ||
+    a.displayName.localeCompare(b.displayName) ||
+    a.userId.localeCompare(b.userId),
+  );
+  let rank = 0;
+  return {
+    rows: ordered.map((row, index) => {
+      const prior = ordered[index - 1];
+      if (!prior || prior.settled !== row.settled || prior.correct !== row.correct) rank = index + 1;
+      return { ...row, rank };
+    }),
+    pools: outcomes.size,
+    matchdays: matchdays.size,
+  };
+}
+
 export function mountMatchdays(
   app: Hono<Env>,
   db: Database,
   football?: FootballData,
+  chain?: StandingsChain,
 ) {
   const root = "/groups/:groupId/matchdays";
   const group = (c: Context<Env>) => uuid.parse(c.req.param("groupId"));
@@ -152,6 +199,55 @@ export function mountMatchdays(
       }),
     }),
   );
+  app.get(root + "/standings", async (c) => {
+    c.header("Cache-Control", "private, no-store");
+    const current = new Date().getUTCFullYear();
+    const season = z.string().regex(/^\d{4}$/).transform(Number)
+      .pipe(z.number().int().min(1900).max(9998))
+      .parse(c.req.query("season") ?? String(current));
+    const id = group(c);
+    const { seasons, picks } = await db.transaction(async (tx) => {
+      await member(tx, c, id);
+      if (!chain) return fail("UNAVAILABLE", "Season standings are unavailable.");
+      const years = await tx.query<{ season: number }>(
+        `SELECT DISTINCT EXTRACT(YEAR FROM d.starts_at AT TIME ZONE 'UTC')::int AS season
+         FROM consumer.matchdays d JOIN consumer.rooms r ON r.id=d.room_id
+         WHERE r.group_id=$1`,
+        [id],
+      );
+      const picks = await tx.query<SeasonPick>(
+        `SELECT p.address,d.room_id AS "roomId",c.user_id AS "userId",u.display_name AS "displayName",c.side
+         FROM consumer.matchday_calls c JOIN consumer.matchdays d ON d.room_id=c.room_id
+         JOIN consumer.market_pools p ON p.id=c.pool_id AND p.room_id=d.room_id AND p.group_id=$1
+         JOIN consumer.users u ON u.id=c.user_id AND u.status='active'
+         JOIN consumer.memberships m ON m.group_id=p.group_id AND m.user_id=c.user_id AND m.active
+         WHERE d.starts_at >= $2::timestamptz AND d.starts_at < $3::timestamptz
+           AND p.stream_id IS NULL AND p.confirmed_at IS NOT NULL AND p.close_at <= now()
+           AND p.cluster=$4 AND p.program_id=$5`,
+        [id, new Date(Date.UTC(season, 0, 1)), new Date(Date.UTC(season + 1, 0, 1)), chain.cluster, chain.programId],
+      );
+      return {
+        seasons: [...new Set([current, ...years.rows.map((row) => row.season)])]
+          .filter((year) => year >= 1900 && year <= 9998)
+          .sort((a, b) => b - a),
+        picks: picks.rows,
+      };
+    });
+    const addresses = [...new Set(picks.map((pick) => pick.address))];
+    const outcomes = new Map<string, "yes" | "no">();
+    if (addresses.length && chain) {
+      const states = await chain.readPools(addresses)
+        .catch(() => fail("UNAVAILABLE", "Couldn't check pool results. Try refreshing in a moment."));
+      if (states.length !== addresses.length)
+        return fail("UNAVAILABLE", "Couldn't check all pool results. Try refreshing in a moment.");
+      for (const [index, state] of states.entries()) {
+        if (state?.status === "final" && (state.outcome === "yes" || state.outcome === "no"))
+          outcomes.set(addresses[index]!, state.outcome);
+      }
+    }
+    const data: GroupSeasonStandings = { season, seasons, ...rankSeason(picks, outcomes) };
+    return c.json({ ok: true, data });
+  });
   app.post(root, async (c) => {
     const id = group(c),
       input = matchdayInput

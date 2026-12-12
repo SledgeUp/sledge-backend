@@ -44,7 +44,7 @@ import {care,type CareOptions} from "./care";
 import { accountDetails, updateAccount, accountEditInput, referralInput, claimReferral, trackAccountSession, revokeOtherSessions } from "./account";
 import { mountChat } from "./chat";
 import { mountActivity, type ActivityChain } from "./activity";
-import { mountMatchdays } from "./matchdays";
+import { mountMatchdays, type StandingsChain } from "./matchdays";
 import { footballData } from "./resolution/football-data";
 
 type Env = { Variables: { actor: Principal | null } };
@@ -74,6 +74,7 @@ export type ApiOptions = {
   mountEconomics?: (app: Hono<Env>, db: Database) => void;
   care?:CareOptions;
   matchdayFootballToken?: string;
+  matchdayChain?: StandingsChain;
   activityChain?: ActivityChain;
 };
 export function createConsumerApi(options: ApiOptions) {
@@ -661,7 +662,12 @@ export function createConsumerApi(options: ApiOptions) {
   );
   if (options.db) mountChat(app, options.db);
   if (options.db) mountActivity(app, options.db, options.activityChain);
-  if (options.db) mountMatchdays(app, options.db, footballData({ token: options.matchdayFootballToken }));
+  if (options.db) mountMatchdays(
+    app,
+    options.db,
+    footballData({ token: options.matchdayFootballToken }),
+    options.matchdayChain,
+  );
   if (options.db) options.mountEconomics?.(app, options.db);
   return app;
 }
