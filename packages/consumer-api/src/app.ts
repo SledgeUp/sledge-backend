@@ -45,6 +45,7 @@ import { accountDetails, updateAccount, accountEditInput, referralInput, claimRe
 import { mountChat } from "./chat";
 import { mountActivity, type ActivityChain } from "./activity";
 import { mountMatchdays, type StandingsChain } from "./matchdays";
+import { mountCommunity, type CommunityChain } from "./community";
 import { footballData } from "./resolution/football-data";
 
 type Env = { Variables: { actor: Principal | null } };
@@ -76,6 +77,7 @@ export type ApiOptions = {
   matchdayFootballToken?: string;
   matchdayChain?: StandingsChain;
   activityChain?: ActivityChain;
+  communityChain?: CommunityChain;
 };
 export function createConsumerApi(options: ApiOptions) {
   const app = new Hono<Env>().basePath("/api/v1");
@@ -192,6 +194,7 @@ export function createConsumerApi(options: ApiOptions) {
       !(
         method === "GET" &&
         (c.req.path === "/api/v1/groups" ||
+          /^\/api\/v1\/community\/groups(?:\/[^/]+)?$/.test(c.req.path) ||
           c.req.path === "/api/v1/practice/discover" ||
           c.req.path === "/api/v1/explore" ||
           c.req.path === "/api/v1/stats" ||
@@ -660,6 +663,7 @@ export function createConsumerApi(options: ApiOptions) {
       ),
     }),
   );
+  if (options.db) mountCommunity(app, options.db, options.communityChain);
   if (options.db) mountChat(app, options.db);
   if (options.db) mountActivity(app, options.db, options.activityChain);
   if (options.db) mountMatchdays(

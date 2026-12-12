@@ -152,6 +152,7 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
       care,
       matchdayFootballToken: env.FOOTBALL_DATA_TOKEN,
       matchdayChain: solana?.chain,
+      communityChain: solana?.chain,
       activityChain: solana?.chain,
       // B's write guard compares the Origin header with the frontend's exact origin.
       origin: frontend,

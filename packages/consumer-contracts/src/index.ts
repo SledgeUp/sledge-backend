@@ -218,3 +218,4 @@ export * from "./shared-parlays";
 export * from "./matchdays";
 
 export * from "./activity";
+export * from "./community";
