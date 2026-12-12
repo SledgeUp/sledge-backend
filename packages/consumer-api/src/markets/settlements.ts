@@ -164,34 +164,37 @@ export function solanaSettlements(deps: { chain: SolanaChain; network: "devnet" 
     ).rows[0]!;
   }
 
-  /** The gross the program paid this entitlement, from the payout transaction's event. */
-  async function paidFromChain(signature: string, e: Pick<Entitlement, "position" | "recipient" | "market" | "resourceKind" | "side">) {
-    return (await claimIn(signature, e))?.gross ?? null;
-  }
-  /** The program's Claimed / MemberPaid event for this entitlement in a transaction: gross, and the pool stake. */
+  /**
+   * The program's Claimed / MemberPaid event for this entitlement in a transaction: gross, the pool
+   * stake, and when the claim landed (the block time, so a payout found later keeps its real time).
+   */
   async function claimIn(signature: string, e: Pick<Entitlement, "position" | "recipient" | "market" | "resourceKind" | "side">) {
     const tx = await chain.getTransaction(signature);
     if (!tx || tx.meta?.err) return null;
+    const at = typeof tx.blockTime === "number" ? new Date(tx.blockTime * 1000) : null;
     for (const ev of parser.parseLogs(tx.meta?.logMessages ?? [])) {
       const d = ev.data as { pool?: { toBase58(): string }; contest?: { toBase58(): string }; entry?: { toBase58(): string }; owner?: { toBase58(): string }; member?: { toBase58(): string }; side?: object; stake?: { toString(): string }; gross: { toString(): string } };
       const side = d.side ? (Object.keys(d.side)[0] === "yes" ? "yes" : "no") : null;
       if (e.resourceKind === "pool" && ev.name.toLowerCase() === "claimed" && d.pool?.toBase58() === e.market && d.owner?.toBase58() === e.recipient && side === e.side)
-        return { gross: BigInt(d.gross.toString()), stake: d.stake ? BigInt(d.stake.toString()) : null };
+        return { gross: BigInt(d.gross.toString()), stake: d.stake ? BigInt(d.stake.toString()) : null, at };
       if (e.resourceKind === "parlay" && ev.name.toLowerCase() === "memberpaid" && d.entry?.toBase58() === e.position && d.member?.toBase58() === e.recipient)
-        return { gross: BigInt(d.gross.toString()), stake: null };
+        return { gross: BigInt(d.gross.toString()), stake: null, at };
     }
     return null;
   }
 
-  /** After a payout transaction confirmed: read the paid amount and settle the record. */
+  /**
+   * After a payout transaction confirmed: read the paid amount and settle the record. `paid_at` is
+   * the claim's block time, not the time this ran, so payouts recovered from history keep their date.
+   */
   async function settle(db: Tx, id: string, signature: string, e: Entitlement) {
-    let gross: bigint | null = null;
+    let claim: Awaited<ReturnType<typeof claimIn>> = null;
     try {
-      gross = await paidFromChain(signature, e);
+      claim = await claimIn(signature, e);
     } catch {
-      gross = null;
+      claim = null;
     }
-    if (gross === null) {
+    if (claim === null) {
       // Keep the signature; verifyPaid() reads the event on a later run.
       await db.query(
         `UPDATE consumer.settlement_records SET signature=$2, status='retrying', last_error='Payout sent; confirming the paid amount.', updated_at=now() WHERE id=$1 AND status<>'paid'`,
@@ -202,8 +205,8 @@ export function solanaSettlements(deps: { chain: SolanaChain; network: "devnet" 
     await db.query(
       `UPDATE consumer.settlement_records SET signature=$2, paid=$3, status=CASE WHEN $3::numeric=expected THEN 'paid' ELSE 'mismatch' END,
          last_error=CASE WHEN $3::numeric=expected THEN NULL ELSE 'Paid ' || $3 || ', expected ' || expected::text END,
-         paid_at=now(), attempts=attempts+1, updated_at=now() WHERE id=$1`,
-      [id, signature, gross.toString()],
+         paid_at=COALESCE($4::timestamptz, now()), attempts=attempts+1, updated_at=now() WHERE id=$1`,
+      [id, signature, claim.gross.toString(), claim.at?.toISOString() ?? null],
     );
   }
 

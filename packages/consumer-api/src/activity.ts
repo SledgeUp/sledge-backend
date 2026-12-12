@@ -368,7 +368,13 @@ async function results(
     }),
   ];
 }
-async function payouts(db: Tx, userId: string): Promise<Item[]> {
+/**
+ * Payout and refund notices from the Operations ledger. `paid_at` is the claim's block time, so a
+ * payout the reconciler imported from chain history keeps its real date. One whose claim landed
+ * before the ledger went live on this database (ops_0001 applied) is history: it is listed
+ * already read, so a backfill never raises unread notices.
+ */
+async function payouts(db: Tx, userId: string): Promise<{ item: Item; readAt: string | null }[]> {
   if (!(await migrationPresent(db, "ops_0001_chain_transactions"))) return [];
   const rows = (
     await db.query<{
@@ -381,10 +387,12 @@ async function payouts(db: Tx, userId: string): Promise<Item[]> {
       signature: string | null;
       network: "devnet" | "localnet";
       at: Date;
+      historical: boolean;
     }>(
       `
     SELECT s.id,COALESCE(p.question,l.title,'Your prediction') AS title,s.kind,s.status,s.paid::text,s.expected::text,
-      s.signature,s.network,COALESCE(s.paid_at,s.created_at) AS at
+      s.signature,s.network,COALESCE(s.paid_at,s.created_at) AS at,
+      COALESCE(s.paid_at < (SELECT m.applied_at FROM consumer.migrations m WHERE m.id='ops_0001_chain_transactions'),false) AS historical
     FROM consumer.settlement_records s
     LEFT JOIN consumer.market_pools p ON s.resource_kind='pool' AND p.id=s.resource_id
     LEFT JOIN consumer.market_parlays l ON s.resource_kind='parlay' AND l.id=s.resource_id
@@ -399,7 +407,7 @@ async function payouts(db: Tx, userId: string): Promise<Item[]> {
     const confirmed =
       row.status === "paid" && row.paid !== null && !!row.signature;
     const label = row.kind === "refund" ? "Refund" : "Payout";
-    return {
+    const item: Item = {
       id: `payout:${row.id}:${confirmed ? "paid" : "pending"}`,
       kind: "payout",
       title: row.title,
@@ -414,6 +422,7 @@ async function payouts(db: Tx, userId: string): Promise<Item[]> {
         ? { kind: "receipt", signature: row.signature!, network: row.network }
         : { kind: "predictions" },
     };
+    return { item, readAt: confirmed && row.historical ? item.occurredAt : null };
   });
 }
 export async function readActivity(
@@ -435,11 +444,13 @@ export async function readActivity(
     chain && prefs.results ? results(db, userId, chain) : [],
     prefs.enabled && prefs.matchReminders ? matchdayActivity(db, userId, chain) : { items: [], partial: false },
   ]);
-  const readLegacy = new Map(old.map((x) => [x.item.id, x.readAt]));
+  const readLegacy = new Map(
+    [...old, ...payments].map((x) => [x.item.id, x.readAt]),
+  );
   const rows = [
     ...groupInvites,
     ...old.map((x) => x.item),
-    ...payments,
+    ...payments.map((x) => x.item),
     ...(review.status === "fulfilled"
       ? review.value.items.filter((i) =>
           i.kind === "approval" ? prefs.invites : prefs.reminders,

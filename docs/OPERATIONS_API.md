@@ -124,7 +124,7 @@ Each record holds:
 - `paid`: read from the `Claimed` / `MemberPaid` event;
 - `signature` and `explorerUrl` of the payout transaction.
 
-Repeated or concurrent keeper runs update the same record. Positions with nothing to pay (a losing side) have no record.
+Repeated or concurrent keeper runs update the same record. Positions with nothing to pay (a losing side) are never shown to people.
 
 ### Routes for people (`PayoutRecord`)
 
@@ -142,6 +142,29 @@ Repeated or concurrent keeper runs update the same record. Positions with nothin
 - `delayed`: the keeper is retrying, or Sledge is checking it. `message` says which.
 
 Hosts see only totals, in the host queue. Operators see `SettlementRecord`, which has the keeper's detailed status, attempts and last error.
+
+### `paidAt` and payouts found in chain history
+
+`paidAt` is the **block time of the claim transaction**, not the time Sledge recorded it. Claims are permissionless, so a payout can land without this keeper: another keeper, a person, or a send whose confirmation timed out. The reconciler finds those in the position's chain history and records them with their real time.
+
+**What the reconciler backfills.** It runs in every keeper drain, up to 40 pool positions and 40 ticket slots per run, until nothing is left. It covers markets in this deployment's database that are closed and final on chain:
+- **Pools:** every wallet and side with a stake receipt (`market_receipts`).
+  - Position still open: a `due` record with the exact stake from chain. The keeper then pays it.
+  - Position closed: the `Claimed` event is looked up in the position's last 50 transactions and recorded as `paid`, with that transaction's amount, signature and block time.
+- **Parlay tickets:** every co-owner slot with a ticket or fund receipt.
+  - Slot not yet claimed: `due`.
+  - Slot already claimed (its bit in `claimedMask`): the `MemberPaid` event from the ticket's history.
+- **Losing positions** get a zero record, hidden from people, so they aren't checked again.
+
+**What it can't backfill:**
+- **Positions without a receipt in this database.** Blink stakes record no receipt. While such a position is open, the keeper still pays it and records it as usual, because the keeper reads positions from chain. If it was claimed before deploy, it has no record.
+- **Markets from another deployment's database.**
+- **Markets whose pool or contest account no longer exists on chain.**
+- **Claims missing from history.** If the claim isn't in the history window, the record stays `retrying` ("Paid outside this keeper; looking for the payout transaction.") and is checked again every few minutes. An operator can retry it from the queue.
+
+**Activity notices.** Each record gives its recipient one notice, keyed by the record (`payout:<id>:pending`, then `payout:<id>:paid`). Retries, repeat keeper runs and reconciliation update the same record, so they never add a second notice.
+
+A payout whose claim landed **before the ledger went live on that database** (before `ops_0001_chain_transactions` was applied) is history. It appears in Activity at its real date, already read, so a backfill raises no unread notices. A payout found later that landed after go-live is a normal unread notice: news to its recipient.
 
 ## 3. Host queue
 
@@ -247,7 +270,7 @@ Environment variables (API):
 
 
 - **Order.** Run `pnpm migrate` (`ops_0001_chain_transactions`) **before** deploying the API. Without it, prepare routes answer `503 UNAVAILABLE` ("Sledge is being upgraded"); reads are unaffected. The migration is additive, so the current production code runs fine on the migrated database.
-- **Payout history.** The ledger starts at deploy. Payouts made before it have no records; a backfill from chain history is a follow-up.
+- **Payout history.** After deploy, the reconciler backfills settled markets from their receipts and chain history (section 2, "`paidAt` and payouts found in chain history"). Imported payouts keep their claim time. Those paid before `ops_0001` was applied show in Activity already read.
 
 ## 9. Implementation order (Engineer A)
 
