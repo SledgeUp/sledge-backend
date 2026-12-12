@@ -1,3 +1,4 @@
+import type { ApiErrorBody, ApiErrorDetails, ApiErrorReason } from "./operations";
 import { z } from "zod";
 export * from "./practice";
 export * from "./parlay";
@@ -171,13 +172,32 @@ export type ApiErrorCode =
   | "INTERNAL";
 export type Envelope<T> =
   | { ok: true; data: T }
-  | { ok: false; error: { code: ApiErrorCode; message: string } };
+  | { ok: false; error: ApiErrorBody };
+/**
+ * Thrown by `request()` for every error envelope, and by the API to produce one. `reason` is the
+ * stable sub-code screens branch on (see ApiErrorReason); `details` carries data for it, such as
+ * the pending transaction for PREVIOUS_PENDING. Show `message` for everything else.
+ */
 export class ConsumerError extends Error {
+  readonly reason?: ApiErrorReason;
+  readonly details?: ApiErrorDetails;
   constructor(
     public code: ApiErrorCode,
     message: string,
+    extra: { reason?: ApiErrorReason; details?: ApiErrorDetails } = {},
   ) {
     super(message);
+    if (extra.reason) this.reason = extra.reason;
+    if (extra.details) this.details = extra.details;
+  }
+  /** The envelope body for this error; `reason` and `details` only when set. */
+  toBody(): ApiErrorBody {
+    return {
+      code: this.code,
+      message: this.message,
+      ...(this.reason ? { reason: this.reason } : {}),
+      ...(this.details ? { details: this.details } : {}),
+    };
   }
 }
 // The frontend and backend are hosted separately: the browser sends its Supabase access token
@@ -209,7 +229,11 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
       "The service could not be reached. Try again.",
     );
   }
-  if (!body.ok) throw new ConsumerError(body.error.code, body.error.message);
+  if (!body.ok)
+    throw new ConsumerError(body.error.code, body.error.message, {
+      reason: body.error.reason,
+      details: body.error.details,
+    });
   return body.data;
 }
 
@@ -219,3 +243,5 @@ export * from "./matchdays";
 
 export * from "./activity";
 export * from "./community";
+export * from "./operations";
+export * as operationsFixtures from "./operations-fixtures";

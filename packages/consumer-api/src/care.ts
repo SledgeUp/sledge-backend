@@ -21,8 +21,9 @@ const first = async <T extends Record<string, unknown>>(
 function fail(
   code: ConstructorParameters<typeof ConsumerError>[0],
   message: string,
+  extra?: ConstructorParameters<typeof ConsumerError>[2],
 ): never {
-  throw new ConsumerError(code, message);
+  throw new ConsumerError(code, message, extra);
 }
 export type CareOptions = {
   operatorIds?: readonly string[];
@@ -48,7 +49,7 @@ const isOperator = (a: Principal, options: CareOptions) =>
   !!options.operatorIds?.includes(a.userId);
 const requireOperator = (a: Principal, options: CareOptions) => {
   if (!isOperator(a, options))
-    fail("FORBIDDEN", "Platform operator access is required.");
+    fail("FORBIDDEN", "Platform operator access is required.", { reason: "OPERATOR_ONLY" });
 };
 async function checkHost(tx: Tx, a: Principal, groupId: string) {
   await socialAccess.authorize(tx, a, "market.publish", groupId);

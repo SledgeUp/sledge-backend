@@ -120,6 +120,7 @@ export function mountActions(
       // The faucet only runs with the database (to cap grants per wallet); otherwise the wallet pays.
       const database = opts.db ? await opts.db() : undefined;
       if (opts.db && !database) return fail("Funding is temporarily unavailable.", 503);
+      if (database) await markets.assertEntriesOpen(database);
       if (database) await checkBlinkFunding(database, chain.cluster, owner.toBase58());
       const topUp = database ? await grantTopUp(database, chain, chain.cluster, owner, amount) : [];
       const transaction = await chain.sponsored([...topUp, await chain.stake(pool, owner, side === "yes" ? 0 : 1, amount)]);

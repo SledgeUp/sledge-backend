@@ -1,4 +1,4 @@
-import { checkFundingAllowed, reserveFunding } from "../account";
+import { checkFundingAllowed } from "../account";
 // Engineer A: on-chain parlays (Sledge program contests). A group host publishes the legs; the
 // leg text lives here and the program stores its SHA-256 (`legs_hash`). Members buy tickets
 // with a pick on every leg, alone or co-owned with up to four friends who each fund a share.
@@ -39,6 +39,9 @@ import type { ChainContest, ChainEntry, SolanaChain } from "./solana/chain";
 import { fail, groupBytes, iso, myWallets, newNonce, short, walletLabels } from "./util";
 import { ownedParlayReceipts } from "./receipts";
 import { postCard } from "../chat";
+import type { OperationRow, OperationSpec, SolanaOperations } from "./operations";
+import { parlayEntitlement, type SolanaSettlements } from "./settlements";
+import { checkEffect } from "./effects";
 
 type Env = { Variables: { actor: Principal | null } };
 type ParlayRow = {
@@ -88,8 +91,13 @@ export function solanaParlays(opts: {
   network: "devnet" | "localnet";
   appOrigin: string;
   resolution?: Pick<ResolutionService, "recordObjection">;
+  ops: SolanaOperations;
+  settlements?: SolanaSettlements;
+  /** Throws ENTRIES_PAUSED while the network is paused for new entries. */
+  assertEntriesOpen?: (db: Database) => Promise<void>;
 }) {
-  const { chain, network } = opts;
+  const { chain, network, ops } = opts;
+  const entriesOpen = (db: Database) => opts.assertEntriesOpen?.(db);
   const actorOf = (c: { get: (k: "actor") => Principal | null }) => c.get("actor") ?? fail("AUTH_REQUIRED", "Sign in to continue.");
   const wallet = (tx: Tx, actor: Principal, address: string) =>
     socialAccess.authorizeWallet(tx, actor, { namespace: "solana", network, address });
@@ -232,15 +240,32 @@ export function solanaParlays(opts: {
     };
   }
 
-  async function prepared(address: string, ixs: Parameters<SolanaChain["sponsored"]>[0], extra: Partial<MarketParlayPrepared> = {}) {
-    const out: MarketParlayPrepared = { address, transaction: await chain.sponsored(ixs), faucet: false, ...extra };
-    return out;
+  const rules = (row: ParlayRow) => `parlay:v1:${row.legs_hash}`;
+  /** Records the operation (and any spending reservation) and returns the prepare response. */
+  async function prepared(
+    db: Database,
+    row: ParlayRow,
+    spec: Omit<OperationSpec, "resourceKind" | "resourceId" | "market" | "rules">,
+    ixs: Parameters<SolanaChain["sponsored"]>[0],
+    extra: { entry?: string; faucet?: boolean } = {},
+  ): Promise<MarketParlayPrepared> {
+    const { transaction, meta } = await ops.prepare(
+      db,
+      { ...spec, resourceKind: "parlay", resourceId: row.id, market: row.address, rules: rules(row) },
+      ixs,
+    );
+    return { address: row.address, transaction, faucet: extra.faucet ?? false, ...(extra.entry ? { entry: extra.entry } : {}), ...meta };
   }
 
   async function prepareFirstShare(
     db: Database, actor: Principal, row: ParlayRow, leader: PublicKey, contest: PublicKey,
     entry: PublicKey, label: string, picks: ("yes" | "no")[], members: PublicKey[], shares: bigint[],
   ) {
+    const spec = {
+      actor, action: "parlay.ticket", wallet: leader.toBase58(), ticket: entry.toBase58(), amount: shares[0]!, reserve: shares[0]!,
+    } as const;
+    // Before the faucet grant: a waiting ticket must not cost another top-up.
+    await ops.assertNoPending(db, { ...spec, market: row.address });
     await checkFundingAllowed(db, actor, shares[0]!);
     const topUp = await grantTopUp(db, chain, network, leader, shares[0]!);
     const ixs = [
@@ -248,10 +273,64 @@ export function solanaParlays(opts: {
       await chain.createEntry(contest, leader, label, picksToMask(picks), members, shares),
       await chain.fundEntry(contest, entry, leader),
     ];
-    const result = await prepared(row.address, ixs, {entry:entry.toBase58(),faucet:topUp.length>0});
-    await reserveFunding(db, actor, shares[0]!, result.transaction);
-    return result;
+    return prepared(db, row, spec, ixs, { entry: entry.toBase58(), faucet: topUp.length > 0 });
   }
+
+  type ParlayReceipt = {
+    wallet: string;
+    kind: "create" | "ticket" | "fund" | "propose" | "object";
+    entry: string | null;
+    amount: string | null;
+    signature: string;
+    reason?: string | null;
+  };
+  /** Stores a checked receipt once (keyed by signature); side effects run only on the first insert. */
+  async function storeParlayReceipt(tx: Tx, userId: string, row: ParlayRow, input: ParlayReceipt): Promise<string> {
+    const inserted = (
+      await tx.query<{ id: string }>(
+        `INSERT INTO consumer.market_parlay_receipts(id,parlay_id,user_id,wallet,kind,entry,amount,signature) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(signature) DO NOTHING RETURNING id`,
+        [randomUUID(), row.id, userId, input.wallet, input.kind, input.entry, input.amount, input.signature],
+      )
+    ).rows[0];
+    if (!inserted)
+      return (await tx.query<{ id: string }>("SELECT id FROM consumer.market_parlay_receipts WHERE signature=$1", [input.signature])).rows[0]!.id;
+    if (input.kind === "object" && opts.resolution) {
+      const who = (await tx.query<{ display_name: string }>("SELECT display_name FROM consumer.users WHERE id=$1", [userId])).rows[0];
+      await opts.resolution.recordObjection(tx, { parlayId: row.id, groupId: row.group_id, roomId: null }, userId, who?.display_name ?? "A member", input.reason ?? null, input.signature);
+    }
+    if (input.kind === "create") {
+      await tx.query(
+        `UPDATE consumer.market_parlays SET confirmed_at=COALESCE(confirmed_at,now()), create_signature=COALESCE(create_signature,$2) WHERE id=$1`,
+        [row.id, input.signature],
+      );
+      await postCard(tx, {
+        groupId: row.group_id,
+        roomId: null,
+        kind: "parlay",
+        refId: row.id,
+        embed: {
+          kind: "parlay",
+          title: row.title,
+          legCount: row.leg_count,
+          entryFee: row.entry_fee,
+          closeAt: row.close_at.toISOString(),
+          address: row.address,
+          creatorName: row.creator_name,
+        },
+      });
+    }
+    return inserted.id;
+  }
+
+  const PARLAY_KINDS = {
+    "parlay.create": "create", "parlay.ticket": "ticket", "parlay.fund": "fund", "parlay.propose": "propose", "parlay.object": "object",
+  } as const;
+  for (const [action, kind] of Object.entries(PARLAY_KINDS) as [keyof typeof PARLAY_KINDS, ParlayReceipt["kind"]][])
+    ops.register(action, async (tx, op: OperationRow) =>
+      storeParlayReceipt(tx, op.user_id, await parlayRow(tx, op.resource_id), {
+        wallet: op.wallet, kind, entry: op.ticket, amount: op.amount, signature: op.signature!, reason: op.note,
+      }),
+    );
 
   async function workspaceDetails(db: Database, actor: Principal, id: string): Promise<SharedParlayWorkspace> {
     const { draft, workspace } = await db.transaction(tx => readWorkspace(tx, actor, id));
@@ -289,6 +368,7 @@ export function solanaParlays(opts: {
       const actor = actorOf(c);
       const groupId = c.req.param("groupId");
       const input = marketParlayInput.parse(await c.req.json());
+      await entriesOpen(db);
       const closeAt = Math.floor(Date.parse(input.closeAt) / 1000);
       if (closeAt < Date.now() / 1000 + 60) fail("INVALID_INPUT", "Close time must be at least a minute away.");
       const creator = new PublicKey(input.wallet.address);
@@ -326,7 +406,8 @@ export function solanaParlays(opts: {
         objectionSecs: Math.max(30, input.objectionMinutes * 60),
         resolveWindowSecs: 2 * 86400,
       });
-      return c.json({ ok: true, data: { id, ...(await prepared(address, [ix])) } });
+      const row = await parlayRow(db, id);
+      return c.json({ ok: true, data: { id, ...(await prepared(db, row, { actor, action: "parlay.create", wallet: input.wallet.address }, [ix])) } });
     });
 
     app.get("/markets/parlays/by-address/:address", async (c) => {
@@ -379,15 +460,16 @@ export function solanaParlays(opts: {
       const id = z.string().uuid().parse(c.req.param("id"));
       const input = sharedParlayFunding.parse(await c.req.json());
       if (input.wallet.network !== network) fail("INVALID_INPUT", "Switch to this parlay's network.");
+      await entriesOpen(db);
       const launch = await db.transaction(async tx => {
         const { draft, workspace } = await readWorkspace(tx, actor, id);
         if (draft.ownerId !== actor.userId) fail("FORBIDDEN", "The slip creator funds the first share.");
-        if (!workspace || workspace.review_number !== input.reviewNumber) return fail("CONFLICT", "This review changed. Open the latest slip.");
+        if (!workspace || workspace.review_number !== input.reviewNumber) return fail("CONFLICT", "This review changed. Open the latest slip.", { reason: "REVIEW_CHANGED" });
         const review = approvedReview(draft, workspace);
-        if (!review) return fail("CONFLICT", "Ask everyone to approve the current slip.");
+        if (!review) return fail("CONFLICT", "Ask everyone to approve the current slip.", { reason: "APPROVAL_MISSING" });
         const members = review.owners.map(o => workspace.approvals[o.userId]);
         if (members.some(w => !w) || new Set(members).size !== members.length) fail("CONFLICT", "Every co-owner must approve with a different verified wallet.");
-        if (members[0] !== input.wallet.address) fail("CONFLICT", "Connect the wallet you used to approve the slip.");
+        if (members[0] !== input.wallet.address) fail("CONFLICT", "Connect the wallet you used to approve the slip.", { reason: "WALLET_MISMATCH" });
         const active = (await tx.query("SELECT 1 FROM consumer.memberships WHERE group_id=$1 AND active AND user_id=ANY($2::uuid[])",[draft.groupId,review.owners.map(o=>o.userId)])).rows.length;
         if (active !== members.length) fail("CONFLICT", "A co-owner left the group. Create a new slip with the current members.");
         for (const [i,address] of members.entries()) await wallet(tx,{userId:review.owners[i]!.userId,sessionId:actor.sessionId},address!);
@@ -398,7 +480,7 @@ export function solanaParlays(opts: {
         const entry = chain.pda.entry(contest, leader);
         const [current, existing, legs] = await Promise.all([chain.readContests([row.address]).then(rows=>rows[0]),chain.readEntry(entry.toBase58()),legRows(tx,row.id)]);
         if (existing) return fail("CONFLICT", workspace.entry_address ? "Your ticket is already on Solana. Refresh the slip." : "This wallet already leads a ticket in this parlay.");
-        if (!current || contestStatus(current,Math.floor(Date.now()/1000)) !== "open") return fail("CONFLICT", "This parlay is closed for entries.");
+        if (!current || contestStatus(current,Math.floor(Date.now()/1000)) !== "open") return fail("CONFLICT", "This parlay is closed for entries.", { reason: "MARKET_CLOSED" });
         const hash = await parlayLegsHash(legs);
         const shares = review.owners.map(o=>BigInt(o.share));
         if (hash !== current.legsHash || row.legs_hash !== hash || current.nLegs !== review.picks.length ||
@@ -422,6 +504,7 @@ export function solanaParlays(opts: {
     app.post("/parlays/:id/tickets", async (c) => {
       const actor = actorOf(c);
       const input = parlayTicketInput.parse(await c.req.json());
+      await entriesOpen(db);
       const leader = input.wallet.address;
       const { row, coWallets } = await db.transaction(async (tx) => {
         const r = await parlayRow(tx, c.req.param("id"));
@@ -447,7 +530,7 @@ export function solanaParlays(opts: {
         return { row: r, coWallets: ids.map((u) => byUser.get(u)!) };
       });
       const [k] = await chain.readContests([row.address]);
-      if (!k || contestStatus(k, Math.floor(Date.now() / 1000)) !== "open") fail("CONFLICT", "Tickets are closed for this parlay.");
+      if (!k || contestStatus(k, Math.floor(Date.now() / 1000)) !== "open") fail("CONFLICT", "Tickets are closed for this parlay.", { reason: "MARKET_CLOSED" });
       if (input.picks.length !== k!.nLegs) fail("INVALID_INPUT", `Pick Yes or No on all ${k!.nLegs} legs.`);
       const members = [leader, ...coWallets];
       const shares = [BigInt(input.share), ...input.coOwners.map((o) => BigInt(o.share))];
@@ -466,6 +549,7 @@ export function solanaParlays(opts: {
     app.post("/parlays/:id/tickets/:entry/fund", async (c) => {
       const actor = actorOf(c);
       const input = marketWalletInput.parse(await c.req.json());
+      await entriesOpen(db);
       const row = await db.transaction(async (tx) => {
         const r = await parlayRow(tx, c.req.param("id"));
         await socialAccess.authorize(tx, actor, "market.commit", r.group_id);
@@ -474,17 +558,19 @@ export function solanaParlays(opts: {
         return r;
       });
       const [e, terms] = await Promise.all([chain.readEntry(c.req.param("entry")),chain.readContests([row.address]).then(rows=>rows[0])]);
-      if (!terms || contestStatus(terms,Math.floor(Date.now()/1000)) !== "open") fail("CONFLICT", "This parlay is closed for entries.");
+      if (!terms || contestStatus(terms,Math.floor(Date.now()/1000)) !== "open") fail("CONFLICT", "This parlay is closed for entries.", { reason: "MARKET_CLOSED" });
       if (!e || e.contest !== row.address) fail("NOT_FOUND", "Ticket not found.");
       const i = e!.members.indexOf(input.wallet.address);
-      if (i < 0) fail("FORBIDDEN", "You're not on this ticket.");
-      if (funded(e!, i)) fail("CONFLICT", "You've already paid your share.");
+      if (i < 0) fail("FORBIDDEN", "You're not on this ticket.", { reason: "WALLET_MISMATCH" });
+      if (funded(e!, i)) fail("CONFLICT", "You've already paid your share.", { reason: "ALREADY_FUNDED" });
       const member = new PublicKey(input.wallet.address);
-      await checkFundingAllowed(db, actor, BigInt(e!.shares[i]!));
-      const topUp = await grantTopUp(db, chain, network, member, BigInt(e!.shares[i]!));
+      const share = BigInt(e!.shares[i]!);
+      const spec = { actor, action: "parlay.fund", wallet: input.wallet.address, ticket: e!.address, amount: share, reserve: share } as const;
+      await ops.assertNoPending(db, { ...spec, market: row.address });
+      await checkFundingAllowed(db, actor, share);
+      const topUp = await grantTopUp(db, chain, network, member, share);
       const ixs = [...topUp, await chain.fundEntry(new PublicKey(row.address), new PublicKey(e!.address), member)];
-      const result = await prepared(row.address, ixs, { entry: e!.address, faucet: topUp.length > 0 });
-      await reserveFunding(db, actor, BigInt(e!.shares[i]!), result.transaction);
+      const result = await prepared(db, row, spec, ixs, { entry: e!.address, faucet: topUp.length > 0 });
       return c.json({ ok: true, data: result });
     });
 
@@ -499,7 +585,7 @@ export function solanaParlays(opts: {
         return r;
       });
       const [k] = await chain.readContests([row.address]);
-      if (!k || k.resolver !== input.wallet.address) fail("FORBIDDEN", "Only the parlay's resolver can record results.");
+      if (!k || k.resolver !== input.wallet.address) fail("FORBIDDEN", "Only the parlay's resolver can record results.", { reason: "RESOLVER_ONLY" });
       if (contestStatus(k!, Math.floor(Date.now() / 1000)) !== "closed") fail("CONFLICT", "Results open once tickets close, until they're proposed.");
       if (!Number.isInteger(index) || index < 0 || index >= k!.nLegs) fail("INVALID_INPUT", "Unknown leg.");
       await db.query(
@@ -519,17 +605,19 @@ export function solanaParlays(opts: {
         return r;
       });
       const [k] = await chain.readContests([row.address]);
-      if (!k || k.resolver !== input.wallet.address) fail("FORBIDDEN", "Only the parlay's resolver can propose results.");
+      if (!k || k.resolver !== input.wallet.address) fail("FORBIDDEN", "Only the parlay's resolver can propose results.", { reason: "RESOLVER_ONLY" });
       const legs = await legRows(db, row.id);
       if (legs.some((l) => l.outcome === null)) fail("INVALID_INPUT", "Record a result for every leg first.");
       const masks = resultsToMasks(legs.map((l) => l.outcome!));
       const ix = await chain.proposeResults(new PublicKey(row.address), new PublicKey(input.wallet.address), masks.yes, masks.void);
-      return c.json({ ok: true, data: await prepared(row.address, [ix]) });
+      return c.json({ ok: true, data: await prepared(db, row, { actor, action: "parlay.propose", wallet: input.wallet.address }, [ix]) });
     });
 
     app.post("/parlays/:id/object", async (c) => {
       const actor = actorOf(c);
-      const input = marketWalletInput.parse(await c.req.json());
+      const raw = await c.req.json();
+      const input = marketWalletInput.parse(raw);
+      const reason = typeof raw?.reason === "string" ? raw.reason.slice(0, 300) : null;
       const row = await db.transaction(async (tx) => {
         const r = await parlayRow(tx, c.req.param("id"));
         await socialAccess.authorize(tx, actor, "market.commit", r.group_id);
@@ -540,60 +628,58 @@ export function solanaParlays(opts: {
       const mineEntry = entries.find((e) => e.locked && e.members.includes(input.wallet.address));
       if (!mineEntry) fail("FORBIDDEN", "Only owners of a locked ticket can object.");
       const ix = await chain.objectResults(new PublicKey(row.address), new PublicKey(mineEntry!.address), new PublicKey(input.wallet.address));
-      return c.json({ ok: true, data: await prepared(row.address, [ix]) });
+      return c.json({ ok: true, data: await prepared(db, row, { actor, action: "parlay.object", wallet: input.wallet.address, note: reason }, [ix]) });
     });
 
+    // A tracked operation is synced (and checked) by the operations module; an untracked
+    // transaction gets the same effect check here before anything is stored.
     app.post("/parlays/:id/receipts", async (c) => {
       const actor = actorOf(c);
       const input = parlayReceiptInput.parse(await c.req.json());
       const row = await parlayRow(db, c.req.param("id"));
       const w = input.wallet.address;
+      const notConfirmed = () => fail("INVALID_INPUT", "That transaction is not confirmed for this parlay and wallet.", { reason: "TX_NOT_CONFIRMED" });
+      const mismatch = () => fail("INVALID_INPUT", "That transaction doesn't match this receipt.", { reason: "TX_EFFECT_MISMATCH" });
+      const op = await ops.bySignature(db, input.signature);
+      if (op) {
+        if (op.user_id !== actor.userId || op.resource_id !== row.id || op.wallet !== w || PARLAY_KINDS[op.action as keyof typeof PARLAY_KINDS] !== input.kind)
+          notConfirmed();
+        const reason = input.kind === "object" ? (input.reason ?? null) : null;
+        if (reason && !op!.note) await db.query("UPDATE consumer.chain_transactions SET note=$2 WHERE id=$1 AND note IS NULL", [op!.id, reason]);
+        const after = await ops.sync(db, { ...op!, note: op!.note ?? reason });
+        if (after.status !== "recorded") return after.status === "mismatch" ? mismatch() : notConfirmed();
+        return c.json({ ok: true, data: await detail(db, actor, row) });
+      }
       let entry: string | null = null;
-      let amount: string | null = null;
+      let amount: bigint | null = null;
       if (input.kind === "ticket" || input.kind === "fund") {
         entry = input.entry ?? (input.kind === "ticket" ? chain.pda.entry(new PublicKey(row.address), new PublicKey(w)).toBase58() : null);
         if (!entry) fail("INVALID_INPUT", "Say which ticket was funded.");
-        if (!(await chain.verifyTx(input.signature, w, entry!))) fail("INVALID_INPUT", "That transaction is not confirmed for this ticket and wallet.");
-        // The amount comes from the chain: this wallet's share, once its funded bit is set.
+        // The amount is this wallet's share on chain; the transaction must have paid exactly that.
         const e = await chain.readEntry(entry!);
         const i = e ? e.members.indexOf(w) : -1;
-        if (!e || e.contest !== row.address || i < 0 || !funded(e, i)) fail("INVALID_INPUT", "No funding by this wallet was found for that ticket.");
-        amount = e!.shares[i]!;
-      } else if (!(await chain.verifyTx(input.signature, w, row.address))) {
-        fail("INVALID_INPUT", "That transaction is not confirmed for this parlay and wallet.");
+        if (!e || e.contest !== row.address || i < 0 || !funded(e, i) || (input.kind === "ticket" && i !== 0))
+          fail("INVALID_INPUT", "No funding by this wallet was found for that ticket.", { reason: "TX_EFFECT_MISMATCH" });
+        amount = BigInt(e!.shares[i]!);
       }
-      await db.transaction(async (tx) => {
-        await socialAccess.authorize(tx, actor, "group.read", row.group_id);
-        await wallet(tx, actor, w);
-        const inserted = await tx.query(
-          `INSERT INTO consumer.market_parlay_receipts(id,parlay_id,user_id,wallet,kind,entry,amount,signature) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(signature) DO NOTHING RETURNING id`,
-          [randomUUID(), row.id, actor.userId, w, input.kind, entry, amount, input.signature],
-        );
-        if (inserted.rows.length && input.kind === "object" && opts.resolution) {
-          const who = (await tx.query<{ display_name: string }>("SELECT display_name FROM consumer.users WHERE id=$1", [actor.userId])).rows[0];
-          await opts.resolution.recordObjection(tx, { parlayId: row.id, groupId: row.group_id, roomId: null }, actor.userId, who?.display_name ?? "A member", input.reason ?? null, input.signature);
-        }
-        if (input.kind === "create") {
-          await tx.query(
-            `UPDATE consumer.market_parlays SET confirmed_at=COALESCE(confirmed_at,now()), create_signature=COALESCE(create_signature,$2) WHERE id=$1`,
-            [row.id, input.signature],
-          );
-          await postCard(tx, {
-            groupId: row.group_id,
-            roomId: null,
-            kind: "parlay",
-            refId: row.id,
-            embed: {
-              kind: "parlay",
-              title: row.title,
-              legCount: row.leg_count,
-              entryFee: row.entry_fee,
-              closeAt: row.close_at.toISOString(),
-              address: row.address,
-              creatorName: row.creator_name,
-            },
-          });
-        }
+      const tx = await chain.getTransaction(input.signature);
+      if (!tx || tx.meta?.err) notConfirmed();
+      const effect = checkEffect(chain.program, tx!, {
+        action: `parlay.${input.kind}`,
+        wallet: w,
+        market: row.address,
+        ticket: entry,
+        vault: amount !== null ? chain.pda.vault(new PublicKey(row.address)).toBase58() : null,
+        amount,
+      });
+      if (!effect.ok) mismatch();
+      await db.transaction(async (t) => {
+        await socialAccess.authorize(t, actor, "group.read", row.group_id);
+        await wallet(t, actor, w);
+        await storeParlayReceipt(t, actor.userId, row, {
+          wallet: w, kind: input.kind, entry, amount: amount?.toString() ?? null, signature: input.signature,
+          reason: input.kind === "object" ? (input.reason ?? null) : null,
+        });
       });
       return c.json({ ok: true, data: await detail(db, actor, row) });
     });
@@ -631,7 +717,7 @@ export function solanaParlays(opts: {
    * Permissionless cranks: finalize proposed or expired parlays, score every locked ticket,
    * settle fees or the sponsor refund, pay every funded owner, then sweep rounding.
    */
-  async function keeper(limit: number) {
+  async function keeper(limit: number, db?: Database, known?: Set<string> | null) {
     const now = Math.floor(Date.now() / 1000);
     const done: string[] = [];
     const failed: string[] = [];
@@ -649,6 +735,7 @@ export function solanaParlays(opts: {
     const treasury = await chain.treasury();
     for (const { address, contest } of await chain.allContests()) {
       if (budget <= 0) break;
+      if (known && !known.has(address)) continue;
       const key = new PublicKey(address);
       const creator = new PublicKey(contest.creator);
       const reread = async () => (await chain.readContests([address]))[0] ?? c;
@@ -672,11 +759,27 @@ export function solanaParlays(opts: {
         await run(`collect ${address}`, async () => [await chain.collectContestFees(key, creator, treasury)]);
         c = await reread();
       }
+      const parlayId = db && entries.length
+        ? ((await db.query<{ id: string; legs_hash: string }>("SELECT id, legs_hash FROM consumer.market_parlays WHERE address=$1", [address])).rows[0] ?? null)
+        : null;
       for (const e of entries) {
         for (const [i, member] of e.members.entries()) {
           if (budget <= 0) break;
           if (!funded(e, i) || claimed(e, i)) continue;
-          await run(`claim ${e.address}:${i}`, async () => [await chain.claimMember(key, new PublicKey(e.address), new PublicKey(member))]);
+          const owed = parlayEntitlement(c, e, i);
+          const entitlement = parlayId && owed
+            ? { resourceKind: "parlay" as const, resourceId: parlayId.id, market: address, rules: `parlay:v1:${parlayId.legs_hash}`, position: e.address, memberIndex: i, side: null, recipient: member, ...owed }
+            : null;
+          const label = `claim ${e.address}:${i}`;
+          budget--;
+          try {
+            const pay = async () => chain.send([await chain.claimMember(key, new PublicKey(e.address), new PublicKey(member))]);
+            if (opts.settlements) await opts.settlements.payout(db, entitlement, pay);
+            else await pay();
+            done.push(label);
+          } catch (err) {
+            failed.push(`${label}: ${err instanceof Error ? err.message.slice(0, 100) : String(err)}`);
+          }
         }
       }
       c = await reread();
