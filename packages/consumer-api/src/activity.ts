@@ -10,6 +10,7 @@ import {
   type SentActivityInvite,
 } from "@vertigo/consumer-contracts";
 import type { Database, Tx } from "./db";
+import { matchdayActivity } from "./matchday-participation";
 import { join, rate, socialAccess } from "./social";
 import type { SolanaChain } from "./markets/solana/chain";
 
@@ -48,6 +49,7 @@ type Preferences = {
   enabled: boolean;
   invites: boolean;
   reminders: boolean;
+  matchReminders: boolean;
   results: boolean;
   payouts: boolean;
 };
@@ -66,6 +68,7 @@ async function preferences(db: Tx, userId: string): Promise<Preferences> {
     enabled: true,
     invites: true,
     reminders: true,
+    matchReminders: true,
     results: true,
     payouts: true,
   };
@@ -75,7 +78,7 @@ async function preferences(db: Tx, userId: string): Promise<Preferences> {
       await db.query<Preferences>(
         `
     SELECT COALESCE(p.notifications,true) AS enabled, COALESCE(s.coowner_invites,true) AS invites,
-      COALESCE(s.activity_reminders,true) AS reminders,COALESCE(s.results,true) AS results,COALESCE(s.payouts,true) AS payouts
+      COALESCE(s.activity_reminders,true) AS reminders, COALESCE(s.match_reminders,true) AS "matchReminders",COALESCE(s.results,true) AS results,COALESCE(s.payouts,true) AS payouts
     FROM consumer.users u LEFT JOIN consumer.account_preferences p ON p.user_id=u.id
     LEFT JOIN consumer.account_settings s ON s.user_id=u.id WHERE u.id=$1`,
         [userId],
@@ -426,9 +429,10 @@ export async function readActivity(
     prefs.invites || prefs.reminders ? groupSlips(db, userId) : [],
     prefs.payouts ? payouts(db, userId) : [],
   ]);
-  const [review, outcomes] = await Promise.allSettled([
+  const [review, outcomes, reminders] = await Promise.allSettled([
     slipUpdates(slips, userId, chain),
     chain && prefs.results ? results(db, userId, chain) : [],
+    prefs.enabled && prefs.matchReminders ? matchdayActivity(db, userId, chain) : { items: [], partial: false },
   ]);
   const readLegacy = new Map(old.map((x) => [x.item.id, x.readAt]));
   const rows = [
@@ -441,6 +445,7 @@ export async function readActivity(
         )
       : []),
     ...(outcomes.status === "fulfilled" ? outcomes.value : []),
+    ...(reminders.status === "fulfilled" ? reminders.value.items : []),
   ];
   rows.sort(
     (a, b) =>
@@ -469,7 +474,8 @@ export async function readActivity(
     partial:
       review.status === "rejected" ||
       review.value.partial ||
-      outcomes.status === "rejected",
+      outcomes.status === "rejected" ||
+      reminders.status === "rejected" || reminders.value.partial,
   };
 }
 

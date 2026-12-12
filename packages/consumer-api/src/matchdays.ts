@@ -14,6 +14,7 @@ import {
 } from "@vertigo/consumer-contracts";
 import type { Database, Tx } from "./db";
 import { rate, socialAccess } from "./social";
+import { recordMatchdayScheduleChange } from "./matchday-participation";
 import type { FootballData } from "./resolution/football-data";
 import type { ChainPool, SolanaChain } from "./markets/solana/chain";
 
@@ -308,7 +309,7 @@ export function mountMatchdays(
     const result = await db.transaction(async (tx) => {
       const a = await member(tx, c, id, true);
       await rate(tx, a, "matchday-edit", 40);
-      await verifyDay(tx, id, roomId);
+      const prior = await verifyDay(tx, id, roomId);
       await validateLinks(tx, id, input);
       const updated = await tx.query(
         "UPDATE consumer.matchdays SET sport=$1,starts_at=$2,score_provider=$3,score_ref=$4,version=version+1 WHERE room_id=$5 AND version=$6 RETURNING room_id",
@@ -327,6 +328,7 @@ export function mountMatchdays(
         "UPDATE consumer.rooms SET name=$1,description=$2,version=version+1 WHERE id=$3",
         [input.name, input.description, roomId],
       );
+      await recordMatchdayScheduleChange(tx, roomId, prior.starts_at, input.startsAt);
       await updateLinks(tx, roomId, input.parlayIds);
       return { roomId };
     });

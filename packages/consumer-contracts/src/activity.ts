@@ -4,9 +4,11 @@ export type ActivityKind =
   | "funding"
   | "result"
   | "payout"
+  | "reminder"
   | "update";
 export type ActivityTarget =
   | { kind: "group"; groupId: string }
+  | { kind: "matchday"; groupId: string; roomId: string }
   | { kind: "slip"; groupId: string; draftId: string }
   | { kind: "pool" | "parlay"; address: string }
   | { kind: "receipt"; signature: string; network: "devnet" | "localnet" }

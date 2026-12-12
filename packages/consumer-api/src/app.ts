@@ -44,6 +44,7 @@ import {care,type CareOptions} from "./care";
 import { accountDetails, updateAccount, accountEditInput, referralInput, claimReferral, trackAccountSession, revokeOtherSessions } from "./account";
 import { mountChat } from "./chat";
 import { mountActivity, type ActivityChain } from "./activity";
+import { mountMatchdayParticipation } from "./matchday-participation";
 import { mountMatchdays, type StandingsChain } from "./matchdays";
 import { mountCommunity, type CommunityChain } from "./community";
 import { footballData } from "./resolution/football-data";
@@ -665,6 +666,7 @@ export function createConsumerApi(options: ApiOptions) {
   );
   if (options.db) mountCommunity(app, options.db, options.communityChain);
   if (options.db) mountChat(app, options.db);
+  if (options.db) mountMatchdayParticipation(app, options.db, options.activityChain);
   if (options.db) mountActivity(app, options.db, options.activityChain);
   if (options.db) mountMatchdays(
     app,

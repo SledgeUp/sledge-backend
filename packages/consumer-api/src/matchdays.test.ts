@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { createConsumerApi } from "./app";
 import { migrate, migrationManifest } from "./migrations";
 import type { Database, Tx } from "./db";
-import type { GroupSeasonStandings, Matchday, MatchdayCalls } from "@vertigo/consumer-contracts";
+import type { ChainPool } from "./markets/solana/chain";
+import type { ActivityFeed, GroupSeasonStandings, Matchday, MatchdayCalls, MatchdayParticipation } from "@vertigo/consumer-contracts";
 const pg = new PGlite();
 const adapter = (p: Pick<PGlite, "query" | "exec">): Tx => ({
   async query<T extends Record<string, unknown>>(
@@ -23,6 +24,7 @@ const db: Database = {
   transaction: (fn) => pg.transaction((p) => fn(adapter(p))),
 };
 const states = new Map<string, { status: "final" | "disputed" | "proposed"; outcome: "yes" | "no" | "void" }>();
+const reminderPools = new Map<string, ChainPool>();
 let chainFailure = false;
 const reads: string[][] = [];
 const origin = "http://127.0.0.1:3200";
@@ -43,6 +45,11 @@ const call = async (
         if (chainFailure) throw new Error("Fixture RPC unavailable");
         return addresses.map((address) => states.get(address) ?? null);
       },
+    },
+    activityChain: {
+      cluster: "devnet", programId: "prog",
+      readPools: async (addresses) => addresses.map((address) => reminderPools.get(address) ?? null),
+      readContests: async () => [], readEntryAccounts: async () => [],
     },
     authenticate: async () => (who ? { subject: who, sessionId: who } : null),
   });
@@ -307,5 +314,78 @@ describe("Group season standings", () => {
     } finally {
       chainFailure = false;
     }
+  });
+});
+
+describe("Matchday RSVPs and reminders", () => {
+  it("scopes participation to members and follows reschedules and live pool deadlines in Activity", async () => {
+    const host="rsvp-host", friend="rsvp-friend", stranger="rsvp-stranger";
+    const g=await ok(host,"/groups","POST",{name:"Derby friends",visibility:"private"});
+    const foreign=await ok(host,"/groups","POST",{name:"Other friends",visibility:"private"});
+    const invite=await ok(host,`/groups/${g.id}/invites`,"POST",{hours:24,maxUses:1});
+    await ok(friend,`/invites/${invite.token}/accept`,"POST");
+    const owner=(await ok(host,"/me")).id, member=(await ok(friend,"/me")).id;
+    const soon=new Date(Date.now()+20*60_000).toISOString(),later=new Date(Date.now()+3*3600_000).toISOString();
+    const input={name:"Derby night",description:"Watch with friends",sport:"football",startsAt:soon,score:null,parlayIds:[]};
+    const root=`/groups/${g.id}/matchdays`;
+    const {roomId}=await ok(host,root,"POST",input);
+    const day=root+"/"+roomId, path=day+"/participation";
+    const reminders=async(who:string)=>(await ok<ActivityFeed>(who,"/activity")).items.filter(i=>i.kind==="reminder");
+    expect((await call(null,path)).status).toBe(401);
+    expect((await call(stranger,path)).status).toBe(404);
+    expect((await call(host,`/groups/${foreign.id}/matchdays/${roomId}/participation`)).status).toBe(404);
+    await ok(host,path,"PATCH",{rsvp:"maybe"});
+    await ok(friend,path,"PATCH",{rsvp:"going"});
+    const prefs=await ok<MatchdayParticipation>(friend,path,"PATCH",{leadMinutes:30});
+    expect(prefs).toMatchObject({rsvp:"going",leadMinutes:30,remindersEnabled:true});
+    expect(prefs.attendees.map(x=>x.rsvp).sort()).toEqual(["going","maybe"]);
+    expect((await ok<MatchdayParticipation>(host,path)).leadMinutes).toBeNull();
+    expect((await call(friend,path,"PATCH",{leadMinutes:5})).status).toBe(400);
+    expect((await reminders(host))).toEqual([]);
+    const [initial]=await reminders(friend);
+    expect(initial).toMatchObject({title:"Derby night starts soon",target:{kind:"matchday",groupId:g.id,roomId}});
+    await ok(friend,"/activity/read","POST",{ids:[initial!.id]});
+    expect((await reminders(friend))[0]?.readAt).toBeTruthy();
+
+    // The group lock protects the schedule and notification changes in the same save.
+    await ok(host,day,"PATCH",{...input,startsAt:later,version:1});
+    const moved=await reminders(friend);
+    expect(moved).toHaveLength(1);
+    expect(moved[0]).toMatchObject({title:"Derby night was rescheduled",target:{kind:"matchday",groupId:g.id,roomId}});
+    expect(moved[0]?.detail).toContain(new Date(later).toUTCString());
+    expect((await reminders(host))[0]?.title).toBe("Derby night was rescheduled");
+    await ok(host,day,"PATCH",{...input,startsAt:later,version:2,description:"Edited description"});
+    expect((await reminders(friend))[0]?.id).toBe(moved[0]?.id);
+    const nextSoon=new Date(Date.now()+24*60_000).toISOString();
+    await ok(host,day,"PATCH",{...input,startsAt:nextSoon,version:3});
+    const recalculated=(await reminders(friend)).find(row=>row.title==="Derby night starts soon");
+    expect(recalculated?.id).not.toBe(initial?.id);
+    expect(recalculated?.readAt).toBeNull();
+
+    const poolId=randomUUID();
+    const close=new Date(Date.now()+22*60_000);
+    await db.query(`INSERT INTO consumer.market_pools(id,group_id,room_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,question,criteria,source,category,kind,close_at,confirmed_at)
+      VALUES($1,$2,$3,$4,'solana','devnet','prog',$1::uuid::text,1,'wallet','Who wins?','Official result','Official source','Football','standard',$5,now())`,
+      [poolId,g.id,roomId,owner,close]);
+    reminderPools.set(poolId,{status:"open",closeAt:Math.floor(+close/1000)} as ChainPool);
+    const poolPath=path+"/pools/"+poolId;
+    expect((await call(friend,path+"/pools/"+randomUUID(),"PATCH",{leadMinutes:30})).status).toBe(404);
+    await ok(friend,poolPath,"PATCH",{leadMinutes:15});
+    expect((await reminders(friend)).some(row=>row.target?.kind==="pool")).toBe(false);
+    await ok(friend,poolPath,"PATCH",{leadMinutes:30});
+    expect((await reminders(friend)).find(row=>row.target?.kind==="pool")).toMatchObject({
+      title:"Entries close soon",detail:"Who wins?",needsAction:true,target:{kind:"pool",address:poolId},
+    });
+    reminderPools.set(poolId,{status:"final",closeAt:Math.floor(+close/1000)} as ChainPool);
+    expect((await reminders(friend)).some(row=>row.target?.kind==="pool")).toBe(false);
+    expect((await call(friend,poolPath,"PATCH",{leadMinutes:60})).status).toBe(409);
+    await ok(friend,poolPath,"PATCH",{leadMinutes:null});
+    await db.query(`INSERT INTO consumer.account_settings(user_id,match_reminders,referral_code) VALUES($1,false,$2)
+      ON CONFLICT(user_id) DO UPDATE SET match_reminders=false`,[member,"a".repeat(24)]);
+    expect((await ok<MatchdayParticipation>(friend,path)).remindersEnabled).toBe(false);
+    expect(await reminders(friend)).toEqual([]);
+    await ok(host,`/groups/${g.id}/members/${member}/remove`,"POST",{});
+    expect((await call(friend,path)).status).toBe(404);
+    expect((await ok<MatchdayParticipation>(host,path)).attendees.map(x=>x.userId)).toEqual([owner]);
   });
 });

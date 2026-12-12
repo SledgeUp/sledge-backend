@@ -219,3 +219,4 @@ export * from "./matchdays";
 
 export * from "./activity";
 export * from "./community";
+export * from "./matchday-participation";

@@ -1,3 +1,4 @@
+import { matchdayParticipationMigration } from "./db/matchday-participation-migrations";
 import { matchdayTemplateMigration } from "./db/matchday-template-migrations";
 import { activityMigration } from "./db/activity-migrations";
 import { matchdayMigration } from "./db/matchday-migrations";
@@ -27,6 +28,7 @@ export const migrationManifest: readonly { id: string; sql: string }[] = [
   matchdayMigration,
   activityMigration,
   matchdayTemplateMigration,
+  matchdayParticipationMigration,
 ];
 export async function migrate(db: Database) {
   await db.transaction(async (tx) => {
