@@ -295,16 +295,12 @@ describe("Actionable Activity", () => {
       detail: "Final result: NO.",
       target: { kind: "pool", address },
     });
-    // Fixture for the independently deployed operations ledger. Verify the real schema in the combined run.
-    await pg.exec(`CREATE TABLE consumer.settlement_records(
-      id uuid PRIMARY KEY, resource_kind text,resource_id uuid,network text,user_id uuid,recipient text,kind text,
-      status text,paid numeric,expected numeric,signature text,paid_at timestamptz,created_at timestamptz DEFAULT now());
-      INSERT INTO consumer.migrations(id,checksum) VALUES('ops_0001_chain_transactions','activity-fixture');`);
+    // The real operations ledger (ops_0001_chain_transactions), as the keeper writes it.
     const payout = randomUUID();
     await db.query(
-      `INSERT INTO consumer.settlement_records(id,resource_kind,resource_id,network,user_id,recipient,kind,status,expected)
-      VALUES($1,'pool',$2,'devnet',$3,'friend-wallet','payout','due',10000000)`,
-      [payout, poolId, f],
+      `INSERT INTO consumer.settlement_records(id,resource_kind,resource_id,network,deployment,mint,market,rules,position,side,user_id,recipient,kind,status,expected)
+      VALUES($1,'pool',$2,'devnet','program','mint',$4,'pool:v1','position-yes','yes',$3,'friend-wallet','payout','due',10000000)`,
+      [payout, poolId, f, address],
     );
     expect(item((await feed(friend)).items, "payout")).toMatchObject({
       id: `payout:${payout}:pending`,
