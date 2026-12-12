@@ -22,4 +22,4 @@
 2. Deploy the backend with the new migration, then deploy the frontend from its matching branch.
 3. During the combined hosted QA, use two wallets in a private group. Finalize a pool, export the recap, run it back and confirm the replacement markets link to the new room. Schedule two rounds into a competition, verify the standings, and have a member suggest pools that the host publishes. Complete the resulting Shared Slip with both wallets and verify the pilot counters using opted-in pilot accounts.
 
-Local tests use an isolated database and browser chain fixtures. Hosted QA is deferred.
+Local tests use an isolated database and browser chain fixtures. The [combined hosted two-wallet release test](COMBINED_TWO_WALLET_QA.md) is deferred until Operations PR #10 goes live.

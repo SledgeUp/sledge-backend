@@ -1,5 +1,7 @@
 # Engineer B (founder) — consumer app, identity, communities and collaboration
 
+For the current production and pilot assignment, see the [13 December Engineer B handoff](handoffs/ENGINEER_B.md). The original MVP plan follows.
+
 **Active brief: 22 November 2026.** Start from pulled `main` at `2536c89` or latest reconciled checkpoint. Read [product plan](../VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md), [team checkpoints](TEAM_BUILD_PLAN.md), [shared contract](SHARED_CONTRACT.md), [decision log](DECISION_LOG.md) and [A's brief](ENGINEER_A.md). You own the app and social/platform backend, World/ENS consumer isolation, and coordinated shared interfaces/deployment.
 
 ## Your outcome

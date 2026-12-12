@@ -1,5 +1,7 @@
 # Engineer A — consumer economics, market data, execution and settlement
 
+For the current production and pilot assignment, see the [13 December Engineer A handoff](handoffs/ENGINEER_A.md). The original MVP plan follows.
+
 **Active brief: 22 November 2026.** Start from pulled `main` at `2536c89` or the agreed reconciled checkpoint commit. Read [product plan](../VERTIGO_CONSUMER_PRODUCT_BUILD_PLAN.md), [team checkpoints](TEAM_BUILD_PLAN.md), [shared contract](SHARED_CONTRACT.md) and [decision log](DECISION_LOG.md). You own the new economic/domain backend and removal of 1inch/Aqua/SwapVM and Uniswap v4/Permit2 from the new consumer path.
 
 ## Your outcome
