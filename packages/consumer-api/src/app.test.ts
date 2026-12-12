@@ -1931,6 +1931,8 @@ it("shows optional social profile only to current group members",async()=>{
 describe("Collaborative parlay on-chain workspace", () => {
   it("reuses private drafts, requires the current unanimous approval, and follows unequal shares through payment", async () => {
     const { solanaParlays } = await import("./markets/parlays");
+    const { solanaOperations } = await import("./markets/operations");
+    const { base58 } = await import("./markets/util");
     const { solanaChain } = await import("./markets/solana/chain");
     const { parlayLegsHash } = await import("@vertigo/consumer-contracts");
     const { Keypair, SystemProgram, Transaction } = await import("@solana/web3.js");
@@ -1968,10 +1970,15 @@ describe("Collaborative parlay on-chain workspace", () => {
       },
       fundEntry:async(_contest,_entry,member)=>SystemProgram.transfer({fromPubkey:relayer.publicKey,toPubkey:member,lamports:1}),
       sponsored:async ixs=>{const t=new Transaction({feePayer:relayer.publicKey,recentBlockhash:Keypair.generate().publicKey.toBase58()}).add(...ixs); t.partialSign(relayer); return t.serialize().toString("base64");},
+      prepare:async ixs=>{const t=new Transaction({feePayer:relayer.publicKey,recentBlockhash:Keypair.generate().publicKey.toBase58()}).add(...ixs); t.partialSign(relayer); return {transaction:t.serialize({requireAllSignatures:false}).toString("base64"),signature:base58(t.signature!),lastValidBlockHeight:1_000_000};},
+      // Nothing has landed yet: every prepared transaction is still waiting for its wallet.
+      finalizedBlockHeight:async()=>100,
+      signatureStatuses:async sigs=>sigs.map(()=>null),
       verifyTx:async()=>true,
     };
+    const ops=solanaOperations({chain,network:"devnet"});
     const invoke=async (subject:string,path=route,body?:unknown)=>{
-      const app=createConsumerApi({db,origin,authenticate:async()=>({subject,sessionId:"session"}),mountEconomics:(server,db)=>solanaParlays({chain,network:"devnet",appOrigin:origin}).mount(server,db)});
+      const app=createConsumerApi({db,origin,authenticate:async()=>({subject,sessionId:"session"}),mountEconomics:(server,db)=>{ops.mount(server,db);solanaParlays({chain,network:"devnet",appOrigin:origin,ops}).mount(server,db);}});
       const response=await app.request("/api/v1"+path,{method:body===undefined?"GET":"POST",headers:{origin,"content-type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});
       return {status:response.status,...await response.json()};
     };
@@ -2012,8 +2019,22 @@ describe("Collaborative parlay on-chain workspace", () => {
     expect((await invoke(F)).data).toMatchObject({ticketConflict:true,ticket:null});
     entry.picks=3;
     expect((await invoke(F)).data.ticket.owners.map((o:{funded:boolean})=>o.funded)).toEqual([true,false]);
+    expect(launch.data).toMatchObject({action:"parlay.ticket",entry:entryAddress});
+    expect(launch.data.operationId).toMatch(/^[0-9a-f-]{36}$/);
     const fund=await invoke(F,`/parlays/${parlayId}/tickets/${entryAddress}/fund`,{wallet:wallet(friendWallet)});
     expect(fund.status,JSON.stringify(fund)).toBe(200);
+    expect(fund.data).toMatchObject({action:"parlay.fund",entry:entryAddress});
+    // The share is still waiting for the wallet: a second prepare points at it instead of paying twice.
+    const again=await invoke(F,`/parlays/${parlayId}/tickets/${entryAddress}/fund`,{wallet:wallet(friendWallet)});
+    expect(again.status).toBe(409);
+    expect(again.error).toMatchObject({code:"CONFLICT",reason:"PREVIOUS_PENDING"});
+    expect(again.error.details.pending).toMatchObject({operationId:fund.data.operationId,status:"prepared",nextAction:"wait",amount:"4000000",wallet:friendWallet});
+    expect(again.error.details.pending.transaction).toBe(fund.data.transaction);
+    // Only the owner sees an operation; the open list restores it after a refresh.
+    expect((await invoke(H,`/transactions/${fund.data.operationId}`)).status).toBe(404);
+    const open=await invoke(F,"/transactions?open=1");
+    expect(open.data.map((t:{operationId:string})=>t.operationId)).toEqual([fund.data.operationId]);
+    expect((await invoke(F,`/transactions/${fund.data.signature}`)).data.operationId).toBe(fund.data.operationId);
     entry={...entry,fundedMask:3,claimedMask:3,locked:true,scored:true,score:2};
     state={...state,status:"final",resultsYes:3,resultsVoid:0,entryPot:"20000000",lockedEntries:2,scoredEntries:2,maxScore:2,winners:1,paidOut:"20000000"};
     const final=(await invoke(F)).data;

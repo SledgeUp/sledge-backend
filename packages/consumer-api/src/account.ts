@@ -3,13 +3,15 @@ import { ConsumerError, type Principal } from "@vertigo/consumer-contracts";
 import { z } from "zod";
 import { Transaction } from "@solana/web3.js";
 import type { Database, Tx } from "./db";
+import { opsReady } from "./db/ops-migrations";
 
 export const accountMigration = "account_0001_settings";
 const fail = (
   code: ConstructorParameters<typeof ConsumerError>[0],
   message: string,
+  extra?: ConstructorParameters<typeof ConsumerError>[2],
 ): never => {
-  throw new ConsumerError(code, message);
+  throw new ConsumerError(code, message, extra);
 };
 export async function accountReady(db: Tx) {
   return !!(
@@ -108,16 +110,30 @@ async function readSettings(db: Tx, actor: Principal) {
   return row;
 }
 
+/**
+ * Spend counted against the 24-hour limit. Each payment counts once, at the amount the server
+ * prepared: tracked operations (minus those that ended failed or expired, where nothing moved),
+ * then authorizations from before tracking, then verified receipts with neither. A receipt never
+ * adds to an amount already counted, so an extra receipt can't inflate usage.
+ */
 async function authorizedAmount(db: Tx, userId: string) {
+  const tracked = await opsReady(db);
+  const untracked = (alias: string) =>
+    tracked ? `AND NOT EXISTS(SELECT 1 FROM consumer.chain_transactions o WHERE o.signature=${alias}.signature)` : "";
   const row = (
     await db.query<{ amount: string }>(
       `
     SELECT COALESCE(sum(amount),0)::text AS amount FROM (
-      SELECT amount FROM consumer.market_receipts WHERE user_id=$1 AND kind='stake' AND created_at>now()-interval '24 hours'
-      UNION ALL SELECT amount FROM consumer.market_parlay_receipts WHERE user_id=$1 AND kind IN ('ticket','fund') AND created_at>now()-interval '24 hours'
-      UNION ALL SELECT a.amount FROM consumer.account_funding_authorizations a WHERE a.user_id=$1 AND a.created_at>now()-interval '24 hours'
-        AND NOT EXISTS(SELECT 1 FROM consumer.market_receipts r WHERE r.signature=a.signature)
-        AND NOT EXISTS(SELECT 1 FROM consumer.market_parlay_receipts r WHERE r.signature=a.signature)
+      ${tracked ? `SELECT o.amount FROM consumer.chain_transactions o WHERE o.user_id=$1
+        AND o.action IN ('pool.stake','parlay.ticket','parlay.fund') AND o.amount IS NOT NULL
+        AND o.prepared_at>now()-interval '24 hours' AND o.status NOT IN ('failed','expired')
+      UNION ALL` : ""}
+      SELECT a.amount FROM consumer.account_funding_authorizations a WHERE a.user_id=$1 AND a.created_at>now()-interval '24 hours'
+        ${untracked("a")}
+      UNION ALL SELECT r.amount FROM consumer.market_receipts r WHERE r.user_id=$1 AND r.kind='stake' AND r.created_at>now()-interval '24 hours'
+        AND NOT EXISTS(SELECT 1 FROM consumer.account_funding_authorizations a WHERE a.signature=r.signature) ${untracked("r")}
+      UNION ALL SELECT r.amount FROM consumer.market_parlay_receipts r WHERE r.user_id=$1 AND r.kind IN ('ticket','fund') AND r.created_at>now()-interval '24 hours'
+        AND NOT EXISTS(SELECT 1 FROM consumer.account_funding_authorizations a WHERE a.signature=r.signature) ${untracked("r")}
     ) entries`,
       [userId],
     )
@@ -345,37 +361,49 @@ export async function reserveFunding(
     Buffer.from(transaction, "base64"),
   ).signature;
   if (!signature) throw new Error("Missing relayer signature");
-  await db.transaction(async (tx) => {
-    await ensureSettings(tx, actor.userId);
-    const settings = (
-      await tx.query<{ limit: string | null; cooling: Date | null }>(
-        "SELECT daily_limit::text AS limit,cooling_until AS cooling FROM consumer.account_settings WHERE user_id=$1 FOR UPDATE",
-        [actor.userId],
+  await db.transaction((tx) => reserveFundingIn(tx, actor, amount, signature58(signature)));
+}
+
+/**
+ * reserveFunding inside a caller's transaction, keyed by the base58 relayer signature. The
+ * operations module calls it in the same transaction that records the operation, so a refused
+ * limit never leaves a waiting operation behind.
+ */
+export async function reserveFundingIn(
+  tx: Tx,
+  actor: Principal,
+  amount: bigint,
+  signature: string,
+) {
+  if (!(await accountReady(tx))) return;
+  await ensureSettings(tx, actor.userId);
+  const settings = (
+    await tx.query<{ limit: string | null; cooling: Date | null }>(
+      "SELECT daily_limit::text AS limit,cooling_until AS cooling FROM consumer.account_settings WHERE user_id=$1 FOR UPDATE",
+      [actor.userId],
+    )
+  ).rows[0]!;
+  if (settings.cooling && new Date(settings.cooling).getTime() > Date.now())
+    fail("FORBIDDEN", "Your cooling-off period is active.", { reason: "COOLING_OFF" });
+  if (
+    (
+      await tx.query(
+        "SELECT 1 FROM consumer.account_funding_authorizations WHERE signature=$1 AND user_id=$2",
+        [signature, actor.userId],
       )
-    ).rows[0]!;
-    if (settings.cooling && new Date(settings.cooling).getTime() > Date.now())
-      fail("FORBIDDEN", "Your cooling-off period is active.");
-    const key = signature58(signature);
-    if (
-      (
-        await tx.query(
-          "SELECT 1 FROM consumer.account_funding_authorizations WHERE signature=$1 AND user_id=$2",
-          [key, actor.userId],
-        )
-      ).rows.length
-    )
-      return;
-    if (
-      settings.limit !== null &&
-      (await authorizedAmount(tx, actor.userId)) + amount >
-        BigInt(settings.limit)
-    )
-      fail("FORBIDDEN", "This exceeds your 24-hour spending limit.");
-    await tx.query(
-      "INSERT INTO consumer.account_funding_authorizations(signature,user_id,amount) VALUES($1,$2,$3)",
-      [key, actor.userId, amount.toString()],
-    );
-  });
+    ).rows.length
+  )
+    return;
+  if (
+    settings.limit !== null &&
+    (await authorizedAmount(tx, actor.userId)) + amount >
+      BigInt(settings.limit)
+  )
+    fail("FORBIDDEN", "This exceeds your 24-hour spending limit.", { reason: "LIMIT_EXCEEDED" });
+  await tx.query(
+    "INSERT INTO consumer.account_funding_authorizations(signature,user_id,amount) VALUES($1,$2,$3)",
+    [signature, actor.userId, amount.toString()],
+  );
 }
 
 /** Reject obvious denials before allocating a faucet grant; reserveFunding repeats under the row lock. */
@@ -390,13 +418,13 @@ export async function checkFundingAllowed(
     settings.coolingUntil &&
     new Date(settings.coolingUntil).getTime() > Date.now()
   )
-    fail("FORBIDDEN", "Your cooling-off period is active.");
+    fail("FORBIDDEN", "Your cooling-off period is active.", { reason: "COOLING_OFF" });
   if (
     settings.dailyLimit !== null &&
     (await authorizedAmount(db, actor.userId)) + amount >
       BigInt(settings.dailyLimit)
   )
-    fail("FORBIDDEN", "This exceeds your 24-hour spending limit.");
+    fail("FORBIDDEN", "This exceeds your 24-hour spending limit.", { reason: "LIMIT_EXCEEDED" });
 }
 /** A Blink POST has only a public wallet address, not a verified account session.
  * Never let a third party consume another account's budget by preparing a transaction.

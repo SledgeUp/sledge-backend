@@ -65,7 +65,7 @@ export function matchesEntry(
 }
 export async function readWorkspace(tx: Tx, actor: Principal, id: string) {
   if (!(await sharedParlayReady(tx)))
-    fail("UNAVAILABLE", "Shared parlays are being enabled. Try again shortly.");
+    fail("UNAVAILABLE", "Shared parlays are being enabled. Try again shortly.", { reason: "SHARED_PARLAYS_DISABLED" });
   const draft = await socialAccess.readDraft(tx, actor, id);
   const workspace =
     (

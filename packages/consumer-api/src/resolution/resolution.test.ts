@@ -151,6 +151,7 @@ const chainPool = (over: Partial<ChainPool>): ChainPool => ({
   outcome: "pending",
   settlement: "pending",
   feesCollected: false,
+  fee: "0",
   paidOut: "0",
   swept: false,
   createdAt: 0,

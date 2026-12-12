@@ -2,10 +2,30 @@
 import { ConsumerError } from "@vertigo/consumer-contracts";
 import type { Tx } from "../db";
 
-export const fail = (code: ConstructorParameters<typeof ConsumerError>[0], message: string): never => {
-  throw new ConsumerError(code, message);
+export const fail = (
+  code: ConstructorParameters<typeof ConsumerError>[0],
+  message: string,
+  extra?: ConstructorParameters<typeof ConsumerError>[2],
+): never => {
+  throw new ConsumerError(code, message, extra);
 };
 export const iso = (unix: number) => new Date(unix * 1000).toISOString();
+
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+/** Base58 for transaction signatures (64 bytes); public keys use PublicKey#toBase58. */
+export function base58(bytes: Uint8Array): string {
+  let value = BigInt("0x" + (Buffer.from(bytes).toString("hex") || "0"));
+  let out = "";
+  while (value > 0n) {
+    out = B58[Number(value % 58n)] + out;
+    value /= 58n;
+  }
+  for (const byte of bytes) {
+    if (byte) break;
+    out = "1" + out;
+  }
+  return out;
+}
 export const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
 export const groupBytes = (uuid: string) => Uint8Array.from(Buffer.from(uuid.replace(/-/g, ""), "hex"));
 export const newNonce = () => (BigInt(Date.now()) << 12n) | BigInt(Math.floor(Math.random() * 4096));
