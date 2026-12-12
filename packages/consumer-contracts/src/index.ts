@@ -216,3 +216,5 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export * from "./shared-parlays";
 
 export * from "./matchdays";
+
+export * from "./activity";

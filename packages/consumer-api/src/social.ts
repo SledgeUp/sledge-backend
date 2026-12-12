@@ -110,7 +110,7 @@ async function activeMember(tx: Tx, groupId: string, userId: string) {
   if (!row) fail("NOT_FOUND", "Member not found.");
   return row.role;
 }
-async function join(tx: Tx, groupId: string, userId: string) {
+export async function join(tx: Tx, groupId: string, userId: string) {
   await tx.query(
     `INSERT INTO consumer.memberships(group_id,user_id,role) VALUES($1,$2,'member')
     ON CONFLICT(group_id,user_id) DO UPDATE SET active=true,role='member' WHERE NOT consumer.memberships.active`,

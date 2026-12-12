@@ -43,6 +43,7 @@ import { parlayPractice } from "./parlay";
 import {care,type CareOptions} from "./care";
 import { accountDetails, updateAccount, accountEditInput, referralInput, claimReferral, trackAccountSession, revokeOtherSessions } from "./account";
 import { mountChat } from "./chat";
+import { mountActivity, type ActivityChain } from "./activity";
 import { mountMatchdays } from "./matchdays";
 import { footballData } from "./resolution/football-data";
 
@@ -73,6 +74,7 @@ export type ApiOptions = {
   mountEconomics?: (app: Hono<Env>, db: Database) => void;
   care?:CareOptions;
   matchdayFootballToken?: string;
+  activityChain?: ActivityChain;
 };
 export function createConsumerApi(options: ApiOptions) {
   const app = new Hono<Env>().basePath("/api/v1");
@@ -658,6 +660,7 @@ export function createConsumerApi(options: ApiOptions) {
     }),
   );
   if (options.db) mountChat(app, options.db);
+  if (options.db) mountActivity(app, options.db, options.activityChain);
   if (options.db) mountMatchdays(app, options.db, footballData({ token: options.matchdayFootballToken }));
   if (options.db) options.mountEconomics?.(app, options.db);
   return app;
