@@ -40,8 +40,15 @@ const programLog = (data: Buffer) => {
   const id = real.program.programId.toBase58();
   return [`Program ${id} invoke [1]`, `Program data: ${data.toString("base64")}`, `Program ${id} success`];
 };
+const chainPools = new Map<string, ChainPool>();
+const history = new Map<string, string[]>();
 const chain = {
   ...real,
+  readPools: async (a: string[]) => a.map((x) => chainPools.get(x) ?? null),
+  readPosition: async () => null,
+  signaturesFor: async (address: string) => history.get(address) ?? [],
+  readContests: async (a: string[]) => a.map(() => null),
+  readEntryAccounts: async (a: string[]) => a.map(() => null),
   async getTransaction(sig: string) {
     const l = logs.get(sig);
     if (!l) return null;
@@ -102,6 +109,40 @@ beforeAll(async () => {
 });
 
 describe("payout ledger", () => {
+  it("records payouts another keeper sent, from the market's receipts and the position's history", async () => {
+    const pid = randomUUID();
+    const market = Keypair.generate().publicKey;
+    const winner = Keypair.generate().publicKey;
+    const loser = Keypair.generate().publicKey;
+    await db.query(
+      `INSERT INTO consumer.market_pools(id,group_id,creator_id,chain,cluster,program_id,address,nonce,creator_wallet,question,criteria,source,category,kind,close_at,confirmed_at)
+       VALUES($1,$2,$3,'solana','devnet',$4,$5,1,'w','Toss winner bats first?','c','s','Cricket','standard',now()-interval '10 minutes',now())`,
+      [pid, randomUUID(), ownerUser, real.programId, market.toBase58()],
+    );
+    for (const [w, side, amount] of [[winner, "yes", 6_000_000], [loser, "no", 4_000_000]] as const)
+      await db.query("INSERT INTO consumer.market_receipts(id,pool_id,user_id,wallet,kind,side,amount,signature) VALUES($1,$2,$3,$4,'stake',$5,$6,$7)", [
+        randomUUID(), pid, w === winner ? ownerUser : otherUser, w.toBase58(), side, amount, randomUUID(),
+      ]);
+    chainPools.set(market.toBase58(), { status: "final", settlement: "settled", outcome: "yes", yesTotal: "6000000", noTotal: "4000000", fee: "0" } as ChainPool);
+    // Someone else's keeper already claimed the winning position.
+    const position = real.pda.position(market, winner, 0).toBase58();
+    history.set(position, ["external-claim"]);
+    logs.set("external-claim", programLog(Buffer.concat([event("Claimed"), market.toBuffer(), winner.toBuffer(), Buffer.from([0]), u64(6_000_000n), u64(10_000_000n)])));
+    expect(await ledger.reconcile(db)).toEqual({ recorded: 2, settled: 1 });
+    const rows = (await db.query<{ recipient: string; position: string; expected: string; paid: string; status: string; signature: string | null }>(
+      "SELECT recipient, position, expected::text, paid::text, status, signature FROM consumer.settlement_records WHERE resource_id=$1 ORDER BY expected DESC", [pid],
+    )).rows;
+    expect(rows).toEqual([
+      { recipient: winner.toBase58(), position, expected: "10000000", paid: "10000000", status: "paid", signature: "external-claim" },
+      { recipient: loser.toBase58(), position: real.pda.position(market, loser, 1).toBase58(), expected: "0", paid: "0", status: "paid", signature: null },
+    ]);
+    // Nothing left to reconcile, and the loser's zero record stays out of people's payouts.
+    expect(await ledger.reconcile(db)).toEqual({ recorded: 0, settled: 0 });
+    expect((await routes(otherUser)(`/pools/${pid}/payouts`))).toEqual([]);
+    await db.query("DELETE FROM consumer.settlement_records WHERE resource_id=$1", [pid]);
+    await db.query("DELETE FROM consumer.market_receipts WHERE pool_id=$1", [pid]);
+  });
+
   it("computes what the program pays a pool position", () => {
     const p = { settlement: "settled", outcome: "yes", yesTotal: "6000000", noTotal: "4000000", fee: "0" } as ChainPool;
     expect(poolEntitlement(p, { address: "a", owner: "o", side: "yes", stake: "3000000", rentPayer: "r" })).toEqual({ kind: "payout", expected: 5_000_000n });
