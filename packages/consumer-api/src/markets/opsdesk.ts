@@ -62,11 +62,11 @@ const when = (d: Date) =>
   d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC", hour12: false }).replace(",", "") + " UTC";
 
 type PoolRow = {
-  id: string; group_id: string; group_name: string; title: string; address: string; stream_id: string | null;
+  id: string; group_id: string; group_name: string; title: string; address: string; program_id: string; stream_id: string | null;
   auto_status: "waiting" | "proposed" | "failed" | null; objections: number; last_objection: Date | null;
 };
 type ParlayRow = {
-  id: string; group_id: string; group_name: string; title: string; address: string; legs_hash: string;
+  id: string; group_id: string; group_name: string; title: string; address: string; program_id: string; legs_hash: string;
   legs_missing: number; objections: number; last_objection: Date | null;
 };
 type Totals = { due: number; paid: number; amountDue: string; amountPaid: string; rpcTrouble: boolean; oldestUnpaid: Date | null };
@@ -141,7 +141,7 @@ export function solanaOpsDesk(deps: {
   }
 
   type Market = {
-    kind: "pool" | "parlay"; id: string; groupId: string; title: string; address: string; rules: string;
+    kind: "pool" | "parlay"; id: string; groupId: string; title: string; address: string; deployment: string; rules: string;
     status: ChainPool["status"]; closeAt: number; resolveBy: number; proposedAt: number; objectionSecs: number;
     finalizedAt: number; swept: boolean; paidOut: string; resolver: string; proposed: HostQueueItem["proposed"];
     objections: number; lastObjection: Date | null; auto: PoolRow["auto_status"]; legsMissing: number;
@@ -152,7 +152,7 @@ export function solanaOpsDesk(deps: {
     const base = {
       kind: m.kind, id: m.id, groupId: m.groupId, title: m.title,
       reference: {
-        version: 1 as const, chain: "solana" as const, network, deployment: chain.programId, kind: m.kind, market: m.address, ticket: null,
+        version: 1 as const, chain: "solana" as const, network, deployment: m.deployment, kind: m.kind, market: m.address, ticket: null,
         collateral: { token: chain.mint.toBase58(), symbol: "USDC", decimals: 6 }, rules: m.rules,
       },
       resolver: resolverOf(m.resolver, ctx),
@@ -213,11 +213,11 @@ export function solanaOpsDesk(deps: {
     };
   }
 
-  const POOLS = `SELECT p.id, p.group_id, g.name AS group_name, p.question AS title, p.address, p.stream_id, r.status AS auto_status,
+  const POOLS = `SELECT p.id, p.group_id, g.name AS group_name, p.question AS title, p.address, p.program_id, p.stream_id, r.status AS auto_status,
       (SELECT count(*)::int FROM consumer.market_receipts x WHERE x.pool_id=p.id AND x.kind='object') AS objections,
       (SELECT max(x.created_at) FROM consumer.market_receipts x WHERE x.pool_id=p.id AND x.kind='object') AS last_objection
     FROM consumer.market_pools p JOIN consumer.groups g ON g.id=p.group_id LEFT JOIN consumer.market_resolutions r ON r.pool_id=p.id`;
-  const PARLAYS = `SELECT p.id, p.group_id, g.name AS group_name, p.title, p.address, p.legs_hash,
+  const PARLAYS = `SELECT p.id, p.group_id, g.name AS group_name, p.title, p.address, p.program_id, p.legs_hash,
       (SELECT count(*)::int FROM consumer.market_parlay_legs l WHERE l.parlay_id=p.id AND l.outcome IS NULL) AS legs_missing,
       (SELECT count(*)::int FROM consumer.market_parlay_receipts x WHERE x.parlay_id=p.id AND x.kind='object') AS objections,
       (SELECT max(x.created_at) FROM consumer.market_parlay_receipts x WHERE x.parlay_id=p.id AND x.kind='object') AS last_objection
@@ -233,7 +233,7 @@ export function solanaOpsDesk(deps: {
       const p = chainPools[i];
       if (!p) return;
       out.push({
-        kind: "pool", id: r.id, groupId: r.group_id, groupName: r.group_name, title: r.title, address: r.address, rules: "pool:v1",
+        kind: "pool", id: r.id, groupId: r.group_id, groupName: r.group_name, title: r.title, address: r.address, deployment: r.program_id, rules: "pool:v1",
         status: p.status, closeAt: p.closeAt, resolveBy: p.resolveBy, proposedAt: p.proposedAt, objectionSecs: p.objectionSecs,
         finalizedAt: p.finalizedAt, swept: p.swept, paidOut: p.paidOut, resolver: p.resolver,
         proposed: p.proposed === "pending" ? null : p.proposed, objections: r.objections, lastObjection: r.last_objection,
@@ -244,7 +244,7 @@ export function solanaOpsDesk(deps: {
       const c: ChainContest | null | undefined = contests[i];
       if (!c) return;
       out.push({
-        kind: "parlay", id: r.id, groupId: r.group_id, groupName: r.group_name, title: r.title, address: r.address, rules: `parlay:v1:${r.legs_hash}`,
+        kind: "parlay", id: r.id, groupId: r.group_id, groupName: r.group_name, title: r.title, address: r.address, deployment: r.program_id, rules: `parlay:v1:${r.legs_hash}`,
         status: c.status, closeAt: c.closeAt, resolveBy: c.resolveBy, proposedAt: c.proposedAt, objectionSecs: c.objectionSecs,
         finalizedAt: c.finalizedAt, swept: c.swept, paidOut: c.paidOut, resolver: c.resolver, proposed: null,
         objections: r.objections, lastObjection: r.last_objection, auto: null, legsMissing: r.legs_missing, stream: false,

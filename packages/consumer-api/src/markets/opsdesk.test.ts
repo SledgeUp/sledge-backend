@@ -191,6 +191,18 @@ describe("host queue", () => {
     expect(mine).toMatchObject({ resolver: "you", canPropose: true });
   });
 
+  it("keeps the deployment a market was created under in its settlement reference", async () => {
+    const older = Keypair.generate().publicKey.toBase58();
+    await db.query("UPDATE consumer.market_pools SET program_id=$2 WHERE id=$1", [ids["All paid"], older]);
+    try {
+      const items = (await routes(hostUser)<HostQueue>(`/groups/${groupId}/host-queue`)).data.items;
+      expect(items.find((i) => i.title === "All paid")!.reference).toMatchObject({ deployment: older, chain: "solana", network: "devnet", rules: "pool:v1" });
+      expect(items.find((i) => i.title === "In the window")!.reference.deployment).toBe(real.programId);
+    } finally {
+      await db.query("UPDATE consumer.market_pools SET program_id=$2 WHERE id=$1", [ids["All paid"], real.programId]);
+    }
+  });
+
   it("is for owners and hosts only", async () => {
     const r = await routes(member)(`/groups/${groupId}/host-queue`);
     expect(r.status).toBe(403);
