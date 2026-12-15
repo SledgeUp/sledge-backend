@@ -94,7 +94,7 @@ export function solanaMarkets(
     /** Shown in keeper health and alerts. */
     deployment?: OpsDeskOptions["deployment"];
     keeperIntervalSeconds?: number;
-    /** Discord-style webhook for keeper alerts (team channel). */
+    /** Discord or Slack incoming webhook for keeper alerts (team channel). */
     alertWebhookUrl?: string;
   } = {},
 ) {
@@ -894,5 +894,7 @@ export function solanaMarkets(
     mount, keeper, liveTick, resolutionTick, drain, relayerStatus, chain,
     /** Blinks and other entry points outside these routes. */
     assertEntriesOpen: (db: Database) => opsdesk.assertEntriesOpen(db),
+    /** Public keeper freshness for /health (no details). */
+    keeperPulse: (db: Database) => opsdesk.pulse(db),
   };
 }

@@ -3,7 +3,7 @@
 //   the keeper enforces one.
 // - Operators: keeper health from the run log, the settlement queue across groups (stream quick
 //   bets included), settlement retries and per-network entry pauses, each logged with a note.
-// - Alerts: once per keeper state change, to OPS_ALERT_WEBHOOK_URL (Discord-style JSON).
+// - Alerts: once per keeper state change, to OPS_ALERT_WEBHOOK_URL (Discord or Slack webhook).
 import { randomUUID } from "node:crypto";
 import type { Hono } from "hono";
 import { z } from "zod";
@@ -416,11 +416,28 @@ export function solanaOpsDesk(deps: {
       await fetch(options.alertWebhookUrl, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ content: `[Sledge ${env} · ${network}] ${detail}` }),
+        // `content` for Discord, `text` for Slack incoming webhooks; each ignores the other.
+        body: JSON.stringify({ content: `[Sledge ${env} · ${network}] ${detail}`, text: `[Sledge ${env} · ${network}] ${detail}` }),
         signal: AbortSignal.timeout(5_000),
       }).catch((e) => console.warn("Ops alert failed", e instanceof Error ? e.message : e));
     else console.warn(`Ops alert (no webhook configured): ${detail}`);
     return true;
+  }
+
+  /**
+   * Public keeper freshness for /health and the independent heartbeat (.github/workflows/keeper-heartbeat.yml).
+   * The keeper can't report its own outage, so something outside it polls this. Times only; no details.
+   */
+  async function pulse(db: Tx): Promise<{ state: "running" | "stopped"; lastRunAt: string | null; lastSuccessAt: string | null; intervalSeconds: number }> {
+    if (!(await opsReady(db))) return { state: "stopped", lastRunAt: null, lastSuccessAt: null, intervalSeconds: interval };
+    const { last, success } = await runStats(db);
+    const lastRunAt = last?.started_at ?? null;
+    return {
+      state: lastRunAt && Date.now() - lastRunAt.getTime() <= 3 * interval * 1000 ? "running" : "stopped",
+      lastRunAt: lastRunAt?.toISOString() ?? null,
+      lastSuccessAt: success?.started_at.toISOString() ?? null,
+      intervalSeconds: interval,
+    };
   }
 
   /** Called at the end of every drain: log the run and alert on a cheap, database-only health check. */
@@ -494,7 +511,7 @@ export function solanaOpsDesk(deps: {
     });
   }
 
-  return { mount, assertEntriesOpen, controls, hostQueue, opsQueue, keeperHealth, recordRun, isOperator };
+  return { mount, assertEntriesOpen, controls, hostQueue, opsQueue, keeperHealth, recordRun, isOperator, pulse };
 }
 export type SolanaOpsDesk = ReturnType<typeof solanaOpsDesk>;
 
