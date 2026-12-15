@@ -69,6 +69,7 @@ export type ApiOptions = {
   db?: Database;
   practiceEnabled?: boolean;
   origin: string;
+  allowedOrigins?: readonly string[];
   authenticate: () => Promise<VerifiedIdentity | null>;
   jobSecret?: string;
   drainJobs?: () => Promise<unknown>;
@@ -166,7 +167,7 @@ export function createConsumerApi(options: ApiOptions) {
       c.req.path === "/api/v1/internal/jobs/drain" ||
       c.req.path === "/api/v1/internal/live/start";
     if (!["GET", "HEAD", "OPTIONS"].includes(method) && !worker) {
-      if (c.req.header("origin") !== options.origin)
+      if (!(options.allowedOrigins ?? [options.origin]).includes(c.req.header("origin") ?? ""))
         throw new ConsumerError(
           "FORBIDDEN",
           "Request origin is not permitted.",

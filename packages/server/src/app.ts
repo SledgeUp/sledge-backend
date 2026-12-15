@@ -44,6 +44,10 @@ export function supabaseVerifier(url: string, publishableKey: string): Verifier 
 
 export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Database } = {}) {
   const frontend = exactOrigin(env.FRONTEND_ORIGIN, "FRONTEND_ORIGIN");
+  // Both public hostnames serve the same production app during the domain transition.
+  // Keep local and staging origins isolated, and use the configured origin for generated links.
+  const productionOrigins = ["https://sledge.live", "https://sledgeup.vercel.app"];
+  const frontendOrigins = productionOrigins.includes(frontend) ? productionOrigins : [frontend];
   const environment = env.CONSUMER_ENVIRONMENT ?? "sandbox";
   if (!["sandbox", "testnet"].includes(environment)) throw new Error("CONSUMER_ENVIRONMENT must be sandbox or testnet");
   const sandbox = environment === "sandbox";
@@ -135,7 +139,7 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
   app.use(
     "/api/v1/*",
     cors({
-      origin: frontend,
+      origin: frontendOrigins,
       allowHeaders: ["Content-Type", "Authorization"],
       allowMethods: ["GET", "POST", "PATCH", "OPTIONS"],
       maxAge: 600,
@@ -163,8 +167,9 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
       matchdayChain: solana?.chain,
       communityChain: solana?.chain,
       activityChain: solana?.chain,
-      // B's write guard compares the Origin header with the frontend's exact origin.
+      // Share the exact CORS allowlist with the authenticated write guard.
       origin: frontend,
+      allowedOrigins: frontendOrigins,
       authenticate: async () => (token ? verify(token) : null),
       jobSecret: env.CONSUMER_JOB_SECRET,
       walletProof: chainProof,

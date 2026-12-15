@@ -67,7 +67,46 @@ describe("sledge-backend server", () => {
     expect(ok.headers.get("access-control-allow-headers")?.toLowerCase()).toContain("authorization");
     const bad = await call("/api/v1/me", { method: "OPTIONS", origin: "https://evil.example", headers: { "access-control-request-method": "POST" } });
     expect(bad.headers.get("access-control-allow-origin")).not.toBe("https://evil.example");
+    const production = await call("/api/v1/me", { method: "OPTIONS", origin: "https://sledge.live", headers: { "access-control-request-method": "POST" } });
+    expect(production.headers.get("access-control-allow-origin")).toBeNull();
   });
+
+  it.each(["https://sledgeup.vercel.app", "https://sledge.live"])(
+    "allows both production hosts with FRONTEND_ORIGIN=%s",
+    async (frontend) => {
+      const configured = createServer(
+        { FRONTEND_ORIGIN: frontend, CONSUMER_ENVIRONMENT: "sandbox" },
+        { db, verify: async (token) => ({ subject: "test|" + token, sessionId: "s" }) },
+      );
+      for (const origin of ["https://sledge.live", "https://sledgeup.vercel.app"]) {
+        const preflight = await configured.fetch(new Request("http://api.test/api/v1/explore", {
+          method: "OPTIONS",
+          headers: { origin, "access-control-request-method": "GET", "access-control-request-headers": "content-type,authorization" },
+        }));
+        expect(preflight.status).toBe(204);
+        expect(preflight.headers.get("access-control-allow-origin")).toBe(origin);
+        const response = await configured.fetch(new Request("http://api.test/api/v1/groups", {
+          method: "POST",
+          headers: { origin, "content-type": "application/json", authorization: "Bearer rally-origin-test" },
+          body: JSON.stringify({ name: "Domain QA", visibility: "private" }),
+        }));
+        expect(response.status).toBe(201);
+        expect(response.headers.get("access-control-allow-origin")).toBe(origin);
+      }
+      for (const origin of ["https://sledge.live.evil.example", "https://evil.example", "http://sledge.live", "null", ""]) {
+        const preflight = await configured.fetch(new Request("http://api.test/api/v1/explore", {
+          method: "OPTIONS", headers: { origin, "access-control-request-method": "GET" },
+        }));
+        expect(preflight.headers.get("access-control-allow-origin")).toBeNull();
+        const response = await configured.fetch(new Request("http://api.test/api/v1/groups", {
+          method: "POST",
+          headers: { origin, "content-type": "application/json", authorization: "Bearer rally-origin-test" },
+          body: JSON.stringify({ name: "Blocked", visibility: "private" }),
+        }));
+        expect(response.status).toBe(403);
+      }
+    },
+  );
 
   it("authenticates with a Bearer token and keeps B's write-origin guard", async () => {
     expect((await call("/api/v1/me")).status).toBe(401);

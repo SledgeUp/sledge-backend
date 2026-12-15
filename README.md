@@ -113,7 +113,7 @@ Package names keep the `@vertigo/` scope for now.
 
 1. In the Supabase project, create the runtime role (`CREATE ROLE consumer_runtime LOGIN PASSWORD '…'`) and enable Web3 (Solana) sign-in. Set the Site URL to the app origin, and add `<app>/` and `<app>/auth/callback` to the redirect URLs.
 2. Run `pnpm migrate` as the database owner **before** deploying the server.
-3. Set the server env from `packages/server/.env.example`. `CONSUMER_DATABASE_URL` is the runtime role through the transaction pooler (port 6543), and `FRONTEND_ORIGIN` is the app's exact origin.
+3. Set the server env from `packages/server/.env.example`. `CONSUMER_DATABASE_URL` is the runtime role through the transaction pooler (port 6543), and `FRONTEND_ORIGIN` is the app's exact origin. When set to either production hostname (`https://sledge.live` or `https://sledgeup.vercel.app`), the API permits both exact origins for browser requests, including authenticated writes. Local and staging deployments use only their configured origin. Set the approved app callback URLs in Supabase as well.
 4. Schedule the keeper. Vercel only runs the server on request, so Supabase Cron calls the job drain. The secret stays in Supabase Vault.
 
 ```sh
