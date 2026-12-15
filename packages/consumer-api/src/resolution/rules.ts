@@ -85,16 +85,23 @@ export function evaluateTable(
       position: row.position,
       points: row.points,
       playedGames: row.playedGames,
-      top: table
-        .slice(0, 4)
-        .map((r) => ({
-          position: r.position,
-          team: r.team.tla ?? r.team.name,
-          points: r.points,
-        })),
+      top: table.slice(0, 4).map((r) => ({
+        position: r.position,
+        team: r.team.tla ?? r.team.name,
+        points: r.points,
+      })),
     },
   };
 }
+
+const RESCHEDULED_MS = 12 * 3600_000;
+const LIVE_STATUSES = [
+  "IN_PLAY",
+  "PAUSED",
+  "LIVE",
+  "EXTRA_TIME",
+  "PENALTY_SHOOTOUT",
+];
 
 export function evaluateMatch(
   rule: Extract<ResolutionRule, { type: "football_match_result" }>,
@@ -120,23 +127,47 @@ export function evaluateMatch(
       summary: `Match ${m.status.toLowerCase()}`,
       evidence: { ...base, reason: m.status },
     };
+  // The rule is frozen at kickoff. A fixture the provider has moved by more than half a day is a
+  // different event, so the market is voided rather than settled on it.
+  const movedMs = Math.abs(Date.parse(m.utcDate) - Date.parse(rule.kickoff));
+  if (movedMs > RESCHEDULED_MS)
+    return {
+      outcome: "void",
+      summary: "Match rescheduled",
+      evidence: { ...base, reason: "RESCHEDULED", ruleKickoff: rule.kickoff },
+    };
+  if (m.status === "AWARDED")
+    return {
+      outcome: "pending",
+      retryInSec: 3600,
+      reason:
+        "Match awarded administratively; a Sledge operator decides this one.",
+    };
   if (m.status !== "FINISHED") {
     const late = Date.now() - Date.parse(m.utcDate) > 4 * 3600_000;
     return {
       outcome: "pending",
-      retryInSec: ["IN_PLAY", "PAUSED", "LIVE"].includes(m.status)
+      retryInSec: LIVE_STATUSES.includes(m.status)
         ? 180
         : late
-          ? 900
+          ? m.status === "SUSPENDED"
+            ? 3600
+            : 900
           : 300,
       reason: `Match status ${m.status}.`,
     };
   }
   // The rule settles on regular time (90' plus stoppage); extra time and penalties don't count.
-  const score =
-    m.score.duration && m.score.duration !== "REGULAR" && m.score.regularTime
-      ? m.score.regularTime
-      : m.score.fullTime;
+  // If the match went beyond regular time and the provider hasn't published the regular-time
+  // score, full time would include extra time, so wait rather than guess.
+  const beyond = !!m.score.duration && m.score.duration !== "REGULAR";
+  if (beyond && !m.score.regularTime)
+    return {
+      outcome: "pending",
+      retryInSec: 900,
+      reason: "Regular-time score not published yet.",
+    };
+  const score = beyond ? m.score.regularTime! : m.score.fullTime;
   if (score.home === null || score.away === null)
     return {
       outcome: "pending",
