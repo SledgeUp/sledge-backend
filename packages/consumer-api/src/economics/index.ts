@@ -131,6 +131,10 @@ export function economics(options: EconomicsOptions = {}) {
     });
 
     // External venue (read-only status until the C3 gate opens)
+    app.get("/economics/venue/catalog", async (c) => {
+      if (!options.venue) fail("UNAVAILABLE", "No venue is configured.");
+      return c.json({ ok: true, data: await options.venue!.catalog() });
+    });
     app.get("/economics/venue", async (c) => {
       if (!options.venue) fail("UNAVAILABLE", "No venue is configured.");
       return c.json({ ok: true, data: await options.venue!.status() });
