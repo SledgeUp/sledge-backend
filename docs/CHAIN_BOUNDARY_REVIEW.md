@@ -1,6 +1,6 @@
 # Settlement reference and chain boundary review (A's half)
 
-Owner: A. Updated 15 Dec 2026. B owns the Base adapter spike. The [Base Sepolia contract-level rehearsal](https://github.com/SledgeUp/sledge-evm/blob/aeb1cbe/docs/BASE_SEPOLIA_REHEARSAL.md) verified 53 successful transactions, with pool and parlay payouts and refunds. The application adapter and browser recovery/finality evidence remain open.
+Owner: A. Updated 15 Dec 2026. B owns the Base adapter spike. The [Base Sepolia contract-level rehearsal](https://github.com/SledgeUp/sledge-evm/blob/aeb1cbe431bc0deb38ebb7c348e0567b96b48901/docs/BASE_SEPOLIA_REHEARSAL.md) verified 53 successful transactions, with pool and parlay payouts and refunds. The application adapter and browser recovery/finality evidence remain open.
 
 ## 1. Does the reference bind what it should?
 
@@ -33,6 +33,6 @@ Consequence for a redeploy: the keeper only cranks markets whose `program_id` eq
 
 1. Base dispute model: reuse objection window and arbiter, or none for the pilot.
 2. How the app learns a Base tx hash after the wallet submits (client POST, as the Solana receipts route, or log scanning).
-3. The [contract payout and refund evidence](https://github.com/SledgeUp/sledge-evm/blob/aeb1cbe/docs/BASE_SEPOLIA_REHEARSAL.md) is recorded. Review it together and collect new evidence for application receipt recovery and finality waits.
+3. The [contract payout and refund evidence](https://github.com/SledgeUp/sledge-evm/blob/aeb1cbe431bc0deb38ebb7c348e0567b96b48901/docs/BASE_SEPOLIA_REHEARSAL.md) is recorded. Review it together and collect new evidence for application receipt recovery and finality waits.
 
 Existing markets keep their original reference.
