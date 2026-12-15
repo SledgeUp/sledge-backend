@@ -1,0 +1,145 @@
+{
+ "_recorded": "2026-12-15 from GET https://api.overtime.io/overtime-v2/sports (public, no key); trimmed to cricket, EPL and UCL plus one hidden row",
+ "rows": {
+  "11": {
+   "id": 11,
+   "sport": "Soccer",
+   "label": "EPL",
+   "provider": "opticOdds",
+   "matchResolveType": "regular",
+   "scoringType": "goals",
+   "isDrawAvailable": true,
+   "hidden": false
+  },
+  "16": {
+   "id": 16,
+   "sport": "Soccer",
+   "label": "UEFA Champions League",
+   "provider": "opticOdds",
+   "matchResolveType": "regular",
+   "scoringType": "goals",
+   "isDrawAvailable": true,
+   "hidden": false
+  },
+  "20": {
+   "id": 20,
+   "sport": "Cricket",
+   "label": "Indian Premier League",
+   "provider": "opticOdds",
+   "matchResolveType": "",
+   "scoringType": "points",
+   "isDrawAvailable": false,
+   "hidden": false
+  },
+  "21": {
+   "id": 21,
+   "sport": "Cricket",
+   "label": "T20 Blast",
+   "provider": "opticOdds",
+   "matchResolveType": "",
+   "scoringType": "points",
+   "isDrawAvailable": false,
+   "hidden": false
+  },
+  "20301": {
+   "id": 20301,
+   "sport": "Cricket",
+   "label": "ICC T20 World Cup",
+   "provider": "opticOdds",
+   "matchResolveType": "",
+   "scoringType": "points",
+   "isDrawAvailable": false,
+   "hidden": false
+  },
+  "20302": {
+   "id": 20302,
+   "sport": "Cricket",
+   "label": "Australia Big Bash League",
+   "provider": "opticOdds",
+   "matchResolveType": "",
+   "scoringType": "points",
+   "isDrawAvailable": false,
+   "hidden": false
+  },
+  "20303": {
+   "id": 20303,
+   "sport": "Cricket",
+   "label": "USA Major League Cricket",
+   "provider": "opticOdds",
+   "matchResolveType": "",
+   "scoringType": "points",
+   "isDrawAvailable": false,
+   "hidden": false
+  },
+  "20304": {
+   "id": 20304,
+   "sport": "Cricket",
+   "label": "Australia Big Bash League Women",
+   "provider": "opticOdds",
+   "matchResolveType": "",
+   "scoringType": "points",
+   "isDrawAvailable": false,
+   "hidden": false
+  },
+  "20305": {
+   "id": 20305,
+   "sport": "Cricket",
+   "label": "Pakistan Super League",
+   "provider": "opticOdds",
+   "matchResolveType": "",
+   "scoringType": "points",
+   "isDrawAvailable": false,
+   "hidden": false
+  },
+  "20306": {
+   "id": 20306,
+   "sport": "Cricket",
+   "label": "International T20 Matches",
+   "provider": "opticOdds",
+   "matchResolveType": "",
+   "scoringType": "points",
+   "isDrawAvailable": false,
+   "hidden": false
+  },
+  "20307": {
+   "id": 20307,
+   "sport": "Cricket",
+   "label": "International ODI Matches",
+   "provider": "opticOdds",
+   "matchResolveType": "",
+   "scoringType": "points",
+   "isDrawAvailable": false,
+   "hidden": false
+  },
+  "20308": {
+   "id": 20308,
+   "sport": "Cricket",
+   "label": "International T20 Matches Women",
+   "provider": "opticOdds",
+   "matchResolveType": "",
+   "scoringType": "points",
+   "isDrawAvailable": false,
+   "hidden": false
+  },
+  "20309": {
+   "id": 20309,
+   "sport": "Cricket",
+   "label": "West Indies Caribbean Premier League",
+   "provider": "opticOdds",
+   "matchResolveType": "",
+   "scoringType": "points",
+   "isDrawAvailable": false,
+   "hidden": false
+  },
+  "44": {
+   "id": 44,
+   "sport": "Soccer",
+   "label": "Copa America 2024",
+   "provider": "",
+   "matchResolveType": "regular",
+   "scoringType": "goals",
+   "isDrawAvailable": true,
+   "hidden": true
+  }
+ }
+}

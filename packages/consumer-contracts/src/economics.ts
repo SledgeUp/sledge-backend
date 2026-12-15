@@ -165,3 +165,32 @@ export type VenueStatus = {
   leagues: { id: number; sport: string; label: string }[];
   checkedAt: string;
 };
+
+/** A competition listed by an external venue. Read-only and source-labelled; the default action is a link. */
+export type ExternalLeague = {
+  /** Normalized id: `<source>:<sourceId>`. */
+  id: string;
+  source: "overtime-v2";
+  sourceId: number;
+  sport: "Cricket" | "Soccer";
+  label: string;
+  /** How the venue settles: feed provider, and whether the result is regular time. */
+  resolution: { feed: string | null; regularTime: boolean; scoring: string | null };
+  drawAvailable: boolean;
+  sourceUrl: string;
+  fetchedAt: string;
+};
+export type ExternalCatalog = {
+  source: "overtime-v2";
+  /** fresh: just read; stale: the venue didn't answer, showing the last good read; unavailable: never read. */
+  status: "fresh" | "stale" | "unavailable";
+  fetchedAt: string | null;
+  /** Why the data is stale or missing; null when fresh. */
+  message: string | null;
+  leagues: ExternalLeague[];
+  /** Markets need an approved venue API key; until then only leagues are listed. */
+  markets: { available: false; reason: string };
+  /** Always a link to the source. Nothing can be placed through Sledge. */
+  action: "link";
+  sourceUrl: string;
+};
