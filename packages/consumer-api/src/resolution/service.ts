@@ -76,6 +76,7 @@ type Resolved = Extract<Evaluation, { outcome: "yes" | "no" | "void" }>;
 type DueRow = {
   pool_id: string;
   rule: ResolutionRule;
+  rule_hash: string;
   attempts: number;
   address: string;
   group_id: string;
@@ -221,6 +222,13 @@ export function resolutionService(deps: {
         "The Sledge resolver is not this pool's resolver.",
         true,
       );
+    // The rule is frozen when the pool is created; never settle on one that has changed since.
+    if (ruleHash(row.rule) !== row.rule_hash)
+      return later(
+        86_400,
+        "The stored rule no longer matches its commitment; a Sledge operator must review it.",
+        true,
+      );
     const now = Math.floor(Date.now() / 1000);
     if (now < p.closeAt) return later(p.closeAt - now + 5);
     let ev: Evaluation;
@@ -358,7 +366,7 @@ export function resolutionService(deps: {
     const failed: string[] = [];
     const due = (
       await db.query<DueRow>(
-        `SELECT r.pool_id, r.rule, r.attempts, p.address, p.group_id, p.room_id, p.stream_id, p.close_at
+        `SELECT r.pool_id, r.rule, r.rule_hash, r.attempts, p.address, p.group_id, p.room_id, p.stream_id, p.close_at
          FROM consumer.market_resolutions r JOIN consumer.market_pools p ON p.id=r.pool_id
          WHERE r.status IN ('waiting','failed') AND r.next_check_at <= now() AND r.attempts < 40 AND p.confirmed_at IS NOT NULL
          ORDER BY r.next_check_at LIMIT 3`,
@@ -511,7 +519,9 @@ export function resolutionService(deps: {
   // ------------------------------------------------------------------ operators
   const requireOperator = (userId: string) => {
     if (!isOperator(userId))
-      fail("FORBIDDEN", "Platform operator access is required.", { reason: "OPERATOR_ONLY" });
+      fail("FORBIDDEN", "Platform operator access is required.", {
+        reason: "OPERATOR_ONLY",
+      });
   };
 
   async function disputes(db: Database, userId: string): Promise<OpsDispute[]> {

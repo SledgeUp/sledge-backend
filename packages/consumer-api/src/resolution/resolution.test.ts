@@ -309,6 +309,89 @@ describe("rules", () => {
       done(m("IN_PLAY", { winner: null, fullTime: { home: 0, away: 0 } })),
     ).toMatchObject({ outcome: "pending", retryInSec: 180 });
   });
+  it("never settles on extra time, awarded, rescheduled or unfinished data", () => {
+    const kickoff = new Date().toISOString();
+    const rule = {
+      type: "football_match_result",
+      competition: "CL",
+      matchId: 9,
+      home: "Arsenal",
+      away: "Bayern",
+      pick: "home",
+      kickoff,
+    } as const;
+    const m = (
+      status: string,
+      score: FdMatch["score"],
+      utcDate = kickoff,
+    ): FdMatch => ({
+      id: 9,
+      utcDate,
+      status,
+      homeTeam: { id: 1, name: "Arsenal" },
+      awayTeam: { id: 2, name: "Bayern" },
+      score,
+    });
+    const run = (s: FdMatch) =>
+      evaluateMatch(rule, { body: s, fetchedAt: new Date(), url: "u" });
+    const blank = { winner: null, fullTime: { home: null, away: null } };
+    // Extra time with no regular-time score: full time would include extra time, so wait.
+    expect(
+      run(
+        m("FINISHED", {
+          winner: "HOME_TEAM",
+          duration: "EXTRA_TIME",
+          fullTime: { home: 2, away: 1 },
+        }),
+      ),
+    ).toMatchObject({ outcome: "pending" });
+    expect(
+      run(
+        m("FINISHED", {
+          winner: "HOME_TEAM",
+          duration: "PENALTY_SHOOTOUT",
+          fullTime: { home: 5, away: 4 },
+          regularTime: { home: 1, away: 1 },
+        }),
+      ).outcome,
+    ).toBe("no");
+    expect(run(m("EXTRA_TIME", blank))).toMatchObject({ retryInSec: 180 });
+    expect(run(m("PENALTY_SHOOTOUT", blank))).toMatchObject({
+      retryInSec: 180,
+    });
+    expect(
+      run(
+        m("AWARDED", { winner: "HOME_TEAM", fullTime: { home: 3, away: 0 } }),
+      ),
+    ).toMatchObject({
+      outcome: "pending",
+    });
+    expect(run(m("SUSPENDED", blank)).outcome).toBe("pending");
+    expect(run(m("CANCELLED", blank)).outcome).toBe("void");
+    expect(run(m("FINISHED", blank)).outcome).toBe("pending");
+    // The provider moved the fixture by two days: a different event, so the market voids.
+    const moved = new Date(Date.parse(kickoff) + 2 * 86_400_000).toISOString();
+    expect(
+      run(
+        m(
+          "FINISHED",
+          { winner: "HOME_TEAM", fullTime: { home: 2, away: 1 } },
+          moved,
+        ),
+      ),
+    ).toMatchObject({ outcome: "void", summary: "Match rescheduled" });
+    // A small kickoff shift (delay, time-zone fix) still settles.
+    const late = new Date(Date.parse(kickoff) + 30 * 60_000).toISOString();
+    expect(
+      run(
+        m(
+          "FINISHED",
+          { winner: "HOME_TEAM", fullTime: { home: 2, away: 1 } },
+          late,
+        ),
+      ).outcome,
+    ).toBe("yes");
+  });
   it("hashes rules stably into a u64 commitment", () => {
     const a = tableRule({ asOf: "2026-12-08T18:00:00.000Z" });
     const b = { ...a } as ResolutionRule;
@@ -428,6 +511,18 @@ describe("resolver tick", () => {
       status: "failed",
       error: "The Sledge resolver is not this pool's resolver.",
     });
+  });
+  it("never proposes on a rule that changed after the pool was created", async () => {
+    standings = table([[1, "ARS", 57]]);
+    const p = await boundPool(tableRule());
+    await db.query(
+      `UPDATE consumer.market_resolutions SET rule=jsonb_set(rule,'{value}','4') WHERE pool_id=$1`,
+      [p.id],
+    );
+    await service().tick(db);
+    expect(sent).toHaveLength(0);
+    expect(await resolution(p.id)).toMatchObject({ status: "failed" });
+    expect((await resolution(p.id)).error).toMatch(/no longer matches/);
   });
 });
 
