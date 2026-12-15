@@ -129,8 +129,13 @@ export function economics(options: EconomicsOptions = {}) {
       const action = resolutionAction.parse(await json(c));
       return c.json({ ok: true, data: await tx(async (t) => viewContest(t, actor, await actOnContest(t, actor, c.req.param("id"), action))) });
     });
+  }
 
-    // External venue (read-only status until the C3 gate opens)
+  /**
+   * External venue discovery: read-only and independent of sandbox credits, so a hosted testnet backend
+   * serves it too. Reads the public venue catalog only; nothing here moves money or touches the ledger.
+   */
+  function mountVenue(app: Hono<Env>) {
     app.get("/economics/venue/catalog", async (c) => {
       if (!options.venue) fail("UNAVAILABLE", "No venue is configured.");
       return c.json({ ok: true, data: await options.venue!.catalog() });
@@ -178,5 +183,5 @@ export function economics(options: EconomicsOptions = {}) {
     return { done, failed, reconciliation };
   }
 
-  return { mount, drain, reconcile: (db: Database) => db.transaction((t) => reconcile(t)) };
+  return { mount, mountVenue, drain, reconcile: (db: Database) => db.transaction((t) => reconcile(t)) };
 }

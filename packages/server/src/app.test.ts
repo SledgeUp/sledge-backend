@@ -164,6 +164,28 @@ describe("sledge-backend server", () => {
     expect(grant.status).toBe(404);
   });
 
+  it("serves read-only external discovery in testnet mode while sandbox credits stay off", async () => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: string | URL | Request) =>
+      String(url).includes("api.overtime.io")
+        ? new Response(JSON.stringify({ 20: { id: 20, sport: "Cricket", label: "Indian Premier League", provider: "opticOdds", matchResolveType: "regular" } }), { status: 200 })
+        : realFetch(url as string)) as typeof fetch;
+    try {
+      const testnet = createServer(
+        { FRONTEND_ORIGIN: FRONTEND, CONSUMER_ENVIRONMENT: "testnet", CONSUMER_JOB_SECRET: "job" },
+        { db, verify: async (t) => (t.startsWith("t-") ? { subject: "test|" + t.slice(2), sessionId: "s" } : null) },
+      );
+      const get = (path: string) => testnet.fetch(new Request("http://api.test/api/v1" + path, { headers: { origin: FRONTEND, authorization: "Bearer t-maya" } }));
+      const r = await get("/economics/venue/catalog");
+      expect(r.status).toBe(200);
+      expect((await r.json()).data).toMatchObject({ source: "overtime-v2", status: "fresh", action: "link", leagues: [{ id: "overtime-v2:20", sport: "Cricket" }] });
+      expect((await get("/economics/venue")).status).toBe(200);
+      expect((await get("/economics/balance")).status).toBe(404);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
   it("limits Blink requests per key in a fixed window", () => {
     const allow = limiter(2, 60_000);
     expect([allow("a", 0), allow("a", 1), allow("a", 2), allow("b", 3)]).toEqual([true, true, false, true]);
