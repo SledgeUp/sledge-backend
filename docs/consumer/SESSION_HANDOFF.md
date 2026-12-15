@@ -1,10 +1,10 @@
 # Sledge — context handoff for coding agents
 
-**Updated:** 4 December 2026. This is the shared starting point when moving between repository workspaces or fresh coding-agent sessions. Read the linked decisions and relevant owner brief; do not assume historical hackathon shortcuts are product requirements.
+**Updated:** 15 December 2026. This is the shared starting point when moving between repository workspaces or fresh coding-agent sessions. Read the linked decisions and relevant owner brief; do not assume historical hackathon shortcuts are product requirements.
 
 ## Current release handoffs
 
-Use the 13 December operations and pilot handoffs for current work. The C0–C4 and judging notes below are background.
+Use the 15 December operations and pilot handoffs for current work, including the revised Overtime ownership and GitHub heartbeat issue policy. The C0–C4 and judging notes below are background.
 
 - [Engineer A and agent](handoffs/ENGINEER_A.md)
 - [Engineer B and agent](handoffs/ENGINEER_B.md)

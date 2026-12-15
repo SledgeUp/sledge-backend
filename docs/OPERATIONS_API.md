@@ -206,7 +206,7 @@ Keeper health:
 - **States.** `stopped` means no run for three intervals. `degraded` means more than 3 failures in the last hour, overdue work, or a low relayer balance.
 - **Run log.** Every keeper run is logged (duration, work done, failures). Failures are split into `rpc`, `source`, `program` and `other`.
 - **Overdue work.** Receipts waiting more than 5 minutes, unpaid settlements older than 5 minutes, finalizations past their deadline by two keeper intervals, and auto-resolved results whose provider keeps failing.
-- **Alerts.** At most once per state change, posted to `OPS_ALERT_WEBHOOK_URL` (Discord-style `{ content }`). `alerts.channel` reads `team webhook` or `not configured`. A stopped keeper can't alert about itself: that alert fires when `/ops/keeper` is read, or when the keeper runs again.
+- **Alerts.** The pilot uses operator health and independent GitHub heartbeat issues. Leave external notification destinations unset. The existing API field `alerts.channel` can show `not configured`, which is expected. A stopped keeper cannot report its own outage; verify the independent workflow.
 
 Operator queue and actions:
 - **Queue scope.** `/ops/queue` covers markets from the last 30 days (up to 300 pools and 300 parlays) that need attention or have unpaid records. Stream quick bets are included, and their `groupName` ends in `· stream`. It is cached for 15 seconds.
@@ -265,21 +265,20 @@ Environment variables (API):
 
 | variable | default | |
 |---|---|---|
-| `OPS_ALERT_WEBHOOK_URL` | unset | Team channel webhook for keeper alerts: a Discord or Slack incoming webhook (the message is sent as both `content` and `text`). |
 | `KEEPER_INTERVAL_SECONDS` | `15` | The keeper schedule, for "stopped" detection. |
 | `SLEDGE_DEPLOYMENT` | from `VERCEL_ENV` | `production`, `staging` or `local`, shown in keeper health and alerts. |
 
 
 - **Order.** Run `pnpm migrate` (`ops_0001_chain_transactions`) **before** deploying the API. Without it, prepare routes answer `503 UNAVAILABLE` ("Sledge is being upgraded"); reads are unaffected. The migration is additive, so the current production code runs fine on the migrated database.
-- **Stopped-keeper alert.** The keeper alerts on its own state changes, but it can't report that it has stopped. The public root `/health` includes `keeper: { state: "running" | "stopped", lastRunAt, lastSuccessAt, intervalSeconds }`; `stopped` means no run for three intervals.
+- **Stopped-keeper alert.** The independent GitHub heartbeat detects a stopped or unreachable keeper. The public root `/health` includes `keeper: { state: "running" | "stopped", lastRunAt, lastSuccessAt, intervalSeconds }`; `stopped` means no run for three intervals.
   - `.github/workflows/keeper-heartbeat.yml` reads production and staging `/health` every 5 minutes from GitHub Actions, outside Vercel and Supabase. GitHub may run it late, so expect detection within roughly 5–20 minutes.
-  - On a stopped or unreachable keeper it opens one issue labelled `keeper-heartbeat` and posts to the repository secret `OPS_ALERT_WEBHOOK_URL`. On recovery it closes the issue and posts again.
-  - Run it by hand from Actions, with "test" ticked to post a test message.
+  - On a stopped or unreachable keeper it opens one issue labelled `keeper-heartbeat`. On recovery it closes the issue.
+  - Verify scheduled Actions runs and issue creation/closure during a controlled outage and recovery drill. No external alert credential is needed.
 - **Payout history.** After deploy, the reconciler backfills settled markets from their receipts and chain history (section 2, "`paidAt` and payouts found in chain history"). Imported payouts keep their claim time. Those paid before `ops_0001` was applied show in Activity already read.
 
 ## 9. Implementation order (Engineer A)
 
-Steps 1–6 are implemented on this branch (12 Dec), and the PGlite tests pass. Step 7 (staging) is next.
+Steps 1–7 shipped with PR #10. Combined hosted QA and independent heartbeat/scale-rehearsal evidence remain open.
 
 1. **Migration `ops_0001_chain_transactions`** (additive only):
    - `chain_transactions`, with a partial unique index on the action key;

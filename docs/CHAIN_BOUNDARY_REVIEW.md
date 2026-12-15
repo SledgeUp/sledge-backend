@@ -1,6 +1,6 @@
 # Settlement reference and chain boundary review (A's half)
 
-Owner: A. 15 Dec 2026. B owns the Base adapter spike; the Base rows below are what the shared contract requires of it, not evidence from a Base run (none exists yet).
+Owner: A. Updated 15 Dec 2026. B owns the Base adapter spike. The [Base Sepolia contract-level rehearsal](https://github.com/SledgeUp/sledge-evm/blob/aeb1cbe/docs/BASE_SEPOLIA_REHEARSAL.md) verified 53 successful transactions, with pool and parlay payouts and refunds. The application adapter and browser recovery/finality evidence remain open.
 
 ## 1. Does the reference bind what it should?
 
@@ -25,7 +25,7 @@ Consequence for a redeploy: the keeper only cranks markets whose `program_id` eq
 | Signing | Relayer signs first as fee payer, so the signature is known at prepare and the server recovers a receipt without the browser | The wallet submits; the tx hash exists only afterwards. `signature` is null until then, so recovery needs the client (or event scanning by `operationId`) to supply the hash |
 | Idempotency | Same signature, one receipt (rehearsed: repeated sync) | Key on tx hash plus log index, never the hash alone |
 | Finality | `confirmed` commitment, seconds; abandoned transactions expire with the blockhash | Reorgs are possible before finalization; do not record a payout as final on one confirmation; an unmined tx has no blockhash expiry, so the adapter needs its own timeout and nonce handling |
-| Disputes | On-chain objection window per market, arbiter key, timeout | Not specified yet. The engine in `sledge-evm` is the older LP-AMM design (Sepolia), not this pool/parlay model |
+| Disputes | On-chain objection window per market, arbiter key, timeout | The native BaseYesNoPool and BaseCoOwnedParlay prototypes already include objections, a separate arbiter and timeout refunds. Confirm pilot parity with Solana policy. The earlier LP-AMM is separate. |
 | Pause | Per-network entry pause with audit log; payouts and refunds keep running | Pause must be per network and must not block claims |
 | Collateral | USDC, 6 decimals | Address and decimals come from the reference, never a constant |
 
@@ -33,6 +33,6 @@ Consequence for a redeploy: the keeper only cranks markets whose `program_id` eq
 
 1. Base dispute model: reuse objection window and arbiter, or none for the pilot.
 2. How the app learns a Base tx hash after the wallet submits (client POST, as the Solana receipts route, or log scanning).
-3. Base Sepolia payout and refund evidence, once the spike runs: signatures, balance changes, and whether finality waits are visible in the UI.
+3. The [contract payout and refund evidence](https://github.com/SledgeUp/sledge-evm/blob/aeb1cbe/docs/BASE_SEPOLIA_REHEARSAL.md) is recorded. Review it together and collect new evidence for application receipt recovery and finality waits.
 
 Existing markets keep their original reference.
