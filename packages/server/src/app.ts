@@ -174,6 +174,8 @@ export function createServer(env: ServerEnv, deps: { verify?: Verifier; db?: Dat
       jobSecret: env.CONSUMER_JOB_SECRET,
       walletProof: chainProof,
       mountEconomics: (a, d) => {
+        // Read-only external discovery is served in every environment; sandbox credits only in sandbox.
+        econ.mountVenue(a);
         if (sandbox) econ.mount(a, d);
         solana?.mount(a, d);
       },

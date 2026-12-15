@@ -32,7 +32,7 @@ const appFor = (subject: string | null) =>
     origin,
     authenticate: async () => (subject ? { subject, sessionId: "s" } : null),
     jobSecret: "job-secret",
-    mountEconomics: econ.mount,
+    mountEconomics: (a, d) => { econ.mountVenue(a); econ.mount(a, d); },
     drainJobs: () => econ.drain(db),
   });
 async function api(who: string | null, path: string, method = "GET", data?: unknown) {
