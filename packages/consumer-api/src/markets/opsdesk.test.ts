@@ -297,8 +297,11 @@ describe("keeper health", () => {
 
   it("reports keeper freshness for the outside heartbeat, and sends alerts Discord and Slack both read", async () => {
     expect(await desk.pulse(db)).toMatchObject({ state: "running", intervalSeconds: 15, lastRunAt: expect.any(String), lastSuccessAt: expect.any(String) });
-    // No run for three intervals: stopped, which only something outside the keeper can notice.
-    await db.query("UPDATE consumer.keeper_runs SET started_at = started_at - interval '1 minute'");
+    // A slow but healthy run (a payout backlog) started 100 s ago and just finished: still running.
+    await db.query("UPDATE consumer.keeper_runs SET started_at = now() - interval '100 seconds', finished_at = now()");
+    expect((await desk.pulse(db)).state).toBe("running");
+    // Nothing finished for three intervals plus a run's length: stopped, which only something outside the keeper can notice.
+    await db.query("UPDATE consumer.keeper_runs SET started_at = now() - interval '4 minutes', finished_at = now() - interval '3 minutes'");
     expect((await desk.pulse(db)).state).toBe("stopped");
 
     const sent: { url: string; body: Record<string, string> }[] = [];
