@@ -325,6 +325,13 @@ export function solanaOpsDesk(deps: {
     ).rows[0]!.n;
   }
 
+  /**
+   * A run is logged when it ends, with the time it started. Judging freshness by the start would make a
+   * slow, healthy run (a payout backlog) look like a stopped keeper, so use the time it finished and allow
+   * a run's own length (the function limit is 60 s).
+   */
+  const staleAfterMs = (3 * interval + 60) * 1000;
+  const lastSeen = (r: { started_at: Date; finished_at: Date | null } | undefined) => (r ? (r.finished_at ?? r.started_at) : null);
   async function runStats(db: Tx) {
     const last = (
       await db.query<{ started_at: Date; finished_at: Date | null; duration_ms: number | null }>(
@@ -361,7 +368,7 @@ export function solanaOpsDesk(deps: {
 
   /** stopped: no run for 3 intervals. degraded: more than 3 failures in the last hour, overdue work or a low relayer. */
   function stateOf(lastRunAt: Date | null, failures: Failures, overdue: KeeperHealth["overdue"], relayerLow: boolean): KeeperHealth["state"] {
-    if (!lastRunAt || Date.now() - lastRunAt.getTime() > 3 * interval * 1000) return "stopped";
+    if (!lastRunAt || Date.now() - lastRunAt.getTime() > staleAfterMs) return "stopped";
     const failed = failures.rpc + failures.source + failures.program + failures.other;
     if (failed > 3 || relayerLow || overdue.proposals + overdue.finalizations + overdue.payouts + overdue.receipts > 0) return "degraded";
     return "healthy";
@@ -380,7 +387,7 @@ export function solanaOpsDesk(deps: {
     const health: KeeperHealth = {
       deployment: options.deployment ?? { environment: "local", commit: "local" },
       network,
-      state: stateOf(stats.last?.started_at ?? null, stats.failures, overdue, relayer.low),
+      state: stateOf(lastSeen(stats.last), stats.failures, overdue, relayer.low),
       intervalSeconds: interval,
       lastRunAt: stats.last?.started_at.toISOString() ?? null,
       lastSuccessAt: stats.success?.started_at.toISOString() ?? null,
@@ -432,8 +439,9 @@ export function solanaOpsDesk(deps: {
     if (!(await opsReady(db))) return { state: "stopped", lastRunAt: null, lastSuccessAt: null, intervalSeconds: interval };
     const { last, success } = await runStats(db);
     const lastRunAt = last?.started_at ?? null;
+    const seen = lastSeen(last);
     return {
-      state: lastRunAt && Date.now() - lastRunAt.getTime() <= 3 * interval * 1000 ? "running" : "stopped",
+      state: seen && Date.now() - seen.getTime() <= staleAfterMs ? "running" : "stopped",
       lastRunAt: lastRunAt?.toISOString() ?? null,
       lastSuccessAt: success?.started_at.toISOString() ?? null,
       intervalSeconds: interval,
