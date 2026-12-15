@@ -35,6 +35,7 @@ import { solanaParlays } from "./parlays";
 import { announceSettled, postCard, type SettledPool } from "../chat";
 import { solanaChain, type ChainPool, type SolanaMarketsConfig } from "./solana/chain";
 import { fail, groupBytes, iso, newNonce } from "./util";
+import { assertStakeAllowed } from "./stake-limits";
 import { ownedMarketReceipts, poolStakeHistory } from "./receipts";
 import { recordConsumerFact, type AnalyticsOptions } from "../analytics";
 import { footballData } from "../resolution/football-data";
@@ -553,6 +554,9 @@ export function solanaMarkets(
         actor, action: "pool.stake", resourceKind: "pool", resourceId: row.id, market: row.address, rules: "pool:v1",
         wallet: input.wallet.address, amount, side: input.side, reserve: amount,
       } as const;
+      // Refuse what the program would reject on chain, before anything is reserved or signed.
+      const [onChain] = await chain.readPools([row.address]);
+      if (onChain) assertStakeAllowed(onChain, amount, Math.floor(Date.now() / 1000));
       // Before the faucet grant: a waiting stake on this side must not cost another top-up.
       await ops.assertNoPending(db, spec);
       await checkFundingAllowed(db, actor, amount);

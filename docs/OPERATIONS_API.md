@@ -237,6 +237,7 @@ Error responses keep the shape `{ ok: false, error: { code, message, reason?, de
 | `APPROVAL_MISSING` | `CONFLICT` | Not every co-owner approved the current review. |
 | `WALLET_MISMATCH` | `CONFLICT` | The wallet isn't the one approved for this share. |
 | `MARKET_CLOSED` | `CONFLICT` | Entries are closed. |
+| `STAKE_OUT_OF_RANGE` | `INVALID_INPUT` | The stake is below the pool's minimum or above its maximum. The message states the range. |
 | `ALREADY_FUNDED` | `CONFLICT` | This share is already paid. |
 | `LIMIT_EXCEEDED` | `FORBIDDEN` | The 24-hour spending limit would be exceeded. |
 | `COOLING_OFF` | `FORBIDDEN` | The cooling-off period is active. |

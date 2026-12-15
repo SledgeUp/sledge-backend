@@ -318,6 +318,7 @@ export type ApiErrorReason =
   | "APPROVAL_MISSING"
   | "WALLET_MISMATCH"
   | "MARKET_CLOSED"
+  | "STAKE_OUT_OF_RANGE"
   | "ALREADY_FUNDED"
   | "LIMIT_EXCEEDED"
   | "COOLING_OFF"
