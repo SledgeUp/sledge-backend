@@ -1,6 +1,6 @@
 # Sledge combined two-wallet release test
 
-**Owner:** Mani / Engineer A owns the signed rehearsal, operator actions and evidence. Prathmesh / Engineer B coordinates and executes browser steps with A and owns consumer UI fixes.
+**Owner:** Mani / Engineer A and agent own the complete hosted two-wallet rehearsal, including desktop and mobile browser execution, operator actions, and evidence. Mani can perform wallet-signature steps himself with his agent’s instructions. Prathmesh / Engineer B owns follow-up consumer UI fixes; any assistance with the signed rehearsal is arranged separately.
 **Status (15 December 2026):** Operations PR #10 is live. The prior Seed B/C 6/4 walkthrough and staging payout/refund are baseline evidence. The full combined signed release matrix remains pending. Rally frontend `4abfc30` and backend custom-domain origin fix `b4f9d8c` passed live desktop and mobile market-feed checks; that does not complete the signed cases below.
 
 ## 0. Release prerequisites
