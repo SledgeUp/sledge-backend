@@ -1,5 +1,5 @@
 # Independent keeper heartbeat. The keeper can't announce its own outage (its alerts run inside
-# the keeper drain), so this checks it from outside Vercel and Supabase: every 5 minutes it reads
+# the keeper drain), so this checks it from outside Render and Supabase: every 5 minutes it reads
 # each deployment's public /health. When a keeper has stopped, or its API is unreachable, it opens
 # one issue labelled keeper-heartbeat and posts to the team webhook. When it recovers, it closes
 # the issue and posts again. The open issue is the alert state, so each change alerts once.
@@ -63,9 +63,10 @@ jobs:
                 post "[Sledge $name] Keeper recovered. Last run $last. $RUN_URL"
               fi
             elif [ -z "$open" ]; then
-              gh issue create --label keeper-heartbeat --title "$title" --body "$(printf 'The %s keeper is **%s** (checked %s from GitHub Actions, outside Vercel and Supabase).\n\n- Last keeper run: %s\n- Health: %s/health\n- Run: %s\n\nRunbook: check the `sledge-keeper` pg_cron job and its HTTP responses, then the API deployment. This issue closes itself when the keeper runs again.' "$name" "$state" "$now" "$last" "$url" "$RUN_URL")"
+              gh issue create --label keeper-heartbeat --title "$title" --body "$(printf 'The %s keeper is **%s** (checked %s from GitHub Actions, outside Render and Supabase).\n\n- Last keeper run: %s\n- Health: %s/health\n- Run: %s\n\nRunbook: check the `sledge-keeper` pg_cron job and its HTTP responses, then the API deployment. This issue closes itself when the keeper runs again.' "$name" "$state" "$now" "$last" "$url" "$RUN_URL")"
               post "[Sledge $name] Keeper $state: no keeper run since $last (independent heartbeat). $RUN_URL"
             fi
           }
-          check production https://sledge-api.vercel.app
-          check staging https://sledge-api-staging.vercel.app
+          # Production API runs on Render since the Vercel Hobby CPU pause (16 Dec 2026).
+          check production https://sledge-api.onrender.com
+          # Staging is paused (its keeper job is off), so it is not checked. Re-add it with its URL when staging returns.
