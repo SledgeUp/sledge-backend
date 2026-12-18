@@ -408,7 +408,12 @@ export type ExplorePool = MarketPoolSummary & { groupName: string };
 export type ExploreParlay = MarketParlaySummary & { groupName: string };
 /** A real match in progress from a live provider (score only; micro-pools run on replays). */
 export type LiveScore = { id: string; title: string; teams: string[]; scoreline: string; status: string; source: string };
+/** Use the same exclusive cutoff for board ranking, cards, stats and entry buttons. */
+export function acceptingEntries(pool: {status:string; closeAt:string}, now:number) {
+  return pool.status==="open" && Date.parse(pool.closeAt)>now;
+}
 export type ExploreFeed = {
+  asOf?: string;
   streams: StreamSummary[];
   live: LiveMatchSummary[];
   scores: LiveScore[];

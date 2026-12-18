@@ -55,4 +55,11 @@ export type SharedParlayWorkspace = {
   ticketConflict: boolean;
   ticket: MarketTicket | null;
   canLaunch: boolean;
+  progress?: {
+    revision: number;
+    funded: string;
+    owners: { userId:string; state:"review"|"approved"|"checking"|"funded"|"unfunded"|"missed"|"lost"|"owed"|"paid" }[];
+    next: "resolve"|"check"|"choose"|"review"|"approve"|"launch"|"fund"|"wait"|"receipt"|"closed";
+    asOf: string;
+  };
 };

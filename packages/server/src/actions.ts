@@ -1,5 +1,5 @@
 // Solana Actions (Blinks) for Sledge pools, plus the public pool read the frontend uses for
-// share pages and images. Chain-only data: the question and totals are public on-chain anyway.
+// share pages and images. Only confirmed public pools can be syndicated.
 import { PublicKey } from "@solana/web3.js";
 import type { Hono } from "hono";
 import { checkBlinkFunding, grantTopUp, type Database, type solanaMarkets } from "@vertigo/consumer-api";
@@ -52,8 +52,16 @@ export function mountActions(
   };
   const fail = (message: string, status = 400) => new Response(JSON.stringify({ message }), { status, headers: { ...headers, "Content-Type": "application/json" } });
   const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { ...headers, "Content-Type": "application/json" } });
+  async function published(db: Database, address: string) {
+    const rows=await db.query(`SELECT 1 FROM consumer.market_pools p JOIN consumer.groups g ON g.id=p.group_id
+      WHERE p.address=$1 AND p.cluster=$2 AND p.program_id=$3 AND g.visibility='public' AND p.confirmed_at IS NOT NULL`,
+      [address,markets.chain.cluster,markets.chain.programId]);
+    return rows.rows.length>0;
+  }
   const read = async (address: string) => {
     try {
+      const db=await opts.db?.();
+      if(!db || !(await published(db,address)))return null;
       const [pool] = await markets.chain.readPools([new PublicKey(address).toBase58()]);
       return pool ?? null;
     } catch {
@@ -65,7 +73,7 @@ export function mountActions(
     json({ rules: [{ pathPattern: "/api/actions/**", apiPath: "/api/actions/**" }] }),
   );
 
-  // Public pool read for the frontend's share page and image (no auth, chain data only).
+  // Public pool read for the frontend's share page and image (no auth, visibility checked per request).
   app.get("/api/public/pools/:address", async (c) => {
     const pool = await read(c.req.param("address"));
     return pool ? json({ ok: true, data: { address: c.req.param("address"), ...pool } }) : fail("Pool not found.", 404);
@@ -119,7 +127,8 @@ export function mountActions(
       const { chain } = markets;
       // The faucet only runs with the database (to cap grants per wallet); otherwise the wallet pays.
       const database = opts.db ? await opts.db() : undefined;
-      if (opts.db && !database) return fail("Funding is temporarily unavailable.", 503);
+      if (!database) return fail("Funding is temporarily unavailable.", 503);
+      if (!(await published(database,pool.toBase58()))) return fail("Pool not found.",404);
       if (database) await markets.assertEntriesOpen(database);
       if (database) await checkBlinkFunding(database, chain.cluster, owner.toBase58());
       const topUp = database ? await grantTopUp(database, chain, chain.cluster, owner, amount) : [];

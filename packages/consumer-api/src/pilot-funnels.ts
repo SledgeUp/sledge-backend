@@ -1,3 +1,4 @@
+import {opsReady} from "./db/ops-migrations";
 import type { PilotFunnels } from "@vertigo/consumer-contracts";
 import type { Database } from "./db";
 import type { ChainEntry, SolanaChain } from "./markets/solana/chain";
@@ -114,9 +115,23 @@ export async function pilotFunnels(
       /* Pool and invite measurements stay available during RPC errors. */
     }
   }
+  const returningPeople = (await db.query<{n:number}>(source + `
+    SELECT count(*)::int n FROM (SELECT DISTINCT user_id FROM (
+      SELECT e.user_id,e.group_id FROM pool_entries e JOIN consumer.matchdays d ON d.room_id=e.room_id
+      WHERE d.starts_at<=now() GROUP BY e.user_id,e.group_id HAVING count(DISTINCT d.room_id)>=2
+    ) pairs) people`,params)).rows[0]?.n;
+  // Time from first observed entitlement to payment. Historical claims predate discovery.
+  const settlements=chain && await opsReady(db) ? (await db.query<NonNullable<PilotFunnels["settlements"]>>(source+`
+    SELECT count(*)::int eligible, count(*) FILTER(WHERE s.status='paid' AND s.paid=s.expected)::int completed,
+      round(percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM s.paid_at-s.created_at))
+        FILTER(WHERE s.status='paid' AND s.paid=s.expected AND s.paid_at>=s.created_at))::int "medianSeconds"
+    FROM consumer.settlement_records s JOIN cohort c ON c.user_id=s.user_id
+    WHERE s.network=$2 AND s.deployment=$3 AND s.expected>0 AND (
+      (s.resource_kind='pool' AND EXISTS(SELECT 1 FROM consumer.market_pools p WHERE p.id=s.resource_id AND p.stream_id IS NULL AND p.kind='standard'))
+      OR s.resource_kind='parlay')`,params)).rows[0]:undefined;
   const row = activation.rows[0];
   return {
-    enabled: true,
+    enabled: true, returningPeople, settlements,
     activation: {
       eligible: row?.eligible ?? 0,
       completed: row?.completed ?? 0,
