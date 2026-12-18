@@ -201,6 +201,7 @@ export function createConsumerApi(options: ApiOptions) {
           c.req.path === "/api/v1/practice/discover" ||
           c.req.path === "/api/v1/explore" ||
           c.req.path === "/api/v1/stats" ||
+          c.req.path === "/api/v1/status" ||
           /^\/api\/v1\/streams\/[^/]+$/.test(c.req.path) ||
           /^\/api\/v1\/live\/[^/]+$/.test(c.req.path) ||
           /^\/api\/v1\/groups\/[^/]+$/.test(c.req.path))

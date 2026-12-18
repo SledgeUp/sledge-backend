@@ -708,7 +708,7 @@ export function solanaMarkets(
           `SELECT p.*, u.display_name AS creator_name, g.name AS group_name FROM consumer.market_pools p
            JOIN consumer.groups g ON g.id=p.group_id JOIN consumer.users u ON u.id=p.creator_id
            WHERE g.visibility='public' AND p.cluster=$1 AND p.confirmed_at IS NOT NULL AND p.group_id<>$2 AND p.stream_id IS NULL
-           ORDER BY p.created_at DESC LIMIT 40`,
+           ORDER BY (p.close_at > now()) DESC, p.created_at DESC LIMIT 40`,
           [network, LIVE_GROUP_ID],
         )
       ).rows;
@@ -723,7 +723,7 @@ export function solanaMarkets(
       const pools = rows
         .map((r, i) => ({ ...summary(r, chainPools[i] ?? null, now), groupName: r.group_name }))
         .filter((p) => p.status !== "pending")
-        .sort((a, b) => Number(b.status === "open") - Number(a.status === "open"))
+        .sort((a, b) => Number(b.status === "open" && Date.parse(b.closeAt)>now*1000) - Number(a.status === "open" && Date.parse(a.closeAt)>now*1000))
         .slice(0, 24);
       const data: ExploreFeed = { streams: liveStreams, live: liveRooms, scores, pools, parlays: publicParlays };
       return c.json({ ok: true, data });

@@ -477,6 +477,20 @@ export function solanaOpsDesk(deps: {
     const audit = (tx: Tx, actor: Principal, action: string, target: string, note: string | null) =>
       tx.query("INSERT INTO consumer.ops_audit(id,actor_id,action,target,note) VALUES($1,$2,$3,$4,$5)", [randomUUID(), actor.userId, action, target, note]);
 
+    // Intentionally omit relayer, account identifiers, notes and internal errors.
+    app.get("/status", async (c) => {
+      c.header("Cache-Control","no-store");
+      if (!(await opsReady(db))) return c.json({ok:false},503);
+      const [stats,control]=await Promise.all([runStats(db),controls(db)]);
+      const last=stats.success?.started_at;
+      const late=!last || Date.now()-last.getTime()>staleAfterMs;
+      return c.json({ok:true,data:{
+        checkedAt:new Date().toISOString(), lastSuccessAt:last?.toISOString()??null,
+        entries:control.entriesPaused?"paused":"enabled",
+        results:late?"delayed":stats.failures.source?"recent errors":"running",
+        payouts:late||stats.payouts?"delayed":stats.failures.program||stats.failures.rpc?"recent errors":"running"
+      }});
+    });
     app.get("/groups/:groupId/host-queue", async (c) => c.json({ ok: true, data: await hostQueue(db, actorOf(c), c.req.param("groupId")) }));
 
     app.get("/ops/keeper", async (c) => {

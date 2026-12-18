@@ -1,3 +1,5 @@
+import {progress} from "./ticket-progress";
+import {opsReady} from "../db/ops-migrations";
 import { checkFundingAllowed } from "../account";
 // Engineer A: on-chain parlays (Sledge program contests). A group host publishes the legs; the
 // leg text lives here and the program stores its SHA-256 (`legs_hash`). Members buy tickets
@@ -334,7 +336,7 @@ export function solanaParlays(opts: {
 
   async function workspaceDetails(db: Database, actor: Principal, id: string): Promise<SharedParlayWorkspace> {
     const { draft, workspace } = await db.transaction(tx => readWorkspace(tx, actor, id));
-    if (!workspace) return { draft,parlay:null,reviewNumber:0,review:null,approvals:{},entryAddress:null,ticket:null,ticketConflict:false,canLaunch:false };
+    if (!workspace) { const empty = { draft,parlay:null,reviewNumber:0,review:null,approvals:{},entryAddress:null,ticket:null,ticketConflict:false,canLaunch:false }; return {...empty,progress:progress(empty,actor.userId,new Set())}; }
     const review = approvedReview(draft,workspace);
     const approvals = review ? workspace.approvals : {};
     const row = await parlayRow(db,workspace.parlay_id);
@@ -343,9 +345,17 @@ export function solanaParlays(opts: {
     const parlay = await detail(db,actor,row,entry && !ticketConflict ? entry : null);
     // Share only the entry matched against the frozen review. Other tickets stay out of this view.
     const ticket = parlay.tickets[0] ?? null;
-    return {draft,parlay,reviewNumber:workspace.review_number,review,approvals,entryAddress:workspace.entry_address,ticket,ticketConflict,
+    const view = {draft,parlay,reviewNumber:workspace.review_number,review,approvals,entryAddress:workspace.entry_address,ticket,ticketConflict,
       canLaunch:!entry && !ticketConflict && !!review && parlay.canBuy && parlay.legsVerified &&
         draft.ownerId === actor.userId && review.owners.every(o=>!!approvals[o.userId])};
+    const checking = new Set<string>();
+    if (workspace.entry_address && await opsReady(db)) {
+      const pending = await db.query<{user_id:string}>(`SELECT DISTINCT user_id FROM consumer.chain_transactions
+        WHERE resource_id=$1 AND ticket=$2 AND action IN ('parlay.ticket','parlay.fund')
+        AND status IN ('prepared','submitted','confirmed')`,[row.id,workspace.entry_address]);
+      for(const item of pending.rows) checking.add(item.user_id);
+    }
+    return {...view,progress:progress(view,actor.userId,checking)};
   }
 
   function mount(app: Hono<Env>, db: Database) {

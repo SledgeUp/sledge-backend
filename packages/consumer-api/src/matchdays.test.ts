@@ -535,7 +535,7 @@ describe("Matchday competitions and workshops", () => {
     expect(await ok(host, metrics)).toEqual({
       enabled: true,
       activation: { eligible: 1, completed: 1, medianMinutes: 15 },
-      returnGroups: { eligible: 1, completed: 1 },
+      returnGroups: { eligible: 1, completed: 1 }, returningPeople:1, settlements:{completed:0,eligible:0,medianSeconds:null},
       funding: { eligible: 1, completed: 0, unavailable: 0 },
     });
     entries.get("split")!.locked = true;
