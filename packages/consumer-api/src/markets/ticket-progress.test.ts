@@ -1,3 +1,4 @@
+import { acceptingEntries } from "@vertigo/consumer-contracts";
 import { expect, it } from "vitest";
 import { progress } from "./ticket-progress";
 import type { SharedParlayWorkspace } from "@vertigo/consumer-contracts";
@@ -40,4 +41,11 @@ it("waits for a confirmed claim and distinguishes a loss", () => {
   expect(progress(w, "a", new Set()).owners[0]?.state).toBe("lost");
   w.ticketConflict = true;
   expect(progress(w, "a", new Set()).next).toBe("resolve");
+});
+
+it("closes at the exact instant, including when the indexer still says open", () => {
+  const closeAt = new Date(1000).toISOString();
+  expect(acceptingEntries({ status: "open", closeAt }, 999)).toBe(true);
+  expect(acceptingEntries({ status: "open", closeAt }, 1000)).toBe(false);
+  expect(acceptingEntries({ status: "final", closeAt }, 999)).toBe(false);
 });

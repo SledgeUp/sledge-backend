@@ -6,6 +6,7 @@ import { EventParser } from "@anchor-lang/core";
 import { PublicKey } from "@solana/web3.js";
 import type { Hono } from "hono";
 import {
+  acceptingEntries,
   marketConfirmInput,
   marketPoolInput,
   marketProposeInput,
@@ -723,9 +724,10 @@ export function solanaMarkets(
       const pools = rows
         .map((r, i) => ({ ...summary(r, chainPools[i] ?? null, now), groupName: r.group_name }))
         .filter((p) => p.status !== "pending")
-        .sort((a, b) => Number(b.status === "open" && Date.parse(b.closeAt)>now*1000) - Number(a.status === "open" && Date.parse(a.closeAt)>now*1000))
+        .sort((a, b) => Number(acceptingEntries(b,now*1000)) - Number(acceptingEntries(a,now*1000)))
         .slice(0, 24);
-      const data: ExploreFeed = { streams: liveStreams, live: liveRooms, scores, pools, parlays: publicParlays };
+      c.header("Cache-Control","no-store");
+      const data: ExploreFeed = { asOf:new Date().toISOString(), streams: liveStreams, live: liveRooms, scores, pools, parlays: publicParlays };
       return c.json({ ok: true, data });
     });
 
