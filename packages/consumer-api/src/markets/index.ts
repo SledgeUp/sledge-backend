@@ -35,6 +35,7 @@ import { solanaStreams, type LiveKitPort } from "./streams";
 import { solanaParlays } from "./parlays";
 import { announceSettled, postCard, type SettledPool } from "../chat";
 import { solanaChain, type ChainPool, type SolanaMarketsConfig } from "./solana/chain";
+import { markPoolsSettled, poolSettled, readPoolsBatched, unsettledPoolAddresses } from "./keeper-scan";
 import { fail, groupBytes, iso, newNonce } from "./util";
 import { assertStakeAllowed } from "./stake-limits";
 import { ownedMarketReceipts, poolStakeHistory } from "./receipts";
@@ -796,9 +797,22 @@ export function solanaMarkets(
     const finals: SettledPool[] = [];
     // Each deployment cranks only the markets in its own database, so a staging and a production
     // keeper on the same program never settle (and miss the ledger records of) each other's markets.
-    const known = db ? await knownAddresses(db, "market_pools") : null;
-    for (const { address, pool } of await chain.allPools()) {
-      if (known && !known.has(address)) continue;
+    // Read only the pools this database still owes work on; fully settled ones are marked and
+    // skipped, so a run costs what is live, not every pool ever created. Before ops_0002 (or with
+    // no database) it falls back to the full program scan.
+    const unsettled = db ? await unsettledPoolAddresses(db, network, chain.programId) : null;
+    let scan: { address: string; pool: ChainPool | null }[];
+    if (unsettled) scan = await readPoolsBatched((a) => chain.readPools(a), unsettled);
+    else {
+      const known = db ? await knownAddresses(db, "market_pools") : null;
+      scan = (await chain.allPools()).filter(({ address }) => !known || known.has(address));
+    }
+    const settledNow: string[] = [];
+    for (const { address, pool } of scan) {
+      if (!pool) {
+        settledNow.push(address);
+        continue;
+      }
       if (budget <= 0) break;
       const key = new PublicKey(address);
       let p = pool;
@@ -809,7 +823,10 @@ export function solanaMarkets(
       }
       if (p.status === "final" && p.outcome !== "pending")
         finals.push({ address, outcome: p.outcome, yesTotal: p.yesTotal, noTotal: p.noTotal, yesPeople: p.yesPeople, noPeople: p.noPeople });
-      if (p.status !== "final" || p.swept) continue;
+      if (p.status !== "final" || p.swept) {
+        if (poolSettled(p)) settledNow.push(address);
+        continue;
+      }
       const positions = await chain.readPositions(address);
       // Pools created outside Sledge's database (scripts, other deployments) get no ledger record.
       const poolId = db && positions.length
@@ -832,6 +849,7 @@ export function solanaMarkets(
       }
       if (positions.length === 0 && budget-- > 0) await run(`sweep ${address}`, async () => [await chain.sweep(key, treasury)]);
     }
+    if (db) await markPoolsSettled(db, settledNow).catch((e) => failed.push(`mark settled: ${e instanceof Error ? e.message.slice(0, 100) : String(e)}`));
     // Result cards for pools that were announced in a group chat (never blocks the cranks).
     if (db) await announceSettled(db, finals).catch((e) => console.warn("Chat result cards failed", e instanceof Error ? e.message : e));
     // Parlays get their own budget so a busy pool list can't starve them.
