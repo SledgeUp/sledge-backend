@@ -135,6 +135,17 @@ DO $$ BEGIN
 END $$;
 `,
   },
+  {
+    // The keeper used to read and decode every pool account on the program each run, which grew
+    // with every pool ever created. Pools it has fully settled (final and swept) are marked here
+    // and skipped from then on. Additive: older code ignores the column. The runtime role already
+    // has UPDATE on market_pools.
+    id: "ops_0002_pool_settled",
+    sql: `
+ALTER TABLE consumer.market_pools ADD COLUMN IF NOT EXISTS settled_at timestamptz;
+CREATE INDEX IF NOT EXISTS market_pools_unsettled ON consumer.market_pools(cluster, program_id) WHERE settled_at IS NULL;
+`,
+  },
 ] as const;
 
 /** True once ops_0001 is applied. Cached after the first success; the deploy runs migrations first. */
